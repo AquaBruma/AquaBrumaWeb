@@ -1035,11 +1035,17 @@ if (uLampAmt > 0.001) {
     return { group, flows: bubbles, rank: 0, y: builtin ? 0 : 0.5, anchor: [at.x, at.z], value: at };
   }
   // chorro y cascada: van sobre el borde y miran hacia el agua
-  edgeItem(id, value, fallback) {
+  // pieza sobre el borde: punto de la orilla más cercano y distancia hacia atrás (b)
+  edgeItem(id, value, fallback, home, max) {
     const st = this.state;
     if (!st[id] || !hasStraightSides(st)) return null;
     const want = value || fallback;
-    return snapEdge(this.pts, want.x, want.z, { L: st.length, W: st.width, infinity: this.parts.infinity });
+    const e = snapEdge(this.pts, want.x, want.z, { L: st.length, W: st.width, infinity: this.parts.infinity });
+    // con rejilla quedan siempre detrás de ella
+    const min = st.grate ? BAND + 0.14 : 0;
+    const behind = value ? -((want.x - e.x) * e.n[0] + (want.z - e.z) * e.n[1]) : 0;
+    const back = clamp(value && value.b !== undefined ? value.b : behind > 0.05 ? behind : home, Math.max(min, id === 'cisne' ? 0.2 : 0), max);
+    return { ...e, back };
   }
   chrome() {
     if (!this.cache.has('chrome')) this.cache.set('chrome', new THREE.MeshStandardMaterial({ color: '#dfe3e6', roughness: 0.16, metalness: 1, side: THREE.DoubleSide, envMapIntensity: 1.4 }));
@@ -1047,28 +1053,30 @@ if (uLampAmt > 0.001) {
   }
   make_cisne(value) {
     const st = this.state, nearX = st.shape === 'L' ? st.length / 2 - Math.max(1.6, st.length * 0.3) : st.length / 2;
-    const e = this.edgeItem('cisne', value, { x: nearX - 0.75, z: this.bb.maxZ });
+    const e = this.edgeItem('cisne', value, { x: nearX - 0.75, z: this.bb.maxZ }, st.grate ? BAND + 0.16 : 0.28, 1.8);
     if (this.waterMat) this.waterMat.uniforms.uHitA.value.set(0, 0, 0);
     if (!e) return null;
     const { wt, wy } = this.parts;
-    const f = swanSpout({ x: 0, z: 0.28, wy, chrome: this.chrome(), uni: this.uni, night: Math.max(this.night, this.sunset * 0.25), tint: wt.shallow });
+    // el chorro cae siempre un metro dentro del agua, esté donde esté la base
+    const f = swanSpout({ x: 0, z: e.back, reach: e.back + 1.04, wy, chrome: this.chrome(), uni: this.uni, night: Math.max(this.night, this.sunset * 0.25), tint: wt.shallow });
     f.group.position.set(e.x, 0, e.z); f.group.rotation.y = Math.atan2(-e.n[0], -e.n[1]);
     f.flows.forEach((m) => { m.visible = this.waterOn; });
     this.waterMat.uniforms.uHitA.value.set(e.x + e.n[0] * 1.04, e.z + e.n[1] * 1.04, 1);
-    return { group: f.group, flows: f.flows, rank: 0, y: 0, anchor: [e.x, e.z], value: { x: +e.x.toFixed(2), z: +e.z.toFixed(2) } };
+    return { group: f.group, flows: f.flows, rank: 0, y: 0, anchor: [e.x - e.n[0] * e.back, e.z - e.n[1] * e.back], value: { x: +e.x.toFixed(2), z: +e.z.toFixed(2), b: +e.back.toFixed(2) } };
   }
   make_cascada(value) {
     const st = this.state;
     const z = st.shape === 'organic' ? 0 : this.bb.minZ + Math.min(1.1, st.width * 0.28);
-    const e = this.edgeItem('cascada', value, { x: this.bb.minX, z });
+    // la pieza tiene el respaldo 30 cm detrás de su boca
+    const e = this.edgeItem('cascada', value, { x: this.bb.minX, z }, st.grate ? BAND + 0.14 : 0, 1.4);
     if (this.waterMat) this.waterMat.uniforms.uHitB.value.set(0, 0, 0);
     if (!e) return null;
     const { wt, wy } = this.parts;
-    const f = bladeCascade({ x: 0, z: 0, wy, chrome: this.chrome(), uni: this.uni, night: Math.max(this.night, this.sunset * 0.25), tint: wt.shallow });
+    const f = bladeCascade({ x: -e.back, z: 0, reach: e.back + 0.56, wy, chrome: this.chrome(), uni: this.uni, night: Math.max(this.night, this.sunset * 0.25), tint: wt.shallow });
     f.group.position.set(e.x, 0, e.z); f.group.rotation.y = Math.atan2(-e.n[1], e.n[0]);
     f.flows.forEach((m) => { m.visible = this.waterOn; });
     this.waterMat.uniforms.uHitB.value.set(e.x + e.n[0] * 0.58, e.z + e.n[1] * 0.58, 0.8);
-    return { group: f.group, flows: f.flows, rank: 0, y: 0, anchor: [e.x, e.z], value: { x: +e.x.toFixed(2), z: +e.z.toFixed(2) } };
+    return { group: f.group, flows: f.flows, rank: 0, y: 0, anchor: [e.x - e.n[0] * e.back, e.z - e.n[1] * e.back], value: { x: +e.x.toFixed(2), z: +e.z.toFixed(2), b: +e.back.toFixed(2) } };
   }
   loungerSpot(value) {
     const st = this.state;

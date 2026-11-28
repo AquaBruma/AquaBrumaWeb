@@ -237,3 +237,7 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 - Reparto sin montajes (`layout.js`), en este orden: bocas de piscinas combinadas, spa interior, escalera, playas. Lo que no cabe se corre, se acorta o pasa a otro lado. Junto a un spa o playa, la escalera arranca a su altura y no pasa de su fondo.
 - Hasta 4 playas (`playas`), cada una con largo y altura; se arrastran.
 - Hasta 3 **piscinas combinadas** (`annex`, paso «Forma»): se suman al contorno principal, con ancho, largo, profundidad y muro divisorio 1 cm bajo el agua; se arrastran. No disponibles con Sin Fin. Todas comparten nivel de agua y revestimiento.
+
+### Cisne y cascada detrás de la rejilla (2026-11-28)
+
+- El cuello de cisne y la cascada se arrastran por el borde y también hacia atrás sobre la terraza (hasta 1,8 y 1,4 m); el chorro se alarga para seguir cayendo dentro del agua. Con rejilla quedan siempre detrás de ella.

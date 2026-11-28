@@ -126,15 +126,15 @@ void main(){ ${body}
 }
 
 // Cuello de cisne: tubo de acero en el borde cercano con chorro que cae en la piscina
-export function swanSpout({ x, z, wy, chrome, uni, night, tint }) {
+export function swanSpout({ x, z, wy, chrome, uni, night, tint, reach = 1.32 }) {
   const g = new THREE.Group(), flows = [];
   const V = (px, py, pz) => new THREE.Vector3(px, py, pz);
   const path = new THREE.CatmullRomCurve3([V(x, 0, z), V(x, 0.8, z), V(x, 1.18, z - 0.04), V(x, 1.34, z - 0.22), V(x, 1.28, z - 0.46), V(x, 1.1, z - 0.64)], false, 'centripetal');
   const pipe = new THREE.Mesh(new THREE.TubeGeometry(path, 48, 0.038, 14), chrome); pipe.castShadow = true; g.add(pipe);
   const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.02, 24), chrome); flange.position.set(x, 0.01, z); g.add(flange);
   const nozzle = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.035, 0.11), chrome); nozzle.position.set(x, 1.09, z - 0.66); nozzle.rotation.x = -0.75; g.add(nozzle);
-  const start = V(x, 1.07, z - 0.67), land = V(x, wy, z - 1.32);
-  const jet = new THREE.QuadraticBezierCurve3(start, V(x, 0.96, z - 1.12), land);
+  const start = V(x, 1.07, z - 0.67), land = V(x, wy, z - reach);
+  const jet = new THREE.QuadraticBezierCurve3(start, V(x, 0.96 + Math.max(0, reach - 1.32) * 0.3, z - 0.67 - (reach - 0.67) * 0.69), land);
   const water = new THREE.Mesh(new THREE.TubeGeometry(jet, 32, 0.034, 10), flowMaterial('jet', uni, night, tint));
   const foam = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32), flowMaterial('foam', uni, night, tint));
   foam.rotation.x = -Math.PI / 2; foam.position.set(x, wy + 0.012, land.z);
@@ -143,14 +143,14 @@ export function swanSpout({ x, z, wy, chrome, uni, night, tint }) {
 }
 
 // Cascada de lámina: pieza de acero en la terraza (lado -x) que vierte una cortina de agua
-export function bladeCascade({ x, z, wy, chrome, uni, night, tint }) {
+export function bladeCascade({ x, z, wy, chrome, uni, night, tint, reach = 0.56 }) {
   const g = new THREE.Group(), flows = [], w = 0.62;
   const back = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.58, w + 0.06), chrome); back.position.set(x - 0.3, 0.29, z); g.add(back);
   const arc = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, w + 0.06, 24, 1, true, Math.PI * 0.5, Math.PI * 0.5), chrome);
   arc.rotation.x = Math.PI / 2; arc.position.set(x - 0.14, 0.52, z); g.add(arc);
   const lip = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.045, w + 0.06), chrome); lip.position.set(x - 0.07, 0.72, z); g.add(lip);
   g.children.forEach((m) => { m.castShadow = true; });
-  const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x + 0.02, 0.71, 0), new THREE.Vector3(x + 0.38, 0.68, 0), new THREE.Vector3(x + 0.56, wy, 0));
+  const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x + 0.02, 0.71, 0), new THREE.Vector3(x + 0.02 + (reach - 0.02) * 0.67, 0.68 + Math.max(0, reach - 0.56) * 0.12, 0), new THREE.Vector3(x + reach, wy, 0));
   const sheet = new THREE.PlaneGeometry(1, 1, 24, 20), p = sheet.attributes.position, uv = sheet.attributes.uv;
   for (let i = 0; i < p.count; i++) {
     const u = uv.getX(i), t = 1 - uv.getY(i), q = curve.getPoint(t);
@@ -160,7 +160,7 @@ export function bladeCascade({ x, z, wy, chrome, uni, night, tint }) {
   sheet.computeVertexNormals();
   const water = new THREE.Mesh(sheet, flowMaterial('sheet', uni, night, tint));
   const foam = new THREE.Mesh(new THREE.PlaneGeometry(0.55, w + 0.35), flowMaterial('foam', uni, night, tint));
-  foam.rotation.x = -Math.PI / 2; foam.position.set(x + 0.58, wy + 0.012, z);
+  foam.rotation.x = -Math.PI / 2; foam.position.set(x + reach + 0.02, wy + 0.012, z);
   [water, foam].forEach((m) => { m.renderOrder = 7; m.userData.noAO = true; g.add(m); flows.push(m); });
   return { group: g, flows };
 }

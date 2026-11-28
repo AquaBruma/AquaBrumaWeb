@@ -488,8 +488,8 @@ export class Configurator {
           `<button type="button" class="cfg-btn cfg-ghost cfg-matbtn" data-act="stairsmat"><span>${tr('Elegir el material de la escalera', 'Choose the steps material')} · ${esc(T(findFinish(s, 'stairs').type))}</span>${I.arrow}</button></div>` : '') +
         this.switchRow('playa', tr('Playa húmeda', 'Sun shelf'), tr('Una zona de poca profundidad para sentarse en el agua.', 'A shallow ledge to sit in the water.'), s.playa && canStairs, !canStairs) +
         (s.playa && canStairs ? this.shelvesPanel() : '') +
-        this.switchRow('cisne', tr('Cuello de cisne', 'Swan-neck spout'), tr('Chorro en acero desde el borde cercano.', 'A stainless steel jet from the near edge.'), s.cisne && hasStraightSides(s), !hasStraightSides(s)) +
-        this.switchRow('cascada', tr('Cascada de lámina', 'Sheet waterfall'), tr('Cortina de agua en el extremo de la piscina.', 'A water curtain at the pool end.'), s.cascada && hasStraightSides(s), !hasStraightSides(s)) +
+        this.switchRow('cisne', tr('Cuello de cisne', 'Swan-neck spout'), tr('Chorro en acero. Arrástralo por el borde o hacia atrás, sobre la terraza.', 'A stainless jet. Drag it along the edge or back onto the deck.'), s.cisne && hasStraightSides(s), !hasStraightSides(s)) +
+        this.switchRow('cascada', tr('Cascada de lámina', 'Sheet waterfall'), tr('Cortina de agua. Arrástrala por el borde o hacia atrás, sobre la terraza.', 'A water curtain. Drag it along the edge or back onto the deck.'), s.cascada && hasStraightSides(s), !hasStraightSides(s)) +
         this.switchRow('spa', tr('Spa adosado', 'Attached spa'), tr('Junto a la piscina, elevado o empotrado.', 'Next to the pool, raised or built-in.'), s.spa) +
         (s.spa ? `<div class="cfg-sub"><h3 class="cfg-s">${tr('Forma del spa', 'Spa shape')}</h3>${this.seg('spaShape', SPA_SHAPES, s.spaShape)}<h3 class="cfg-s">${tr('Instalación', 'Installation')}</h3>${this.seg('spaMount', SPA_MOUNTS, s.spaMount)}` +
           this.range('spaL', s.spaShape === 'square' ? tr('Largo del spa', 'Spa length') : tr('Diámetro del spa', 'Spa diameter')) +
