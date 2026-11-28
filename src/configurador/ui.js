@@ -1,4 +1,4 @@
-import { PoolScene } from './scene.js';
+import { PoolScene, MAX_LAMPS } from './scene.js';
 import { outline, polyArea, polyPerimeter } from './geometry.js';
 import { SHAPES, FINISH_TYPES, COPINGS, DECKS, WATERS, LIGHTS, STAIR_ENDS, STAIR_POS, SPA_SHAPES, SPA_MOUNTS, ENVS, PRESETS, DEFAULTS, normalize, T, byId, findFinish, isInfinity, hasStraightSides } from './catalog.js';
 
@@ -52,7 +52,7 @@ const STEPS = [
 
 export class Configurator {
   constructor() {
-    this.state = DEFAULTS(); this.target = 'all'; this.fam = 'all'; this.waterOn = true; this.step = 0; this.scene = null; this.rootEl = null; this.pending = false; this.openState = false; this.autoRotate = false; this.wide = false; this.noPanel = false;
+    this.state = DEFAULTS(); this.target = 'all'; this.fam = 'all'; this.waterOn = true; this.step = 0; this.lamp = 0; this.scene = null; this.rootEl = null; this.pending = false; this.openState = false; this.autoRotate = false; this.wide = false; this.noPanel = false;
     this.build();
   }
 
@@ -107,7 +107,9 @@ export class Configurator {
           this.scene = new PoolScene(this.q('[data-canvas]'));
           this.scene.onInteract = () => this.hideHint();
           // al soltar un elemento arrastrado se guarda dónde quedó
-          this.scene.onMove = (id, value) => this.set({ pos: { ...this.state.pos, [id]: value }, _keepPreset: true });
+          this.scene.onMove = (id, value) => {
+            if (id.startsWith('lamp:')) { this.lamp = +id.slice(5); this.set({ lamps: value, _keepPreset: true }); } else this.set({ pos: { ...this.state.pos, [id]: value }, _keepPreset: true });
+          };
           this.scene.setTime(this.timeMode(), true);
           let first = false, loaded = false;
           const ready = () => { if (first && loaded) setTimeout(done, 450); };
@@ -182,7 +184,7 @@ export class Configurator {
       case 'step': this.step = +v; this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
       case 'next': this.step = Math.min(STEPS.length - 1, this.step + 1); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
       case 'prev': this.step = Math.max(0, this.step - 1); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
-      case 'preset': { const p = PRESETS.find((x) => x.id === v); if (p) { this.target = 'all'; this.set({ ...p.s, finish: [...p.s.finish], finishWalls: [...p.s.finish], finishStairs: [...p.s.finish], pos: {}, playaLen: 16, preset: p.id }, { panel: true }); this.renderEnvs(); } break; }
+      case 'preset': { const p = PRESETS.find((x) => x.id === v); if (p) { this.target = 'all'; this.set({ ...p.s, finish: [...p.s.finish], finishWalls: [...p.s.finish], finishStairs: [...p.s.finish], pos: {}, playaLen: 16, lamps: null, preset: p.id }, { panel: true }); this.renderEnvs(); } break; }
       case 'shape': this.set({ shape: v }); break;
       case 'ftype': { this.fam = 'all'; const t = FINISH_TYPES.find((x) => x.id === v); this.set(this.finishPatch([t.id, t.colors[0].id])); break; }
       case 'fcolor': this.set(this.finishPatch([this.finishOf(this.target)[0], v])); break;
@@ -194,11 +196,16 @@ export class Configurator {
       case 'spaShape': this.set({ spaShape: v, _keepPreset: true }); break;
       case 'spaMount': this.set({ spaMount: v, pos: this.posWithout('spa'), _keepPreset: true }); break;
       case 'resetpos': this.set({ pos: {}, playaLen: 16, _keepPreset: true }); break;
+      case 'lampsel': this.lamp = +v; this.renderBody(); if (this.scene) this.scene.showLamp(this.lamp); break;
+      case 'lampadd': this.addLamp(); break;
+      case 'lampdel': { const list = this.lampsNow(); if (list.length > 1) { list.splice(this.lamp, 1); this.lamp = Math.max(0, this.lamp - 1); this.set({ lamps: list, _keepPreset: true }); } break; }
+      case 'lampsame': { const list = this.lampsNow(), d = list[this.lamp].d; this.set({ lamps: list.map((l) => ({ ...l, d })), _keepPreset: true }); break; }
+      case 'lampauto': this.lamp = 0; this.set({ lamps: null, _keepPreset: true }); break;
       case 'coping': this.set({ coping: v }); break;
       case 'deck': this.set({ deck: v }); break;
       case 'water': this.set({ water: v }); break;
       case 'lights': this.set({ lights: v }); break;
-      case 'dec': case 'inc': { const k = el.dataset.k, def = this.rangeDef(k); const nv = Math.min(def.max, Math.max(def.min, +(s[k] + (a === 'inc' ? def.step : -def.step)).toFixed(2))); this.set({ [k]: nv }, { panel: false }); this.syncRange(k); break; }
+      case 'dec': case 'inc': { const k = el.dataset.k, def = this.rangeDef(k); const nv = Math.min(def.max, Math.max(def.min, +(this.val(k) + (a === 'inc' ? def.step : -def.step)).toFixed(2))); this.setVal(k, nv); this.syncRange(k); break; }
       case 'view': this.scene && this.scene.setView(v); this.markView(v); break;
       case 'toggle':
         if (v === 'night') { this.set({ night: !s.night, dusk: false, _keepPreset: true }, { rebuild: false }); this.scene && this.scene.setTime(this.timeMode()); this.renderTools(); }
@@ -220,17 +227,66 @@ export class Configurator {
   }
   onInput(e) {
     const el = e.target.closest('input[type=range][data-k]'); if (!el) return;
-    const k = el.dataset.k; this.set({ [k]: +el.value }, { panel: false }); this.syncRange(k, true);
+    const k = el.dataset.k; this.setVal(k, +el.value); this.syncRange(k, true);
+  }
+  // copia editable de las lámparas que se ven ahora
+  lampsNow() {
+    // lo que el usuario acaba de editar manda: la escena puede ir un cuadro atrás
+    const list = this.state.lamps || (this.scene ? this.scene.lampList() : []);
+    const max = Math.max(0.2, this.state.depth - 0.14);
+    return list.map((l) => ({ x: +l.x.toFixed(2), z: +l.z.toFixed(2), d: +Math.max(0.15, Math.min(max, l.d)).toFixed(2) }));
+  }
+  addLamp() {
+    const list = this.lampsNow();
+    if (!this.scene || list.length >= MAX_LAMPS) return;
+    // la nueva va en el punto del borde más alejado de las que ya hay
+    const pts = outline(this.state.shape, this.state.length, this.state.width), base = list[this.lamp] ? list[this.lamp].d : 0.7;
+    let best = null;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.5));
+      for (let k = 0; k < n; k++) {
+        const spot = this.scene.lampSpot(a[0] + ((b[0] - a[0]) * (k + 0.5)) / n, a[1] + ((b[1] - a[1]) * (k + 0.5)) / n, base);
+        const near = Math.min(...list.map((l) => Math.hypot(l.x - spot.x, l.z - spot.z)));
+        if (!best || near > best.near) best = { near, spot };
+      }
+    }
+    list.push(best.spot); this.lamp = list.length - 1;
+    this.set({ lamps: list, _keepPreset: true });
+    setTimeout(() => { if (this.scene) this.scene.showLamp(this.lamp); }, 120);
+  }
+  val(k) {
+    if (k !== 'lampDepth') return this.state[k];
+    const list = this.lampsNow(), l = list[this.lamp] || list[0];
+    return l ? +(this.state.depth - l.d).toFixed(2) : 0.7;
+  }
+  setVal(k, v) {
+    if (k !== 'lampDepth') { this.set({ [k]: v }, { panel: false }); return; }
+    const list = this.lampsNow(); if (!list[this.lamp]) return;
+    list[this.lamp].d = +(this.state.depth - v).toFixed(2);
+    this.set({ lamps: list, _keepPreset: true }, { panel: false });
+  }
+  lampsPanel() {
+    const list = this.lampsNow();
+    if (this.lamp >= list.length) this.lamp = 0;
+    return `<h3 class="cfg-s">${tr('Puntos de luz', 'Light points')} · ${list.length}</h3>` +
+      `<p class="cfg-note">${tr('Arrastra cada luz en la vista 3D para moverla por las paredes. Para verlas encendidas, activa «Ver de noche».', 'Drag each light in the 3D view to move it along the walls. Turn on the night view to see them lit.')}</p>` +
+      `<div class="cfg-lamps">${list.map((l, i) => `<button type="button" class="${i === this.lamp ? 'on' : ''}" data-act="lampsel" data-val="${i}" aria-pressed="${i === this.lamp}" aria-label="${tr('Luz', 'Light')} ${i + 1}">${i + 1}</button>`).join('')}` +
+      `<button type="button" class="add" data-act="lampadd" ${list.length >= MAX_LAMPS ? 'disabled' : ''}>+ ${tr('Agregar', 'Add')}</button></div>` +
+      this.range('lampDepth', tr(`Altura de la luz ${this.lamp + 1} (desde el fondo)`, `Height of light ${this.lamp + 1} (from the floor)`)) +
+      `<div class="cfg-two"><button type="button" class="cfg-btn" data-act="lampsame"><span>${tr('Igualar altura en todas', 'Same height for all')}</span></button>` +
+      `<button type="button" class="cfg-btn" data-act="lampdel" ${list.length <= 1 ? 'disabled' : ''}><span>${tr(`Quitar la luz ${this.lamp + 1}`, `Remove light ${this.lamp + 1}`)}</span></button></div>` +
+      (this.state.lamps ? `<button type="button" class="cfg-btn cfg-ghost" data-act="lampauto">${I.reset}<span>${tr('Volver a la distribución automática', 'Restore automatic layout')}</span></button>` : '');
   }
   rangeDef(k) {
     const d = RANGES[k];
+    if (k === 'lampDepth') { const D = this.state.depth; return { min: 0.14, max: +Math.max(0.2, D - 0.15).toFixed(2), step: 0.05 }; }
     if (k === 'playaLen') return { ...d, max: this.state.length };
     if (k === 'stairsWidth') return { ...d, max: Math.max(d.min + 0.1, Math.min(d.max, this.state.width - 0.1)) };
     return d;
   }
-  fmt(k, v) { return k === 'stairsSteps' ? `${v} ${v === 1 ? tr('peldaño', 'step') : tr('peldaños', 'steps')}` : `${nf(v, 1)} m`; }
+  fmt(k, v) { if (k === 'lampDepth') return `${nf(v, 2)} m`; return k === 'stairsSteps' ? `${v} ${v === 1 ? tr('peldaño', 'step') : tr('peldaños', 'steps')}` : `${nf(v, 1)} m`; }
   syncRange(k, fromInput) {
-    const d = this.rangeDef(k), v = this.state[k];
+    const d = this.rangeDef(k), v = this.val(k);
     if (k === 'playaLen' && v > d.max) { this.state.playaLen = d.max; return this.syncRange(k, fromInput); }
     const out = this.rootEl.querySelector(`[data-out="${k}"]`); if (out) out.textContent = this.fmt(k, v);
     const inp = this.rootEl.querySelector(`input[data-k="${k}"]`); if (inp) { if (!fromInput) inp.value = v; inp.max = d.max; inp.style.setProperty('--p', `${((v - d.min) / (d.max - d.min)) * 100}%`); }
@@ -294,7 +350,7 @@ export class Configurator {
     }).join('')}</div>`;
   }
   range(k, label) {
-    const d = this.rangeDef(k), v = this.state[k], p = ((v - d.min) / (d.max - d.min)) * 100;
+    const d = this.rangeDef(k), v = this.val(k), p = ((v - d.min) / (d.max - d.min)) * 100;
     return `<div class="cfg-row"><div class="cfg-rl"><label for="r-${k}">${esc(label)}</label><output data-out="${k}">${this.fmt(k, v)}</output></div>
       <div class="cfg-rr"><button type="button" class="cfg-pm" data-act="dec" data-k="${k}" aria-label="${tr('Menos', 'Less')}">−</button><input id="r-${k}" type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${v}" data-k="${k}" style="--p:${p}%"><button type="button" class="cfg-pm" data-act="inc" data-k="${k}" aria-label="${tr('Más', 'More')}">+</button></div></div>`;
   }
@@ -335,6 +391,7 @@ export class Configurator {
     } else if (id === 'agua') {
       h = head(tr('Agua y luz', 'Water and light'), tr('El color del agua y las luces de la piscina. Prueba la vista de noche.', 'The water color and the pool lights. Try the night view.')) +
         `<h3 class="cfg-s">${tr('Color del agua', 'Water color')}</h3>` + this.sw('water', WATERS, s.water) + `<h3 class="cfg-s">${tr('Luces subacuáticas', 'Underwater lights')}</h3>` + this.sw('lights', LIGHTS, s.lights) +
+        (s.lights === 'off' ? '' : this.lampsPanel()) +
         `<button type="button" class="cfg-switch${this.waterOn === false ? ' on' : ''}" data-act="water-toggle" role="switch" aria-checked="${this.waterOn === false}"><span><b>${tr('Ver sin agua', 'View without water')}</b><em>${tr('Quita el agua para ver el fondo, los muros y la escalera.', 'Hides the water so you can see the floor, walls and steps.')}</em></span><i></i></button>` +
                 this.switchRow('night', tr('Ver de noche', 'Night view'), tr('Las luces se aprecian mejor sin sol.', 'Lights look best without sun.'), s.night);
     } else if (id === 'extras') {
@@ -359,14 +416,14 @@ export class Configurator {
       const m = this.metrics(), { type, color } = findFinish(s), fw = findFinish(s, 'walls'), fs2 = findFinish(s, 'stairs');
       const row = (k, v) => `<div class="cfg-sum-r"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
       h = head(tr('Tu diseño', 'Your design'), tr('Esto es lo que armaste. Un asesor lo revisa contigo y te cotiza.', 'This is what you built. An advisor reviews it with you and quotes it.')) +
-        `<div class="cfg-sum">${row(tr('Forma', 'Shape'), T(byId(SHAPES, s.shape)))}${row(tr('Medidas', 'Size'), `${nf(s.length, 1)} × ${nf(s.width, 1)} m · ${nf(s.depth, 1)} m ${tr('prof.', 'deep')}`)}${row(tr('Superficie', 'Surface'), `≈ ${nf(m.area, 1)} m²`)}${row(tr('Volumen', 'Volume'), `≈ ${nf(m.vol * 1000, 0)} ${tr('litros', 'liters')}`)}${row(tr('Piso', 'Floor'), `${T(type)} · ${T(color)}`)}${color.thick ? row(tr('Espesor de la membrana', 'Membrane thickness'), color.thick) : ''}${row(tr('Paredes', 'Walls'), `${T(fw.type)} · ${T(fw.color)}`)}${row(tr('Borde', 'Coping'), isInfinity(s) ? tr('Sin Fin', 'Infinity edge') : s.mirror ? tr('Borde espejo', 'Mirror edge') : T(byId(COPINGS, s.coping)))}${row(tr('Terraza', 'Deck'), T(byId(DECKS, s.deck)))}${row(tr('Agua', 'Water'), T(byId(WATERS, s.water)))}${row(tr('Luces', 'Lights'), T(byId(LIGHTS, s.lights)))}${row(tr('Escalera', 'Steps'), this.stairsText(true))}${s.stairs && (s.shape === 'rect' || s.shape === 'L') ? row(tr('Material escalera', 'Steps material'), `${T(fs2.type)} · ${T(fs2.color)}`) : ''}${row(tr('Spa adosado', 'Attached spa'), s.spa ? this.spaText() : tr('No', 'No'))}${this.waterExtras() ? row(tr('Detalles de agua', 'Water features'), this.waterExtras()) : ''}</div>` +
+        `<div class="cfg-sum">${row(tr('Forma', 'Shape'), T(byId(SHAPES, s.shape)))}${row(tr('Medidas', 'Size'), `${nf(s.length, 1)} × ${nf(s.width, 1)} m · ${nf(s.depth, 1)} m ${tr('prof.', 'deep')}`)}${row(tr('Superficie', 'Surface'), `≈ ${nf(m.area, 1)} m²`)}${row(tr('Volumen', 'Volume'), `≈ ${nf(m.vol * 1000, 0)} ${tr('litros', 'liters')}`)}${row(tr('Piso', 'Floor'), `${T(type)} · ${T(color)}`)}${color.thick ? row(tr('Espesor de la membrana', 'Membrane thickness'), color.thick) : ''}${row(tr('Paredes', 'Walls'), `${T(fw.type)} · ${T(fw.color)}`)}${row(tr('Borde', 'Coping'), isInfinity(s) ? tr('Sin Fin', 'Infinity edge') : s.mirror ? tr('Borde espejo', 'Mirror edge') : T(byId(COPINGS, s.coping)))}${row(tr('Terraza', 'Deck'), T(byId(DECKS, s.deck)))}${row(tr('Agua', 'Water'), T(byId(WATERS, s.water)))}${row(tr('Luces', 'Lights'), T(byId(LIGHTS, s.lights)) + (s.lights === 'off' ? '' : ` · ${this.lampsNow().length} ${tr('puntos', 'points')}`))}${row(tr('Escalera', 'Steps'), this.stairsText(true))}${s.stairs && (s.shape === 'rect' || s.shape === 'L') ? row(tr('Material escalera', 'Steps material'), `${T(fs2.type)} · ${T(fs2.color)}`) : ''}${row(tr('Spa adosado', 'Attached spa'), s.spa ? this.spaText() : tr('No', 'No'))}${this.waterExtras() ? row(tr('Detalles de agua', 'Water features'), this.waterExtras()) : ''}</div>` +
         `<p class="cfg-note">${tr('Los valores son aproximados y de referencia; no incluyen precios. Es una simulación con materiales de ejemplo.', 'Values are approximate references and do not include prices. This is a simulation using sample materials.')}</p>` +
         `<div class="cfg-actions"><button type="button" class="cfg-btn cfg-primary" data-act="quote">${I.wa}<span>${tr('Pedir cotización de este diseño', 'Request a quote for this design')}</span></button>
           <div class="cfg-two"><button type="button" class="cfg-btn" data-act="shot">${I.cam}<span>${tr('Descargar imagen', 'Download image')}</span></button><button type="button" class="cfg-btn" data-act="copy">${I.link}<span>${tr('Copiar enlace', 'Copy link')}</span></button></div>
           <button type="button" class="cfg-btn cfg-ghost" data-act="reset">${I.reset}<span>${tr('Empezar de nuevo', 'Start over')}</span></button></div>`;
     }
     this.q('[data-body]').innerHTML = h;
-    ['length', 'width', 'depth', 'stairsWidth', 'stairsSteps', 'playaLen'].forEach((k) => { const i = this.rootEl.querySelector(`input[data-k="${k}"]`); if (i) this.syncRange(k, true); });
+    ['length', 'width', 'depth', 'stairsWidth', 'stairsSteps', 'playaLen', 'lampDepth'].forEach((k) => { const i = this.rootEl.querySelector(`input[data-k="${k}"]`); if (i) this.syncRange(k, true); });
     const last = this.step === STEPS.length - 1;
     this.q('[data-foot]').innerHTML = `<button type="button" class="cfg-btn cfg-ghost" data-act="prev" ${this.step === 0 ? 'disabled' : ''}>${I.back}<span>${tr('Atrás', 'Back')}</span></button>
       ${last ? `<button type="button" class="cfg-btn cfg-primary" data-act="quote">${I.wa}<span>${tr('Cotizar', 'Get a quote')}</span></button>` : `<button type="button" class="cfg-btn cfg-primary" data-act="next"><span>${tr('Siguiente', 'Next')}</span>${I.arrow}</button>`}`;

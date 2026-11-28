@@ -138,7 +138,7 @@ export const hasStraightSides = (s) => s.shape !== 'organic';
 
 export const DEFAULTS = () => {
   const p = PRESETS[0].s;
-  return { preset: PRESETS[0].id, night: false, dusk: false, env: 'casa', pos: {}, playaLen: 16, ...p, finish: [...p.finish], finishWalls: [...p.finish], finishStairs: [...p.finish] };
+  return { preset: PRESETS[0].id, night: false, dusk: false, env: 'casa', pos: {}, playaLen: 16, lamps: null, ...p, finish: [...p.finish], finishWalls: [...p.finish], finishStairs: [...p.finish] };
 };
 
 // Normaliza un estado (por ejemplo, de un enlace antiguo) para que tenga todos los campos
@@ -148,6 +148,7 @@ export function normalize(st) {
   o.finishWalls = [...(o.finishWalls || o.finish)];
   o.finishStairs = [...(o.finishStairs || o.finish)];
   o.pos = { ...(o.pos || {}) };
+  o.lamps = Array.isArray(o.lamps) && o.lamps.length ? o.lamps.slice(0, 8).map((l) => ({ ...l })) : null;
   if (typeof o.stairs === 'string') { const full = o.stairs === 'full'; o.stairs = o.stairs !== 'none'; if (full) o.stairsWidth = o.width; }
   return o;
 }

@@ -199,3 +199,9 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 
 - Rehechas como lámparas empotradas (aro, lente y resplandor) con foco hacia adentro: 3 en modo liviano, 4 en equipos potentes, repartidas solo en tramos de pared libres de escalera y playa (`lampSpots` en `movers.js`), y se apartan al arrastrarlas. Apagadas de día, suaves al atardecer, plenas de noche; el agua es más transparente de noche.
 - Antes quedaban enterradas dentro de la playa o la escalera y hacían manchas blancas en la pared.
+
+### Escaleras de un solo color y luces editables (2026-11-28)
+
+- Escalera y playa ya no tienen franjas de contraste en los filos: quedan del color del revestimiento elegido.
+- Paso «Agua y luz»: agregar y quitar puntos de luz (1 a 8), arrastrarlos por las paredes en el 3D, cambiar la altura de cada uno o igualarlas, y volver a la distribución automática. Se guardan en el enlace (`lamps`).
+- La luz de las lámparas se calcula en el material de la piscina (`lampLight` en `scene.js`), no con luces de three.js: agregarlas no recompila materiales ni hace más lento el simulador.

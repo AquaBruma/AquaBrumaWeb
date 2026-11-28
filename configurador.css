@@ -199,3 +199,10 @@ html.cfg-open .whatsapp-fab, html.cfg-open #theme-fab { display: none !important
 .cfg-tip { margin: 4px 0 6px; padding: 12px 14px; border-radius: 14px; font-size: 12.5px; line-height: 1.5; color: rgb(var(--c-cream) / .8); background: rgb(var(--c-sky) / .12); border: 1px solid rgb(var(--c-sky) / .35); }
 .cfg-tip b { color: rgb(var(--c-cream)); font-weight: 600; }
 @media (max-width: 760px) { .cfg-hint { white-space: normal; width: max-content; max-width: 88%; text-align: center; } }
+
+.cfg-lamps { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.cfg .cfg-lamps button { min-width: 40px; height: 40px; padding: 0 14px; border-radius: 9999px; border: 1px solid rgb(var(--c-cream) / .22); background: transparent; color: rgb(var(--c-cream) / .85); font-size: 13px; transition: all .25s; }
+.cfg .cfg-lamps button:hover:not(:disabled) { border-color: rgb(var(--c-sky)); color: rgb(var(--c-sky)); }
+.cfg .cfg-lamps button.on { background: rgb(var(--c-sky)); border-color: rgb(var(--c-sky)); color: rgb(var(--c-ink)); font-weight: 600; }
+.cfg .cfg-lamps button.add { border-style: dashed; }
+.cfg .cfg-lamps button:disabled { opacity: .4; }

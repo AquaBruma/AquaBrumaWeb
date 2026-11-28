@@ -12,11 +12,12 @@ import { findFinish, byId, isInfinity, hasStraightSides, COPINGS, DECKS, WATERS,
 import { openRibbon, sheetGeometry, infinityEdges, infinityDeck, flowMaterial, swanSpout, bladeCascade } from './features.js';
 import { Environment } from './environment.js';
 import { createSky } from './sky.js';
-import { poolSides, sidePoint, alongCenter, snapSide, snapEdge, spaPlace, loungerPlace, lampSpots, SPA_R } from './movers.js';
+import { poolSides, sidePoint, alongCenter, snapSide, snapEdge, spaPlace, loungerPlace, lampSpots, clamp, SPA_R } from './movers.js';
 import { DragControl } from './drag.js';
 import { CachedRenderer, LIVE } from './cached.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
+export const MAX_LAMPS = 8;
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const col = (h) => new THREE.Color(h);
 
@@ -107,6 +108,11 @@ export class PoolScene {
     this.time = 0; this.night = 0; this.nightTarget = 0; this.sunset = 0; this.sunsetTarget = 0; this.running = false; this.disposed = false;
     this.cache = new Map(); this.waterOn = true; this.lightsOn = false; this.shift = false; this.waterY = -0.12;
     this.uni = { uTime: { value: 0 }, uCaus: { value: 0.7 }, uWY: { value: -0.12 } };
+    // lámparas de la piscina: se calculan en el material, así se pueden agregar sin recompilar nada
+    this.lampU = {
+      uLampPos: { value: Array.from({ length: MAX_LAMPS }, () => new THREE.Vector3()) }, uLampDir: { value: Array.from({ length: MAX_LAMPS }, () => new THREE.Vector3(0, 0, 1)) },
+      uLampN: { value: 0 }, uLampAmt: { value: 0 }, uLampColor: { value: new THREE.Color(1, 0.82, 0.58) }
+    };
     this.mobile = Math.min(window.innerWidth, window.innerHeight) < 700;
 
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -272,16 +278,9 @@ export class PoolScene {
     // de día no se notan; se encienden al atardecer y plenas de noche
     const amt = this.lightsOn ? Math.max(this.night, this.sunset * 0.5) : 0;
     this.lightAmt = amt;
-    if (this.waterMat) this.waterMat.uniforms.uLightAmt.value = amt * 0.26;
+    if (this.waterMat) this.waterMat.uniforms.uLightAmt.value = amt * 0.2;
     if (this.spaMat) this.spaMat.uniforms.uLightAmt.value = amt * 0.3;
-    if (this.poolLights) this.poolLights.forEach((l) => {
-      l.light.intensity = amt * 11;
-      // la lente se ve apagada (gris claro) de día y encendida de noche
-      l.disc.material.color.set('#c6d3d8').lerp(l.tint || new THREE.Color('#fff0d0'), Math.min(1, amt * 1.4));
-      l.disc.material.toneMapped = amt < 0.05;
-      l.halo.material.opacity = amt * 0.8;
-      l.halo.visible = amt > 0.02;
-    });
+    this.paintLamps();
     if (this.spaLight) this.spaLight.intensity = amt * 3;
   }
 
@@ -293,12 +292,26 @@ export class PoolScene {
   }
   interiorMaterial(t) {
     const m = this.matFrom(t, { envMapIntensity: 0.9 });
-    const uni = this.uni;
+    const uni = this.uni, lamps = this.lampU;
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = uni.uTime; sh.uniforms.uCaus = uni.uCaus; sh.uniforms.uWY = uni.uWY;
+      Object.assign(sh.uniforms, lamps);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vWP; uniform float uTime; uniform float uCaus; uniform float uWY;
+uniform vec3 uLampPos[${MAX_LAMPS}]; uniform vec3 uLampDir[${MAX_LAMPS}]; uniform float uLampN; uniform float uLampAmt; uniform vec3 uLampColor;
+// cada lámpara alumbra en cono hacia adentro, perdiendo fuerza con la distancia
+float lampLight(vec3 p, vec3 n){
+  float sum = 0.0;
+  for (int i = 0; i < ${MAX_LAMPS}; i++) {
+    if (float(i) >= uLampN) break;
+    vec3 d = p - uLampPos[i]; float r = length(d); vec3 u = d / max(r, 0.001);
+    float cone = smoothstep(0.32, 0.93, dot(u, uLampDir[i]));
+    float face = max(dot(n, -u), 0.0) * 0.75 + 0.25;
+    sum += cone * face / (1.0 + r * r * 0.3);
+  }
+  return sum;
+}
 float caus(vec2 p, float t){ float a = 0.0; vec2 q = p*2.1; for(int i=0;i<3;i++){ q += vec2(sin(q.y*1.7+t*0.8+float(i)), cos(q.x*1.5-t*0.7+float(i)*1.7))*0.55; a += abs(sin(q.x)*sin(q.y)); } a /= 3.0; return pow(1.0 - a, 5.0); }`)
         .replace('#include <map_fragment>', `#include <map_fragment>
 float below = 1.0 - smoothstep(uWY - 0.03, uWY + 0.05, vWP.y);
@@ -308,9 +321,15 @@ diffuseColor.rgb *= mix(1.0, 0.9, below);
 float deepK = clamp((uWY - vWP.y) / 2.0, 0.0, 1.0);
 diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`)
         // dentro de la piscina no se ven reflejos duros de las lámparas ni del sol
-        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.08;');
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+reflectedLight.directSpecular *= 0.08;
+if (uLampAmt > 0.001) {
+  vec3 wn = normalize(cross(dFdx(vWP), dFdy(vWP)));
+  float lampK = 1.35 * pow(3.0 / max(uLampN, 3.0), 0.6);
+  totalEmissiveRadiance += diffuseColor.rgb * uLampColor * min(lampLight(vWP, wn) * lampK, 1.35) * uLampAmt;
+}`);
     };
-    m.customProgramCacheKey = () => 'interior-caustics-2';
+    m.customProgramCacheKey = () => 'interior-lamps';
     return m;
   }
   partMaterial(state, part) {
@@ -426,8 +445,8 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`)
     this.parts = { floorM, wallM, stairM, wt, cp, wy, infinity };
     ['stairs', 'playa', 'spa', 'cisne', 'cascada'].forEach((id) => this.buildItem(id));
 
-    // luces subacuáticas (siempre el mismo número, para no recompilar materiales)
-    this.buildLamps();
+    // luces subacuáticas
+    this.poolLights = [];
     this.placeLamps();
     const lt = LIGHTS.find((x) => x.id === state.lights) || LIGHTS[0];
     this.lightsOn = lt.id !== 'off'; this.shift = lt.id === 'color';
@@ -465,44 +484,98 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`)
     }
     return this.cache.get('halo');
   }
-  buildLamps() {
-    this.poolLights = [];
-    const n = this.lite ? 3 : 4;
-    for (let i = 0; i < n; i++) {
-      const group = new THREE.Group();
-      // aro de acero, lente y resplandor sobre la pared
-      const ring = new THREE.Mesh(new THREE.RingGeometry(0.095, 0.135, 28), new THREE.MeshStandardMaterial({ color: '#c9cfd3', roughness: 0.3, metalness: 0.9, side: THREE.DoubleSide }));
-      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.095, 28), new THREE.MeshBasicMaterial({ color: '#dfe9ec', side: THREE.DoubleSide }));
-      const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: this.haloTexture(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-      ring.position.z = 0.012; disc.position.z = 0.011; halo.position.z = 0.016; halo.userData.noAO = true;
-      group.add(ring, disc, halo);
-      // foco hacia adentro: alumbra el piso y la pared de enfrente, sin manchar la propia
-      const light = new THREE.SpotLight('#ffd9a3', 0, 11, 1.3, 0.95, 1.1);
-      this.poolGroup.add(group, light, light.target);
-      this.poolLights.push({ light, disc, halo, group });
+  // pieza visible: aro de acero, lente y resplandor sobre la pared
+  lampFixture() {
+    const group = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.095, 0.135, 28), new THREE.MeshStandardMaterial({ color: '#c9cfd3', roughness: 0.3, metalness: 0.9, side: THREE.DoubleSide }));
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.095, 28), new THREE.MeshBasicMaterial({ color: '#dfe9ec', side: THREE.DoubleSide }));
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.95), new THREE.MeshBasicMaterial({ map: this.haloTexture(), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    ring.position.z = 0.012; disc.position.z = 0.011; halo.position.z = 0.016; halo.userData.noAO = true;
+    group.add(ring, disc, halo);
+    this.poolGroup.add(group);
+    return { disc, halo, group };
+  }
+  // tramos de pared ocupados por la escalera y la playa
+  lampBlocks() {
+    const st = this.state;
+    if (!(st.shape === 'rect' || st.shape === 'L')) return [];
+    const blocks = [];
+    const k = this.stairsLayout(this.posOf('stairs'));
+    if (k) blocks.push({ side: k.side, along: [k.center - k.sw / 2, k.center + k.sw / 2], depth: k.tread * k.n });
+    const p = this.playaLayout(this.posOf('playa'));
+    if (p && p.len > 0.5) blocks.push({ side: p.side, along: [p.center - p.len / 2, p.center + p.len / 2], depth: p.depth });
+    return blocks;
+  }
+  lampDepthRange() { return [0.15, Math.max(0.2, this.state.depth - 0.14)]; }
+  // lista de lámparas: {x, z, d (profundidad bajo el borde), nx, nz}. Manual si el usuario las editó.
+  lampList() {
+    const st = this.state, [dMin, dMax] = this.lampDepthRange(), def = clamp(Math.min(0.75, st.depth * 0.52), dMin, dMax);
+    const manual = (this.live && this.live.lamps) || st.lamps;
+    if (manual && manual.length) {
+      return manual.slice(0, MAX_LAMPS).map((l) => {
+        const e = snapEdge(this.pts, l.x, l.z, {});
+        return { x: e.x, z: e.z, nx: e.n[0], nz: e.n[1], d: clamp(l.d ?? def, dMin, dMax) };
+      });
     }
+    const n = 3;
+    let spots = null;
+    if (st.shape === 'rect' || st.shape === 'L') spots = lampSpots(poolSides(st.shape, st.length, st.width), this.lampBlocks(), n);
+    if (!spots || spots.length < n) spots = perimeterSamples(this.pts, n).map((q) => ({ x: q.x, z: q.z, nx: -q.nx, nz: -q.nz }));
+    return spots.slice(0, n).map((q) => ({ x: q.x, z: q.z, nx: q.nx, nz: q.nz, d: def }));
   }
   placeLamps() {
-    if (!this.poolLights || !this.poolLights.length) return;
-    const st = this.state, D = st.depth, n = this.poolLights.length, y = -Math.min(0.78, D * 0.55);
-    let spots = null;
-    if (st.shape === 'rect' || st.shape === 'L') {
-      const sides = poolSides(st.shape, st.length, st.width), blocks = [];
-      const k = this.stairsLayout(this.posOf('stairs'));
-      if (k) blocks.push({ side: k.side, along: [k.center - k.sw / 2, k.center + k.sw / 2], depth: k.tread * k.n });
-      const p = this.playaLayout(this.posOf('playa'));
-      if (p && p.len > 0.5) blocks.push({ side: p.side, along: [p.center - p.len / 2, p.center + p.len / 2], depth: p.depth });
-      spots = lampSpots(sides, blocks, n);
+    if (!this.poolLights || !this.pts) return;
+    const list = this.lampList();
+    while (this.poolLights.length < list.length) this.poolLights.push(this.lampFixture());
+    while (this.poolLights.length > list.length) {
+      const old = this.poolLights.pop();
+      this.poolGroup.remove(old.group); this.disposeGroup(old.group);
     }
-    if (!spots || spots.length < n) spots = perimeterSamples(this.pts, n).map((s) => ({ x: s.x, z: s.z, nx: -s.nx, nz: -s.nz }));
-    this.poolLights.forEach((l, i) => {
-      const s = spots[i % spots.length];
-      l.group.position.set(s.x, y, s.z);
+    const U = this.lampU;
+    list.forEach((s, i) => {
+      const l = this.poolLights[i];
+      l.group.position.set(s.x, -s.d, s.z);
       l.group.rotation.y = Math.atan2(s.nx, s.nz);
-      l.light.position.set(s.x + s.nx * 0.08, y, s.z + s.nz * 0.08);
-      l.light.target.position.set(s.x + s.nx * 2.2, y - 0.5, s.z + s.nz * 2.2);
-      l.light.target.updateMatrixWorld();
+      l.at = s;
+      U.uLampPos.value[i].set(s.x + s.nx * 0.12, -s.d, s.z + s.nz * 0.12);
+      U.uLampDir.value[i].set(s.nx, -0.22, s.nz).normalize();
     });
+    U.uLampN.value = list.length;
+    this.paintLamps();
+  }
+  // dónde queda una lámpara arrastrada: sobre la pared más cercana y fuera de escalera y playa
+  lampSpot(x, z, d) {
+    const e = snapEdge(this.pts, x, z, {});
+    let px = e.x, pz = e.z;
+    if (d > 0.34) {
+      this.lampBlocks().forEach((b) => {
+        const axisZ = b.side.axis === 'z', off = axisZ ? px : pz, along = axisZ ? pz : px;
+        if (Math.abs(off - b.side.at) > 0.05 || along <= b.along[0] - 0.14 || along >= b.along[1] + 0.14) return;
+        const free = [b.along[0] - 0.16, b.along[1] + 0.16].filter((v) => v > b.side.lo + 0.2 && v < b.side.hi - 0.2);
+        if (!free.length) return;
+        const to = free.sort((u, v) => Math.abs(u - along) - Math.abs(v - along))[0];
+        if (axisZ) pz = to; else px = to;
+      });
+    }
+    return { x: +px.toFixed(2), z: +pz.toFixed(2), d: +d.toFixed(2) };
+  }
+  // de día la lente se ve apagada (gris claro); de noche encendida
+  paintLamps() {
+    const amt = this.lightAmt || 0;
+    (this.poolLights || []).forEach((l) => {
+      l.disc.material.color.set('#c6d3d8').lerp(this.lampTint || new THREE.Color('#fff0d0'), Math.min(1, amt * 1.4));
+      l.disc.material.toneMapped = amt < 0.05;
+      l.halo.material.color.copy(this.lampU.uLampColor.value);
+      l.halo.material.opacity = amt * 0.8 * Math.pow(3 / Math.max(3, this.poolLights.length), 0.35);
+      l.halo.visible = amt > 0.02;
+    });
+    this.lampU.uLampAmt.value = amt;
+  }
+  showLamp(i) {
+    const item = this.draggables().find((d) => d.id === `lamp:${i}`);
+    this.drag.show(item || null);
+    clearTimeout(this.lampTimer);
+    this.lampTimer = setTimeout(() => { if (!this.disposed && !this.drag.active) this.drag.show(null); }, 1600);
   }
 
   // ---------- elementos que se mueven ----------
@@ -556,10 +629,6 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`)
     if (!k0) { this.stairsInfo = null; return null; }
     const { side, v, sw, n, tread, center, shelf } = k0, st = this.state, D = st.depth, { stairM } = this.parts;
     const group = new THREE.Group();
-    // franja de contraste en el filo de cada peldaño, para que se distingan bajo el agua
-    const tone = col(findFinish(st, 'stairs').color.c);
-    const light = tone.r * 0.3 + tone.g * 0.6 + tone.b * 0.1 > 0.22;
-    const nose = new THREE.MeshStandardMaterial({ color: light ? '#1f4f66' : '#e9f4f7', roughness: 0.4 });
     // la contrahuella se ajusta para que siempre salgan los peldaños pedidos
     const rise = shelf ? Math.max(0.05, (D + shelf.top) / n) : Math.min(0.28, (D - 0.2) / n), acrossX = side.axis === 'z';
     const first = shelf ? shelf.top : -rise;
@@ -572,9 +641,6 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`)
       mesh.position.set(x, -D + h / 2, z);
       mesh.castShadow = true; mesh.receiveShadow = true;
       mesh.updateMatrixWorld(); worldUV(geom, mesh.matrixWorld); group.add(mesh);
-      const [ex, ez] = sidePoint(side, center, tread * k - 0.021);
-      const edge = new THREE.Mesh(new THREE.BoxGeometry(acrossX ? 0.05 : sw - 0.008, 0.014, acrossX ? sw - 0.008 : 0.05), nose);
-      edge.position.set(ex, top + 0.008, ez); group.add(edge);
     }
     this.stairsInfo = { width: sw, steps: n, volume: sw * tread * (n * (D + first) - (rise * n * (n - 1)) / 2) };
     return { group, rank: 1, y: -0.2, anchor: sidePoint(side, center, (tread * n) / 2), value: v };
@@ -612,9 +678,6 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`)
     const shelf = new THREE.Mesh(geom, this.parts.floorM);
     shelf.position.set(x, -D + h / 2, z); shelf.receiveShadow = true;
     shelf.updateMatrixWorld(); worldUV(geom, shelf.matrixWorld); group.add(shelf);
-    const [nx, nz] = sidePoint(side, center, depth - 0.02);
-    const nose = new THREE.Mesh(new THREE.BoxGeometry(acrossX ? 0.05 : len, 0.014, acrossX ? len : 0.05), new THREE.MeshStandardMaterial({ color: '#1f4f66', roughness: 0.4 }));
-    nose.position.set(nx, top + 0.008, nz); group.add(nose);
     return { group, rank: 2, y: top, anchor: [x, z], value: v };
   }
   spaOptions(st) {
@@ -750,6 +813,9 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`)
   // lo que se puede agarrar ahora mismo
   draggables() {
     const list = Object.values(this.items || {}).map((i) => ({ id: i.id, object: i.group, water: i.flows, rank: i.rank, y: i.y, anchor: i.anchor }));
+    (this.poolLights || []).forEach((l, i) => {
+      if (l.at) list.push({ id: `lamp:${i}`, object: l.group, water: [l.halo], rank: 0, y: -l.at.d, anchor: [l.at.x, l.at.z] });
+    });
     if (this.state && this.state.loungers && this.env.setRoot.children.length) {
       const o = this.env.setRoot;
       list.push({ id: 'loungers', object: o, rank: 0, y: 0, anchor: [o.position.x, o.position.z] });
@@ -758,6 +824,14 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`)
   }
   // mueve un elemento mientras se arrastra y devuelve su nueva posición
   dragTo(id, x, z) {
+    if (id.startsWith('lamp:')) {
+      const i = +id.slice(5), list = this.lampList().map(({ x: lx, z: lz, d }) => ({ x: +lx.toFixed(2), z: +lz.toFixed(2), d: +d.toFixed(2) }));
+      if (!list[i]) return null;
+      list[i] = this.lampSpot(x, z, list[i].d);
+      this.live = { ...(this.live || {}), lamps: list };
+      this.placeLamps(); this.markLive(); this.dirty();
+      return list;
+    }
     if (id === 'loungers') {
       const spot = this.loungerSpot({ x, z });
       this.env.placeSet(spot); this.dirty();
@@ -842,7 +916,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`)
   }
   setLightColor(rgb) {
     const c = new THREE.Color(rgb[0], rgb[1], rgb[2]);
-    if (this.poolLights) this.poolLights.forEach((l) => { l.light.color.copy(c); l.halo.material.color.copy(c); l.tint = c.clone().lerp(new THREE.Color(1, 1, 1), 0.5); });
+    this.lampU.uLampColor.value.copy(c); this.lampTint = c.clone().lerp(new THREE.Color(1, 1, 1), 0.5);
     if (this.spaLight) this.spaLight.color.copy(c);
     if (this.waterMat) this.waterMat.uniforms.uLight.value.copy(c);
     if (this.spaMat) this.spaMat.uniforms.uLight.value.copy(c);
