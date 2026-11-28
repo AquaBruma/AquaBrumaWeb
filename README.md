@@ -205,3 +205,10 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 - Escalera y playa ya no tienen franjas de contraste en los filos: quedan del color del revestimiento elegido.
 - Paso «Agua y luz»: agregar y quitar puntos de luz (1 a 8), arrastrarlos por las paredes en el 3D, cambiar la altura de cada uno o igualarlas, y volver a la distribución automática. Se guardan en el enlace (`lamps`).
 - La luz de las lámparas se calcula en el material de la piscina (`lampLight` en `scene.js`), no con luces de three.js: agregarlas no recompila materiales ni hace más lento el simulador.
+
+### Rejilla perimetral, spa integrado y escaleras en cualquier forma (2026-11-28)
+
+- **Desbordante con rejilla** (paso «Borde y terraza»): piedra mojada, lámina de agua que sobresale en una sola línea, rejilla perimetral con inglete y remate; sirve en todas las formas y se combina con Sin Fin (rejilla en los lados sin muro). Código: `src/configurador/overflow.js`.
+- **Playa y luces:** si la playa está al fondo o a la izquierda, las lámparas van en su muro exterior; las movidas a mano que queden tapadas pasan a ese muro.
+- **Spa «En la piscina»:** dentro del vaso, con el enchape de la piscina, pegado a un lado o esquina (no en forma orgánica). Es compatible con Sin Fin.
+- **Escaleras en esquinas suaves y orgánica:** un saliente del contorno con los peldaños; se arrastra por el borde.

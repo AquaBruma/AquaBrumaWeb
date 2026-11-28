@@ -94,7 +94,8 @@ export const SPA_SHAPES = [
 ];
 export const SPA_MOUNTS = [
   { id: 'raised', es: 'Elevado', en: 'Raised' },
-  { id: 'builtin', es: 'Empotrado', en: 'Built-in' }
+  { id: 'builtin', es: 'Empotrado', en: 'Built-in' },
+  { id: 'inside', es: 'En la piscina', en: 'In the pool' }
 ];
 
 export const STAIR_ENDS = [
@@ -130,10 +131,10 @@ export const PRESETS = [
 ];
 
 // los estilos que no mencionan los detalles de agua los dejan apagados
-PRESETS.forEach((p) => { p.s = { infinity: false, playa: false, cisne: false, cascada: false, spaShape: 'round', spaMount: 'raised', ...p.s }; });
+PRESETS.forEach((p) => { p.s = { grate: false, infinity: false, playa: false, cisne: false, cascada: false, spaShape: 'round', spaMount: 'raised', ...p.s }; });
 
 // el borde Sin Fin (el agua cae a un canal) existe en formas rectas y sin spa, en cualquier escenario
-export const isInfinity = (s) => !!s.infinity && (s.shape === 'rect' || s.shape === 'L') && !s.spa;
+export const isInfinity = (s) => !!s.infinity && (s.shape === 'rect' || s.shape === 'L') && (!s.spa || s.spaMount === 'inside');
 export const hasStraightSides = (s) => s.shape !== 'organic';
 
 export const DEFAULTS = () => {
