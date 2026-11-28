@@ -1,5 +1,6 @@
 // Detalles de agua de la piscina: borde desbordante (muro, canal y lámina), cuello de cisne y cascada.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // Cinta sobre una línea abierta de puntos [x, z], entre dos desplazamientos y dos alturas.
 // "side" = 1 empuja hacia la derecha del recorrido (hacia afuera en los bordes que se desbordan).
@@ -52,14 +53,58 @@ float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); retu
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }`;
 const VERT = 'varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
 
-// Agua en movimiento. kind: 'fall' (cae), 'jet' (chorro), 'foam' (espuma donde golpea), 'channel' (canal)
+// Lámina que cae por fuera del muro: varias franjas que se van abriendo hacia abajo.
+// uv.x = metros a lo largo del borde, uv.y = altura (negativa bajo el filo).
+export function sheetGeometry(points, offTop, offBottom, yTop, yBottom, rows = 10) {
+  const parts = [];
+  for (let k = 0; k < rows; k++) {
+    const a = k / rows, b = (k + 1) / rows;
+    const offA = offTop + (offBottom - offTop) * Math.sqrt(a), offB = offTop + (offBottom - offTop) * Math.sqrt(b);
+    const yA = yTop + (yBottom - yTop) * a, yB = yTop + (yBottom - yTop) * b;
+    const g = openRibbon(points, offA, offB, yA, yB), p = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setY(i, p.getY(i));
+    parts.push(g);
+  }
+  return mergeGeometries(parts, false);
+}
+
+// Agua en movimiento. kind: 'fall' (lámina desbordante), 'sheet' (cascada), 'jet' (chorro),
+// 'foam' (espuma donde golpea), 'splash' (espuma al pie de la lámina), 'mist' (salpicaduras), 'channel' (canal)
 export function flowMaterial(kind, uni, night, tint) {
   const body = {
-    fall: 'float s = vn(vec2(vUv.x*9.0, vUv.y*4.0 + uTime*4.0)); float s2 = vn(vec2(vUv.x*38.0, vUv.y*14.0 + uTime*10.0)); float a = 0.03 + s*s*0.1 + smoothstep(0.72, 0.95, s2)*0.16; vec3 c = mix(uTint, vec3(1.0), 0.4 + s2*0.5);',
-    sheet: 'float s = vn(vec2(vUv.x*22.0, vUv.y*5.0 - uTime*6.0)); float s2 = vn(vec2(vUv.x*60.0, vUv.y*16.0 - uTime*11.0)); float a = 0.34 + s*0.3 + step(0.68, s2)*0.3 + smoothstep(0.7, 1.0, vUv.y)*0.25; vec3 c = mix(uTint, vec3(1.0), 0.6 + s2*0.4);',
-    jet: 'float s = vn(vec2(vUv.x*34.0 - uTime*13.0, vUv.y*7.0)); float a = 0.5 + s*0.38; vec3 c = mix(uTint, vec3(1.0), 0.7 + s*0.3);',
-    foam: 'vec2 q = vUv - 0.5; float r = length(q)*2.0; float s = vn(vW.xz*17.0 + uTime*3.4)*0.6 + vn(vW.xz*41.0 - uTime*5.0)*0.4; float a = smoothstep(1.0, 0.15, r) * smoothstep(0.3, 0.75, s + (1.0-r)*0.3) * 0.95; vec3 c = vec3(0.97, 0.99, 1.0);',
-    channel: 'float s = vn(vW.xz*5.0 + uTime*1.4); float f = vn(vW.xz*14.0 - uTime*2.5); float a = 0.78; vec3 c = mix(uTint*0.65, vec3(0.9,0.97,1.0), smoothstep(0.72, 0.95, f)*0.3 + s*0.1);'
+    fall: `float d = max(-vUv.y - 0.03, 0.0), x = vUv.x;
+  // el agua acelera al caer: la textura se estira hacia abajo
+  float fall = sqrt(d + 0.015) * 5.2 - uTime * 3.1;
+  float wob = (vn(vec2(x*2.6, uTime*1.4 + d*2.0)) - 0.5) * 0.14 * d;
+  float s1 = vn(vec2((x + wob)*13.0, fall*1.5));
+  float s2 = vn(vec2((x + wob)*37.0 + 4.0, fall*3.6));
+  float s3 = vn(vec2((x + wob)*3.6 + 11.0, fall*0.8));
+  float streak = smoothstep(0.5, 0.92, s1*0.6 + s2*0.4);
+  float lip = exp(-d*26.0);
+  float low = smoothstep(0.72, 1.12, d);
+  float foam = smoothstep(0.42, 0.78, vn(vec2(x*28.0, d*26.0 - uTime*8.0))*0.65 + vn(vec2(x*61.0, d*55.0 - uTime*13.0))*0.35) * low;
+  float a = clamp(0.13 + s3*0.2 + streak*0.5 + lip*0.55 + foam*0.55, 0.0, 0.93);
+  vec3 c = mix(uTint*1.05, vec3(0.92, 0.98, 1.0), clamp(s3*0.35 + streak*0.8 + lip*0.75 + foam, 0.0, 1.0));`,
+    sheet: `float fall = sqrt(vUv.y + 0.02)*4.0 - uTime*3.4;
+  float s = vn(vec2(vUv.x*16.0, fall*1.6)); float s2 = vn(vec2(vUv.x*48.0, fall*4.2));
+  float a = 0.34 + s*0.28 + smoothstep(0.55, 0.9, s2)*0.34 + smoothstep(0.72, 1.0, vUv.y)*0.25;
+  vec3 c = mix(uTint, vec3(1.0), 0.55 + s2*0.45);`,
+    jet: `float s = vn(vec2(vUv.x*30.0 - uTime*15.0, vUv.y*7.0)); float s2 = vn(vec2(vUv.x*80.0 - uTime*26.0, vUv.y*15.0));
+  float a = 0.45 + s*0.32 + step(0.66, s2)*0.2; vec3 c = mix(uTint, vec3(1.0), 0.65 + s*0.35);`,
+    foam: `vec2 q = vUv - 0.5; float r = length(q)*2.0;
+  float s = vn(vW.xz*17.0 + uTime*3.8)*0.6 + vn(vW.xz*41.0 - uTime*5.6)*0.4;
+  float ring = smoothstep(0.55, 1.0, sin(r*19.0 - uTime*8.0)) * (1.0 - r) * 0.5;
+  float a = smoothstep(1.0, 0.15, r) * (smoothstep(0.3, 0.75, s + (1.0-r)*0.3)*0.95 + ring);
+  vec3 c = vec3(0.97, 0.99, 1.0);`,
+    splash: `float k = clamp((vUv.y - 0.21)/0.33, 0.0, 1.0);
+  float s = vn(vec2(vUv.x*19.0 + uTime*0.8, vUv.y*34.0 - uTime*5.0))*0.6 + vn(vec2(vUv.x*47.0 - uTime*1.7, vUv.y*70.0 - uTime*8.0))*0.4;
+  float a = smoothstep(0.34, 0.72, s + (1.0-k)*0.32 - k*0.22) * (1.0 - smoothstep(0.65, 1.0, k)) * 0.95;
+  vec3 c = vec3(0.95, 0.99, 1.0);`,
+    mist: `float k = clamp((vUv.y + 1.12)/0.24, 0.0, 1.0);
+  float s = vn(vec2(vUv.x*55.0, vUv.y*60.0 - uTime*4.5)) * vn(vec2(vUv.x*23.0 + uTime*2.0, vUv.y*31.0 + uTime*3.0));
+  float a = smoothstep(0.38, 0.62, s) * (1.0 - k) * 0.85; vec3 c = vec3(0.96, 0.99, 1.0);`,
+    channel: `float s = vn(vW.xz*6.0 + uTime*1.9); float f = vn(vW.xz*15.0 - uTime*3.4)*0.6 + vn(vW.xz*7.0 + vec2(uTime*2.2, -uTime*1.6))*0.4;
+  float a = 0.78; vec3 c = mix(uTint*0.62, vec3(0.9,0.97,1.0), smoothstep(0.6, 0.86, f)*0.55 + s*0.14);`
   }[kind];
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
@@ -67,7 +112,7 @@ export function flowMaterial(kind, uni, night, tint) {
     vertexShader: VERT,
     fragmentShader: `uniform float uTime, uNight; uniform vec3 uTint; varying vec2 vUv; varying vec3 vW; ${NOISE}
 void main(){ ${body}
-  c *= mix(1.0, 0.28, uNight);
+  c *= mix(1.0, 0.3, uNight);
   gl_FragColor = vec4(c, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

@@ -170,3 +170,9 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 - Para todos: sombras recalculadas solo cuando algo cambia, cielo pintado al final, escenario armado una vez al terminar de cargar (antes se rearmaba con cada archivo).
 - No ocultar ni mostrar luces en tiempo real: obliga a recompilar los materiales (congelón de ~4 s en Intel UHD).
 - Medido en un Intel UHD (escenario Montaña): de 200–400 ms por cuadro a ~6 ms quieto y ~60 ms girando.
+
+### Borde desbordante en todos los escenarios y agua con movimiento (2026-11-28)
+
+- El borde desbordante funciona en Casa, Mar, Jardín y Montaña (formas rectangular y en L, sin spa). En Casa y Jardín se forma un jardín hundido junto al muro; en Mar la terraza termina en el filo, sobre el acantilado.
+- Corregido: la superficie del agua nunca se movía (el `Reflector` copia los uniformes y quedaba con un reloj propio detenido).
+- Agua: olas más marcadas, corriente hacia los bordes, destellos, chispas de sol y ondas donde caen los chorros. Caída: lámina curva con vetas que aceleran, filo brillante, espuma y salpicaduras en el canal.

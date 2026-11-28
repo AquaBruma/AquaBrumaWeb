@@ -9,7 +9,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { outline, bounds, flatGeometry, flatXY, wallsGeometry, ribbonGeometry, worldUV, perimeterSamples } from './geometry.js';
 import { finishTexture, surfaceTexture } from './textures.js';
 import { findFinish, byId, isInfinity, hasStraightSides, COPINGS, DECKS, WATERS, LIGHTS } from './catalog.js';
-import { openRibbon, infinityEdges, infinityDeck, flowMaterial, swanSpout, bladeCascade } from './features.js';
+import { openRibbon, sheetGeometry, infinityEdges, infinityDeck, flowMaterial, swanSpout, bladeCascade } from './features.js';
 import { Environment } from './environment.js';
 import { createSky } from './sky.js';
 import { CachedRenderer, LIVE } from './cached.js';
@@ -27,16 +27,32 @@ uniform sampler2D tDiffuse; uniform vec3 color;
 varying vec4 vUv; varying vec3 vW;
 uniform float uTime, uNight, uLightAmt, uOpacity, uReflect;
 uniform vec3 uTint, uDeep, uSunDir, uSunCol, uLight;
+uniform vec2 uFlow; uniform vec3 uHitA, uHitB;
 float wh(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
 float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(wh(i), wh(i+vec2(1,0)), f.x), mix(wh(i+vec2(0,1)), wh(i+vec2(1,1)), f.x), f.y); }
+// ondas en anillo alrededor del punto donde golpea un chorro (hit.xy = punto, hit.z = fuerza)
+vec2 ripple(vec2 p, vec3 hit, float t){
+  vec2 d = p - hit.xy; float r = length(d);
+  return (d / max(r, 0.02)) * sin(r*21.0 - t*10.0) * exp(-r*1.5) * hit.z * 0.11;
+}
+// destellos de luz que se mueven sobre el agua
+float web(vec2 p, float t){
+  vec2 q = p*2.3; float a = 0.0;
+  for (int i = 0; i < 3; i++) { q += vec2(sin(q.y*1.6 + t*1.1 + float(i)), cos(q.x*1.4 - t*0.9 + float(i)*1.7))*0.6; a += abs(sin(q.x)*sin(q.y)); }
+  return pow(max(1.0 - a/3.0, 0.0), 6.0);
+}
 void main(){
   vec2 p = vW.xz; float t = uTime;
+  // la corriente va hacia los bordes que se desbordan
+  vec2 f = p - uFlow * t * 0.42;
   vec2 g = vec2(0.0);
-  g += vec2(cos(p.x*1.7+t*0.9), sin(p.y*1.9+t*0.8))*0.018;
-  g += vec2(cos(p.x*3.9-t*1.3+p.y*1.1), sin(p.y*4.3+t*1.1-p.x*0.7))*0.010;
-  g += vec2(cos(p.x*9.0+t*2.0+p.y*2.0), sin(p.y*8.0-t*1.8))*0.0035;
-  g += (vec2(wn(p*2.6 + t*0.45), wn(p*2.6 + 19.0 - t*0.4)) - 0.5) * 0.034;
-  g += (vec2(wn(p*7.0 - t*0.8), wn(p*7.0 + 7.0 + t*0.7)) - 0.5) * 0.014;
+  g += vec2(cos((p.x+p.y)*1.15 + t*1.9), cos((p.x-p.y)*1.35 - t*1.6))*0.020;
+  g += vec2(cos(p.x*1.7+t*1.5), sin(p.y*1.9+t*1.35))*0.022;
+  g += vec2(cos(p.x*3.9-t*2.3+p.y*1.1), sin(p.y*4.3+t*2.0-p.x*0.7))*0.017;
+  g += vec2(cos(p.x*9.0+t*3.4+p.y*2.0), sin(p.y*8.0-t*3.1))*0.007;
+  g += (vec2(wn(f*2.6 + t*0.8), wn(f*2.6 + 19.0 - t*0.72)) - 0.5) * 0.062;
+  g += (vec2(wn(f*7.0 - t*1.5), wn(f*7.0 + 7.0 + t*1.3)) - 0.5) * 0.030;
+  g += ripple(p, uHitA, t) + ripple(p, uHitB, t);
   vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
   vec3 V = normalize(cameraPosition - vW);
   float ndv = max(dot(n, V), 0.0);
@@ -49,7 +65,13 @@ void main(){
   body = mix(body, body * uLight * 2.4 + uLight * 0.04, clamp(uLightAmt * 1.6, 0.0, 1.0));
   body *= mix(1.0, 0.5, uNight*(1.0-uLightAmt));
   vec3 c = mix(body, refl, fres) + uSunCol * spec * 3.0 * (1.0 - uNight*0.75);
-  float a = clamp(mix(uOpacity*0.72, 0.96, fres) + uLightAmt*0.04, 0.0, 0.985);
+  float day = 1.0 - uNight*0.8;
+  float glint = web(p + g*2.5, t);
+  vec3 shine = mix(vec3(0.75, 0.95, 1.0), uLight, clamp(uLightAmt*2.0, 0.0, 1.0));
+  c += shine * glint * (0.2*day + uLightAmt*0.35) * (1.0 - fres);
+  // chispas del sol en las crestas
+  c += uSunCol * smoothstep(0.91, 0.99, wn(f*17.0 + g*30.0 + t*2.2)) * pow(max(dot(R, normalize(uSunDir)), 0.0), 18.0) * 1.6 * day;
+  float a = clamp(mix(uOpacity*0.72, 0.96, fres) + uLightAmt*0.04 + glint*0.12, 0.0, 0.985);
   gl_FragColor = vec4(c, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -366,7 +388,8 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
       uniforms: {
         color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null },
         uTime: this.uni.uTime, uNight: { value: this.night }, uLightAmt: { value: 0 }, uOpacity: { value: 0.8 }, uReflect: { value: mirror ? 0.2 : 0.1 },
-        uTint: { value: col(wt.shallow) }, uDeep: { value: col(wt.deep) }, uSunDir: this.skyU.uSunDir, uSunCol: this.skyU.uSunCol, uLight: { value: new THREE.Color(1, 0.82, 0.58) }
+        uTint: { value: col(wt.shallow) }, uDeep: { value: col(wt.deep) }, uSunDir: this.skyU.uSunDir, uSunCol: this.skyU.uSunCol, uLight: { value: new THREE.Color(1, 0.82, 0.58) },
+        uFlow: { value: new THREE.Vector2(infinity ? 0.7 : 0.18, infinity ? -0.7 : 0.12) }, uHitA: { value: new THREE.Vector3() }, uHitB: { value: new THREE.Vector3() }
       },
       vertexShader: WATER_VERT, fragmentShader: WATER_FRAG
     };
@@ -393,6 +416,8 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
       hidden.forEach((o) => { o.visible = true; });
     };
     water.material.transparent = true; water.material.depthWrite = false; water.material.side = THREE.DoubleSide;
+    // el espejo copia los valores: hay que volver a conectar el reloj y el sol, o el agua queda quieta
+    Object.assign(water.material.uniforms, { uTime: this.uni.uTime, uSunDir: this.skyU.uSunDir, uSunCol: this.skyU.uSunCol });
     this.waterMat = water.material; this.water = water; g.add(water);
 
     // borde (coping)
@@ -414,7 +439,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
     const dx0 = bb.minX - m, dx1 = bb.maxX + m + extraX, dz0 = bb.minZ - m, dz1 = bb.maxZ + m;
     this.deckBox = { x0: dx0, x1: dx1, z0: dz0, z1: dz1 };
     const envName = state.env || 'casa';
-    const o = this.env.deckRect(envName, this.deckBox);
+    const o = this.env.deckRect(envName, this.deckBox, infinity);
     const deckGeo = infinity
       ? flatGeometry(infinityDeck(shape, L, W, o), null, 0.0)
       : flatGeometry([[o.x0, o.z0], [o.x1, o.z0], [o.x1, o.z1], [o.x0, o.z1]], [pts], 0.0);
@@ -451,8 +476,13 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
       if (state.cisne) {
         const nearX = shape === 'L' ? L / 2 - Math.max(1.6, L * 0.3) : L / 2;
         add(swanSpout({ ...common, x: nearX - 0.75, z: bb.maxZ + 0.28 }));
+        water.material.uniforms.uHitA.value.set(nearX - 0.75, bb.maxZ + 0.28 - 1.32, 1);
       }
-      if (state.cascada) add(bladeCascade({ ...common, x: bb.minX, z: shape === 'organic' ? 0 : bb.minZ + Math.min(1.1, W * 0.28) }));
+      if (state.cascada) {
+        const cz = shape === 'organic' ? 0 : bb.minZ + Math.min(1.1, W * 0.28);
+        add(bladeCascade({ ...common, x: bb.minX, z: cz }));
+        water.material.uniforms.uHitB.value.set(bb.minX + 0.58, cz, 0.8);
+      }
     }
 
     // luces subacuáticas
@@ -513,9 +543,16 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
       const box = new THREE.BoxGeometry(w, 1.8, d), m = add(box, tile);
       m.position.set(x, -0.904, z); m.updateMatrixWorld(); worldUV(box, m.matrixWorld);
     });
-    const sheet = add(openRibbon(over, 0.212, 0.215, -0.04, -1.2), flowMaterial('fall', this.uni, this.night, wt.shallow), false);
-    const channel = add(openRibbon(over, 0.2, 0.83, -1.13, -1.13), flowMaterial('channel', this.uni, this.night, wt.shallow), false);
-    [sheet, channel].forEach((m) => { m.userData.noAO = true; m.renderOrder = 6; this.flows.push(m); });
+    const flow = (kind) => flowMaterial(kind, this.uni, this.night, wt.shallow);
+    [
+      [openRibbon(over, 0.2, 0.83, -1.13, -1.13), 'channel', 6],
+      [sheetGeometry(over, 0.204, 0.29, -0.028, -1.13), 'fall', 7],
+      [openRibbon(over, 0.21, 0.54, -1.118, -1.118), 'splash', 8],
+      [sheetGeometry(over, 0.31, 0.35, -0.9, -1.125, 3), 'mist', 9]
+    ].forEach(([geometry, kind, order]) => {
+      const m = add(geometry, flow(kind), false);
+      m.userData.noAO = true; m.renderOrder = order; this.flows.push(m);
+    });
   }
   // quitar o poner el agua (para ver el fondo, los muros y la escalera)
   setWater(on) {
@@ -548,6 +585,11 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
       if (name === 'aerial') { p = [s * 0.42 + 3.6, 2.5 + s * 0.12, W / 2 + s * 0.5 + 4.6]; t = [-1.1, 0.35, -1.0]; }
       else if (name === 'front') { p = [0.8, 2.1, W / 2 + s * 0.65 + 4.2]; t = [-0.3, 0.55, -1.2]; }
       else if (name === 'house') { p = [L / 2 + 5.2 + s * 0.28, 0.75, W / 2 + 2.6]; t = [-L / 2, 0.75, -0.9]; }
+    }
+    else if (this.state && isInfinity(this.state)) {
+      // se mira desde afuera para ver el muro por donde cae el agua
+      if (name === 'aerial') { p = [p[0] + 2.4, p[1] + 0.5, p[2] - 0.8]; t = [0.4, -0.8, -0.8]; }
+      else if (name === 'house') { p = [L / 2 + 7.2, 2.1, W / 2 + 3.4]; t = [-L * 0.2, -0.45, -0.8]; }
     }
     this.currentView = name;
     this.controls.maxDistance = Math.max(30, s * 4);

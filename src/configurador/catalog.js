@@ -123,8 +123,8 @@ export const PRESETS = [
 // los estilos que no mencionan los detalles de agua los dejan apagados
 PRESETS.forEach((p) => { p.s = { infinity: false, playa: false, cisne: false, cascada: false, ...p.s }; });
 
-// el borde desbordante solo existe en formas rectas, sin spa y en el escenario de montaña
-export const isInfinity = (s) => !!s.infinity && (s.shape === 'rect' || s.shape === 'L') && !s.spa && s.env === 'montana';
+// el borde desbordante existe en formas rectas y sin spa, en cualquier escenario
+export const isInfinity = (s) => !!s.infinity && (s.shape === 'rect' || s.shape === 'L') && !s.spa;
 export const hasStraightSides = (s) => s.shape !== 'organic';
 
 export const DEFAULTS = () => {

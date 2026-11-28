@@ -9,6 +9,7 @@ import { flatGeometry, worldUV } from './geometry.js';
 import { Foliage, seeded } from './foliage.js';
 import { createSea } from './sky.js';
 import { montana } from './mountain.js';
+import { openRibbon, infinityEdges } from './features.js';
 
 const BASE = '/img/env/';
 const MODELS = ['sofa', 'comedor', 'farol', 'maceta', 'fogata', 'rocas'];
@@ -69,6 +70,7 @@ export class Environment {
   }
 
   model(name, x, y, z, rot = 0, scale = 1) {
+    if (this.blocked(x, z, 0.6)) return true;
     const src = this.assets.models[name]; if (!src) return null;
     const m = src.clone(true);
     // centra el modelo sobre su base
@@ -80,6 +82,7 @@ export class Environment {
     return g;
   }
   rock(i, x, y, z, s, rot = 0) {
+    if (y > -0.6 && this.blocked(x, z, s * 0.7)) return null;
     const src = this.assets.models.rocas;
     let m;
     if (src) {
@@ -125,10 +128,39 @@ export class Environment {
     return this.tinted('deck-' + item.id, 'deck', item.c, 1.7, { envMapIntensity: 0.6 });
   }
   // contorno exterior de la terraza (en el escenario de mar la terraza llega hasta la baranda)
-  deckRect(env, d) {
-    if (env === 'mar') return { x0: d.x0 - 1.6, x1: d.x1 + 26, z0: d.z0 - 2.4, z1: d.z1 + 26 };
+  deckRect(env, d, infinity) {
+    if (env === 'mar') return { x0: d.x0 - (infinity ? 3.2 : 1.6), x1: d.x1 + 26, z0: d.z0 - 2.4, z1: d.z1 + 26 };
     if (env === 'montana') return { x0: d.x0 - 0.5, x1: d.x1, z0: d.z0 + 0.7, z1: d.z1 + 1.3 };
+    // con borde desbordante hace falta terraza más amplia del lado cercano
+    if (infinity) return { x0: d.x0 - 0.5, x1: d.x1, z0: d.z0, z1: d.z1 + 1.0 };
     return d;
+  }
+  // no se ponen cosas flotando sobre el desnivel del borde desbordante
+  blocked(x, z, r = 0.35) {
+    const c = this.cut;
+    return !!c && x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r && !(c.deck && x < c.deck.x + 0.05 && z > c.deck.z - 0.05);
+  }
+  // jardín hundido junto al borde desbordante (casa y jardín)
+  excavate(deck, { pool, shape }) {
+    const c = this.cut, M = this.common(), LOW = -1.45;
+    const L = pool.maxX - pool.minX, W = pool.maxZ - pool.minZ, e = infinityEdges(shape, L, W), hx = pool.maxX, hz = pool.maxZ;
+    const floor = this.assets.tex.grassDiff ? this.tinted('lawn', 'grass', '#4f6e2c', 2.6, { envMapIntensity: 0.5 }) : this.mat('lawn:ph', { color: '#4f6e2c', roughness: 1, side: THREE.DoubleSide });
+    this.add(flatGeometry([[-hx, c.z0], [c.x1, c.z0], [c.x1, deck.z1], [hx, deck.z1], [hx, -hz], [-hx, -hz]], null, LOW), floor, 0, 0, 0, { cast: false });
+    const wall = this.mat('retaining', { color: '#bdb8ac', roughness: 0.97, side: THREE.DoubleSide });
+    const rim = [[-hx, -hz - 0.01], [-hx, c.z0], [c.x1, c.z0], [c.x1, deck.z1], [hx, deck.z1], [hx, e.zEnd + 0.01]];
+    this.add(openRibbon(rim, 0, 0, -0.025, LOW - 0.05), wall, 0, 0, 0, { cast: false });
+    const cap = this.tinted('slab', 'stone', '#cfc8ba', 1.8);
+    [[c.z0, -hx, c.x1], [deck.z1, hx, c.x1]].forEach(([z, a, b]) => this.box(b - a + 0.2, 0.07, 0.2, cap, (a + b) / 2, 0.0, z, { cast: false }));
+    this.box(0.2, 0.07, deck.z1 - c.z0, cap, c.x1, 0.0, (c.z0 + deck.z1) / 2, { cast: false });
+    // césped y plantas en el nivel bajo
+    const low = (rect, seed) => { const m = this.foliage.grass(rect, [], 120, seed); m.position.y = LOW + 0.03; this.group.add(m); };
+    low({ x0: hx + 1.05, x1: c.x1 - 0.1, z0: c.z0 + 0.1, z1: deck.z1 - 0.1 }, 21);
+    low({ x0: -hx + 0.1, x1: hx + 1.05, z0: c.z0 + 0.1, z1: -hz - 1.05 }, 22);
+    const R = seeded(51), keep = this.cut; this.cut = null;
+    for (let i = 0; i < Math.round(L / 0.8); i++) this.bush(i % 4 === 0 ? 'flower' : i % 2 ? 'hedge' : 'olive', -hx + 0.5 + i * 0.8, c.z0 + 0.55, 0.28 + R() * 0.22, i, LOW);
+    for (let i = 0; i < Math.round((deck.z1 - c.z0) / 0.85); i++) this.bush(i % 3 === 0 ? 'white' : i % 2 ? 'olive' : 'hedge', c.x1 - 0.55, c.z0 + 0.8 + i * 0.85, 0.26 + R() * 0.2, i, LOW);
+    for (let i = 0; i < 4; i++) this.rock(i, hx + 1.6 + R() * 0.9, LOW, hz - 0.5 - i * 1.1, 0.2 + R() * 0.14, i);
+    this.cut = keep;
   }
 
   // ---------- piezas ----------
@@ -167,6 +199,7 @@ export class Environment {
   }
 
   lounger(x, z, ry, towel) {
+    if (this.blocked(x, z, 1.0)) return;
     const M = this.common(), g = this.sub(x, 0, z, ry), o = { parent: g };
     this.soft(0.74, 0.09, 1.95, M.lightwood, 0, 0.26, 0, o);
     [[-0.3, 0.82], [0.3, 0.82], [-0.3, -0.82], [0.3, -0.82]].forEach(([a, b]) => this.box(0.06, 0.24, 0.07, M.lightwood, a, 0.12, b, o));
@@ -176,6 +209,7 @@ export class Environment {
     if (towel) this.soft(0.72, 0.035, 0.55, M[towel], 0, 0.45, 0.5, o);
   }
   parasol(x, z) {
+    if (this.blocked(x, z, 0.8)) return;
     const M = this.common();
     this.cyl(0.035, 0.035, 2.4, M.chrome, x, 1.2, z);
     this.cyl(0.02, 0.05, 0.1, M.chrome, x, 2.61, z);
@@ -185,18 +219,21 @@ export class Environment {
     this.add(new THREE.CylinderGeometry(1.35, 1.35, 0.13, 8, 1, true), canopy, x, 2.13, z);
   }
   sideTable(x, z) {
+    if (this.blocked(x, z)) return;
     const M = this.common();
     this.cyl(0.24, 0.24, 0.03, M.lightwood, x, 0.46, z); this.cyl(0.03, 0.03, 0.45, M.dark, x, 0.23, z); this.cyl(0.15, 0.17, 0.02, M.dark, x, 0.01, z);
     const juice = this.mat('juice', { color: '#ff9a2e', roughness: 0.25, transparent: true, opacity: 0.88 });
     this.cyl(0.032, 0.026, 0.12, juice, x - 0.07, 0.535, z + 0.03); this.cyl(0.032, 0.026, 0.12, juice, x + 0.08, 0.535, z - 0.05);
   }
   pouf(x, z, color, r = 0.3) {
+    if (this.blocked(x, z, r)) return null;
     const M = this.common();
     const g = this.geo('pouf', () => { const pts = [[0, 0], [0.86, 0], [1, 0.14], [1.05, 0.55], [0.96, 1.0], [0.72, 1.18], [0, 1.22]].map(([a, b]) => new THREE.Vector2(a, b)); return new THREE.LatheGeometry(pts, 28); });
     const m = this.add(g, M[color], x, 0, z); m.scale.set(r, r * 0.95, r);
     return m;
   }
   lanternCube(x, z, s = 0.42, y = 0) {
+    if (this.blocked(x, z, s)) return;
     if (!this.mats.lattice) {
       const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
       g.fillStyle = '#f2efe8'; g.fillRect(0, 0, 128, 128); g.globalCompositeOperation = 'destination-out';
@@ -209,18 +246,24 @@ export class Environment {
     this.cyl(s * 0.17, s * 0.17, s * 0.5, this.glow('candle', '#ffb15e', 0.15, 3.2), x, y + s * 0.3, z, { cast: false });
   }
   farol(x, z, s = 2.1, y = 0) {
+    if (this.blocked(x, z)) return;
     const f = this.model('farol', x, y, z, x * 3, s);
     if (f) this.add(this.geo('flamebulb', () => new THREE.SphereGeometry(0.018, 8, 6)), this.glow('farol', '#ff9c3a', 0.0, 9), x, y + 0.11 * s, z, { cast: false });
   }
-  pot(x, z, s = 3.4, y = 0) { this.model('maceta', x, y, z, x * 2, s); }
+  pot(x, z, s = 3.4, y = 0) {
+    if (this.blocked(x, z)) return;
+    this.model('maceta', x, y, z, x * 2, s); }
   planter(x, z, kind, seed) {
+    if (this.blocked(x, z, 0.4)) return;
     const M = this.common();
     this.cyl(0.33, 0.25, 0.6, M.stucco, x, 0.3, z);
     const b = this.foliage.bush(kind, 0.42, seed % 3); b.position.set(x, 0.28, z); this.group.add(b);
   }
   tree(kind, x, z, s, v = 0, y = 0) { const t = this.foliage.tree(kind, v % 3); t.position.set(x, y, z); t.scale.setScalar(s); t.rotation.y = x * 1.7 + z; this.group.add(t); return t; }
   palm(x, z, s, v) { const p = this.foliage.palm(s, v % 3); p.position.set(x, 0, z); p.rotation.y = x + z * 2; this.group.add(p); }
-  bush(kind, x, z, r, v = 0, y = 0) { const b = this.foliage.bush(kind, r, v % 3); b.position.set(x, y - r * 0.18, z); this.group.add(b); }
+  bush(kind, x, z, r, v = 0, y = 0) {
+    if (y > -0.6 && this.blocked(x, z, r)) return;
+    const b = this.foliage.bush(kind, r, v % 3); b.position.set(x, y - r * 0.18, z); this.group.add(b); }
   hedge(x, z, len, h, ry = 0, seed = 1) { const g = this.foliage.hedge(len, h, 0.75, seed); g.position.set(x, 0, z); g.rotation.y = ry; this.group.add(g); }
   flowerBed(x, z, len, ry = 0, seed = 1) {
     const R = seeded(seed), cs = Math.cos(ry), sn = Math.sin(ry), n = Math.round(len / 0.38);
@@ -230,12 +273,14 @@ export class Environment {
     }
   }
   bollard(x, z) {
+    if (this.blocked(x, z, 0.1)) return;
     const M = this.common();
     this.cyl(0.035, 0.035, 0.34, M.dark, x, 0.17, z);
     this.cyl(0.05, 0.05, 0.05, this.glow('bollard', '#ffd9a0', 0, 5), x, 0.36, z, { cast: false });
     this.cyl(0.075, 0.075, 0.02, M.dark, x, 0.4, z);
   }
   flame(x, y, z, s) {
+    if (this.blocked(x, z, 0.3)) return;
     if (!this.mats.flame) {
       const c = document.createElement('canvas'); c.width = 128; c.height = 192; const g = c.getContext('2d');
       const grad = g.createRadialGradient(64, 150, 4, 64, 130, 90);
@@ -250,6 +295,7 @@ export class Environment {
     g.scale.setScalar(s); g.userData.base = s; this.flames.push(g);
   }
   fireTable(x, z, ry) {
+    if (this.blocked(x, z, 0.8)) return;
     const M = this.common(), g = this.sub(x, 0, z, ry), o = { parent: g };
     this.box(0.46, 0.08, 1.35, M.white, 0, 0.04, 0, o); this.box(0.46, 0.06, 1.35, M.white, 0, 0.74, 0, o);
     this.box(0.46, 0.7, 0.08, M.white, 0, 0.39, 0.635, o); this.box(0.46, 0.7, 0.08, M.white, 0, 0.39, -0.635, o);
@@ -259,6 +305,7 @@ export class Environment {
     [-0.3, 0, 0.3].forEach((k) => { p.set(0, 0, k).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry); this.flame(x + p.x, 0.28, z + p.z, 0.2); });
   }
   sofaSet(x, z, ry, rug = true) {
+    if (this.blocked(x, z, 1.4)) return;
     const M = this.common();
     if (rug) { const r = this.box(2.9, 0.015, 2.3, this.mat('rug', { color: '#9a8d7a', roughness: 1 }), x, 0.008, z, { ry, cast: false }); r.receiveShadow = true; }
     const off = (dx, dz) => { const v = new THREE.Vector3(dx, 0, dz).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry); return [x + v.x, z + v.z]; };
@@ -320,12 +367,17 @@ export class Environment {
   lawn(deck) {
     const t = this.assets.tex;
     const m = t.grassDiff ? this.tinted('lawn', 'grass', '#4f6e2c', 2.6, { envMapIntensity: 0.5 }) : this.mat('lawn:ph', { color: '#4f6e2c', roughness: 1, side: THREE.DoubleSide });
-    this.add(flatGeometry([[-170, -170], [170, -170], [170, 170], [-170, 170]], [[[deck.x0, deck.z0], [deck.x1, deck.z0], [deck.x1, deck.z1], [deck.x0, deck.z1]]], -0.03), m, 0, 0, 0, { cast: false });
-    // canto de la terraza
+    const c = this.cut;
+    const hole = c
+      ? [[deck.x0, deck.z0], [c.x0, deck.z0], [c.x0, c.z0], [c.x1, c.z0], [c.x1, deck.z1], [deck.x0, deck.z1]]
+      : [[deck.x0, deck.z0], [deck.x1, deck.z0], [deck.x1, deck.z1], [deck.x0, deck.z1]];
+    this.add(flatGeometry([[-170, -170], [170, -170], [170, 170], [-170, 170]], [hole], -0.03), m, 0, 0, 0, { cast: false });
+    // canto de la terraza (con borde desbordante lo reemplaza el muro)
+    if (c) return;
     const M = this.common(), w = deck.x1 - deck.x0, d = deck.z1 - deck.z0, cx = (deck.x0 + deck.x1) / 2, cz = (deck.z0 + deck.z1) / 2;
     [[w + 0.1, 0.05, cx, deck.z0 - 0.025], [w + 0.1, 0.05, cx, deck.z1 + 0.025], [0.05, d, deck.x0 - 0.025, cz], [0.05, d, deck.x1 + 0.025, cz]].forEach(([a, b, x, z]) => this.box(a, 0.06, b, M.dark, x, -0.03, z, { cast: false }));
   }
-  grass(rect, holes, density) { this.group.add(this.foliage.grass(rect, holes, density)); }
+  grass(rect, holes, density) { this.group.add(this.foliage.grass(rect, this.cut ? [...holes, this.cut] : holes, density)); }
 
   // ---------- escenarios ----------
   casa(d) {
@@ -334,7 +386,7 @@ export class Environment {
     this.grass({ x0: d.x0 - 7.5, x1: d.x1 + 7.5, z0: hz + 0.2, z1: d.z1 + 8 }, [d], 190);
     // camino de losas hasta la casa
     const slab = this.tinted('slab', 'stone', '#cfc8ba', 1.8);
-    for (let i = 0; i < 3; i++) this.soft(1.7, 0.05, 0.55, slab, cx + 1.2, 0.02, d.z0 - 0.45 - i * 0.8, { cast: false });
+    for (let i = 0; i < 3; i++) if (!this.blocked(cx + 1.2, d.z0 - 0.45 - i * 0.8)) this.soft(1.7, 0.05, 0.55, slab, cx + 1.2, 0.02, d.z0 - 0.45 - i * 0.8, { cast: false });
     this.villa(d, hz);
     this.daybed(d.x0 - 2.0, cz - 0.6, Math.PI / 2 - 0.25);
     this.sofaSet(d.x1 + 2.1, d.z0 + 0.9, -Math.PI / 4);
@@ -416,17 +468,14 @@ export class Environment {
     this.dining(wR - 1.3, hz + 0.9, Math.PI / 2);
   }
 
-  mar(d, plat) {
+  mar(d, plat, inf) {
     const M = this.common(), cz = (d.z0 + d.z1) / 2;
     this.sea = createSea(this.skyU, SEA_Y); this.group.add(this.sea);
     // muro de contención de piedra y plataforma
     const wall = (w, h, dp, x, y, z) => { const g = new THREE.BoxGeometry(w, h, dp); const m = this.add(g, M.stone, x, y, z); m.updateMatrixWorld(); worldUV(g, m.matrixWorld); };
     const w = plat.x1 - plat.x0, len = plat.z1 - plat.z0;
-    wall(w + 0.3, 3.4, 0.5, (plat.x0 + plat.x1) / 2, -1.72, plat.z0 - 0.1);
     wall(0.5, 3.4, len, plat.x0 - 0.1, -1.72, (plat.z0 + plat.z1) / 2);
-    this.box(w + 0.45, 0.1, 0.3, M.dark, (plat.x0 + plat.x1) / 2, -0.04, plat.z0 - 0.02);
     this.box(0.3, 0.1, len, M.dark, plat.x0 - 0.02, -0.04, (plat.z0 + plat.z1) / 2);
-    this.rail(plat.x0 + 0.1, plat.z0 + 0.1, plat.x0 + 30, plat.z0 + 0.1);
     this.rail(plat.x0 + 0.1, plat.z1 - 12, plat.x0 + 0.1, plat.z0 + 0.1);
     // acantilado de rocas hasta el mar
     const R = seeded(77);
@@ -436,15 +485,36 @@ export class Environment {
         this.rock((R() * 6) | 0, x + nx * off + (R() - 0.5) * 2, -4.4 - k * 2.3 - R(), z + nz * off + (R() - 0.5) * 2, s, R() * 6);
       }
     };
-    for (let x = plat.x0; x < plat.x0 + 34; x += 3.1) cliff(x, plat.z0, 0, -1);
     for (let z = plat.z0; z < plat.z0 + 26; z += 3.1) cliff(plat.x0, z, -1, 0);
+    if (!inf) {
+      wall(w + 0.3, 3.4, 0.5, (plat.x0 + plat.x1) / 2, -1.72, plat.z0 - 0.1);
+      this.box(w + 0.45, 0.1, 0.3, M.dark, (plat.x0 + plat.x1) / 2, -0.04, plat.z0 - 0.02);
+      this.rail(plat.x0 + 0.1, plat.z0 + 0.1, plat.x0 + 30, plat.z0 + 0.1);
+      for (let x = plat.x0; x < plat.x0 + 34; x += 3.1) cliff(x, plat.z0, 0, -1);
+    } else {
+      // la plataforma se corta en el filo: el agua cae mirando al mar
+      const p = inf.pool, e = infinityEdges(inf.shape, p.maxX - p.minX, p.maxZ - p.minZ);
+      const side = p.minX - plat.x0;
+      wall(side, 3.4, 0.5, plat.x0 + side / 2 - 0.02, -1.72, plat.z0 - 0.1);
+      this.rail(plat.x0 + 0.1, plat.z0 + 0.1, p.minX - 0.15, plat.z0 + 0.1);
+      wall(0.4, 3.4, -p.minZ - 1.0 - plat.z0, p.minX - 0.2, -1.72, (plat.z0 + p.minZ - 1.0) / 2);
+      wall(0.4, 3.4, plat.z1 - p.maxZ, p.maxX - 0.2, -1.72, (plat.z1 + p.maxZ) / 2);
+      this.rail(p.maxX - 0.08, p.maxZ + 0.9, p.maxX - 0.08, p.maxZ + 14);
+      wall(p.maxX - p.minX + 1.0, 1.9, 0.5, (p.minX + p.maxX + 1.0) / 2, -2.7, p.minZ - 0.75);
+      wall(0.5, 1.9, e.zEnd - p.minZ + 0.9, p.maxX + 0.74, -2.7, (e.zEnd + p.minZ - 0.9) / 2);
+      // cierre bajo la esquina cercana, entre la terraza y el canal
+      wall(1.4, 4.6, 0.5, p.maxX + 0.3, -4.0, e.zEnd - 0.2);
+      this.rock(2, p.maxX + 0.4, -5.4, p.maxZ + 0.6, 2.1, 1.3);
+      for (let x = p.minX; x < p.maxX + 1; x += 2.6) cliff(x, p.minZ - 1.4, 0, -1);
+      for (let z = p.minZ; z < plat.z0 + 30; z += 2.8) cliff(p.maxX + (z > p.maxZ ? 0.2 : 1.4), z, 1, 0);
+    }
     // pinos mediterráneos que asoman desde el acantilado
     this.tree('pine', plat.x0 - 3.2, cz - 1.5, 1.35, 0, -4.4);
     this.tree('pine', plat.x0 - 4.4, cz + 4.5, 1.15, 1, -4.2);
     this.tree('pine', plat.x0 - 2.6, plat.z0 - 3.4, 1.3, 2, -4.7);
-    this.tree('pine', d.x1 + 6, plat.z0 - 4.2, 1.4, 1, -4.6);
+    if (!inf) this.tree('pine', d.x1 + 6, plat.z0 - 4.2, 1.4, 1, -4.6);
     for (let i = 0; i < 16; i++) this.bush(i % 3 ? 'hedge' : 'olive', plat.x0 - 1 - R() * 2.4, plat.z0 + R() * 14, 0.7 + R() * 0.5, i, -3.6);
-    for (let i = 0; i < 16; i++) this.bush(i % 3 ? 'hedge' : 'olive', plat.x0 + R() * 24, plat.z0 - 1 - R() * 2.4, 0.7 + R() * 0.5, i, -3.6);
+    for (let i = 0; i < 16; i++) { const bx = plat.x0 + R() * 24, bz = plat.z0 - 1 - R() * 2.4, br = 0.7 + R() * 0.5; if (!inf || bx < inf.pool.minX - 1) this.bush(i % 3 ? 'hedge' : 'olive', bx, bz, br, i, -3.6); }
     // islote
     const ix = -34, iz = -50;
     for (let i = 0; i < 26; i++) { const a = R() * 6.28, rr = Math.sqrt(R()) * 11; this.rock(i, ix + Math.cos(a) * rr * 1.5, SEA_Y - 0.6 + (1 - rr / 11) * 3.4, iz + Math.sin(a) * rr * 0.8, 1.7 + R() * 2.2 * (1 - rr / 14), R() * 6); }
@@ -469,6 +539,18 @@ export class Environment {
     [[130, -230, 70, 20, 36, 0], [185, -190, 66, 30, 40, 2], [80, -280, 46, 13, 24, 4], [-260, -150, 70, 18, 34, 1], [-215, -185, 42, 11, 22, 3]].forEach(([x, z, sx, sy, sz, r]) => {
       const h = this.add(hg, coast, x, SEA_Y - 2, z, { cast: false, recv: false, ry: r }); h.scale.set(sx, sy, sz); h.userData.noAO = true;
     });
+    if (inf) {
+      // zona de estar del lado izquierdo, lejos de la caída de agua
+      const p = inf.pool, px = p.minX - 3.7;
+      this.pergola(px, 0, 3.0, 2.8, 2.5, 0, { flowers: true, curtains: true });
+      this.sofaSet(px, 0.15, Math.PI / 2, false);
+      this.planter(p.minX - 0.6, p.minZ - 1.9, 'flower', 5); this.planter(p.minX - 1.5, p.minZ - 2.0, 'olive', 3);
+      this.pot(plat.x0 + 0.7, p.minZ - 2.0, 4.2); this.farol(p.minX - 0.5, p.maxZ + 0.5, 2.4); this.farol(px + 1.7, -1.7, 2.2);
+      this.lanternCube(p.minX - 0.9, p.maxZ + 1.1, 0.42); this.pouf(p.minX - 1.6, p.maxZ + 2.0, 'teal', 0.34);
+      this.lights[0].position.set(p.minX - 0.5, 0.8, p.maxZ + 0.5);
+      this.lights[1].position.set(px, 2.1, 0); this.lights[2].position.set(p.maxX - 1, 1.2, p.maxZ + 2.5);
+      return;
+    }
     // zona de estar
     const px = d.x1 + 2.0, pz = d.z0 - 0.4;
     this.pergola(px, pz, 3.2, 2.8, 2.5, 0, { flowers: true, curtains: true });
@@ -507,8 +589,8 @@ export class Environment {
     this.pergola(px, pz, 3.9, 2.9, 2.55, 0, {});
     this.sofaSet(px, pz + 0.15, 0, false);
     const slab = this.tinted('slab', 'stone', '#cfc8ba', 1.8);
-    for (let i = 0; i < 2; i++) this.soft(1.5, 0.05, 0.55, slab, px + 0.5, 0.02, d.z0 - 0.4 - i * 0.75, { cast: false });
-    for (let i = 0; i < 6; i++) this.soft(0.75, 0.05, 0.62, slab, d.x1 + 0.7 + i * 0.62, 0.02, cz + Math.sin(i) * 0.18, { cast: false, ry: i * 0.2 });
+    for (let i = 0; i < 2; i++) if (!this.blocked(px + 0.5, d.z0 - 0.4 - i * 0.75)) this.soft(1.5, 0.05, 0.55, slab, px + 0.5, 0.02, d.z0 - 0.4 - i * 0.75, { cast: false });
+    for (let i = 0; i < 6; i++) if (!this.blocked(d.x1 + 0.7 + i * 0.62, cz)) this.soft(0.75, 0.05, 0.62, slab, d.x1 + 0.7 + i * 0.62, 0.02, cz + Math.sin(i) * 0.18, { cast: false, ry: i * 0.2 });
     // fogata
     const fx = d.x1 + 4.8, fz = cz + 0.2;
     this.add(new THREE.CircleGeometry(2.3, 40), this.tinted('gravel', 'stone', '#b7ab98', 1.1), fx, 0.012, fz, { rx: -Math.PI / 2, cast: false });
@@ -533,15 +615,25 @@ export class Environment {
 
   // ---------- armado ----------
   build({ env, deck, pool, loungers, infinity = false, depth = 1.5, shape = 'rect' }) {
-    const key = JSON.stringify([env, loungers, this.version, env === 'montana' ? [infinity, depth, shape] : 0, ...[deck.x0, deck.x1, deck.z0, deck.z1, pool.minX, pool.maxX, pool.minZ, pool.maxZ].map((v) => +v.toFixed(2))]);
+    const key = JSON.stringify([env, loungers, this.version, [infinity, infinity || env === 'montana' ? depth : 0, shape], ...[deck.x0, deck.x1, deck.z0, deck.z1, pool.minX, pool.maxX, pool.minZ, pool.maxZ].map((v) => +v.toFixed(2))]);
     if (key === this.key) return;
     this.key = key;
     this.clear();
-    const plat = this.deckRect(env, deck);
+    const plat = this.deckRect(env, deck, infinity);
+    this.cut = null;
+    const sunken = infinity && (env === 'casa' || env === 'jardin');
+    if (sunken) this.cut = { x0: pool.minX, x1: pool.maxX + 3.8, z0: pool.minZ - 3.4, z1: plat.z1, deck: { x: pool.maxX, z: pool.maxZ } };
     if (env === 'montana') montana(this, plat, { pool, infinity, depth, shape });
-    else if (env === 'mar') this.mar(deck, plat); else if (env === 'jardin') this.jardin(deck); else this.casa(deck);
+    else if (env === 'mar') this.mar(deck, plat, infinity ? { pool, shape } : null);
+    else {
+      // casa y jardín usan la terraza ampliada cuando hay borde desbordante
+      const area = infinity ? plat : deck;
+      if (env === 'jardin') this.jardin(area); else this.casa(area);
+      if (sunken) this.excavate(plat, { pool, shape });
+    }
+    this.cut = null;
     // tumbonas y sombrilla al fondo, mirando a la piscina
-    if (loungers && env === 'montana') {
+    if (loungers && (env === 'montana' || infinity)) {
       // tres tumbonas en la terraza cercana, mirando al paisaje
       const z = pool.maxZ + 1.9, x = pool.minX + 0.7;
       [0, 1.45, 2.9].forEach((k, i) => this.lounger(x + k, z, Math.PI, i === 1 ? 'teal' : null));

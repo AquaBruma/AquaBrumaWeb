@@ -196,13 +196,13 @@ export class Configurator {
       case 'view': this.scene && this.scene.setView(v); this.markView(v); break;
       case 'toggle':
         if (v === 'night') { this.set({ night: !s.night, dusk: false, _keepPreset: true }, { rebuild: false }); this.scene && this.scene.setTime(this.timeMode()); this.renderTools(); }
-        else if (v === 'infinity') { this.set(isInfinity(s) ? { infinity: false } : { infinity: true, spa: false, mirror: false, env: 'montana' }); this.renderEnvs(); }
+        else if (v === 'infinity') { this.set(isInfinity(s) ? { infinity: false } : { infinity: true, spa: false, mirror: false }); }
         else if (v === 'mirror') this.set({ mirror: !s.mirror, infinity: false });
         else if (v === 'spa') this.set({ spa: !s.spa, infinity: false });
         else this.set({ [v]: !s[v] });
         break;
       case 'time': { const mode = this.timeMode() === 'day' ? 'dusk' : this.timeMode() === 'dusk' ? 'night' : 'day'; this.set({ night: mode === 'night', dusk: mode === 'dusk', _keepPreset: true }, { rebuild: false }); this.scene && this.scene.setTime(mode); this.renderTools(); break; }
-      case 'env': this.set({ env: v, ...(v === 'montana' ? {} : { infinity: false }), _keepPreset: true }); this.renderEnvs(); break;
+      case 'env': this.set({ env: v, _keepPreset: true }); this.renderEnvs(); break;
       case 'water-toggle': this.waterOn = !this.waterOn; if (this.scene) this.scene.setWater(this.waterOn); this.renderTools(); if (STEPS[this.step].id === 'agua') this.renderBody(); break;
       case 'rotate': this.autoRotate = !this.autoRotate; if (this.scene) this.scene.controls.autoRotate = this.autoRotate; this.renderTools(); break;
       case 'shot': this.capture(); break;
@@ -321,7 +321,7 @@ export class Configurator {
         this.sw('fcolor', type.colors.filter((c) => !type.groups || this.fam === 'all' || c.fam === this.fam).map((c) => ({ ...c, pattern: c.img ? '' : type.id === 'mosaico' || c.pattern === 'mosaic' ? 'mosaic' : type.id === 'porcelanato' ? 'tiles' : type.id === 'piedra' || c.pattern === 'stone' ? 'stone' : c.pattern === 'stripes' ? 'stripes' : '' })), color.id);
     } else if (id === 'entorno') {
       h = head(tr('Borde y terraza', 'Coping and deck'), tr('Lo que rodea el agua: el borde de la piscina y el piso de la terraza.', 'What surrounds the water: the pool edge and the terrace floor.')) +
-        this.switchRow('infinity', tr('Borde desbordante', 'Infinity edge'), s.shape === 'rect' || s.shape === 'L' ? tr('El agua cae por el lado del paisaje hacia un canal. Se muestra en el escenario Montaña.', 'Water spills on the view side into a channel. Shown in the Mountain setting.') : tr('Disponible en formas rectangular y en L.', 'Available on rectangular and L shapes.'), isInfinity(s), !(s.shape === 'rect' || s.shape === 'L')) +
+        this.switchRow('infinity', tr('Borde desbordante', 'Infinity edge'), s.shape === 'rect' || s.shape === 'L' ? tr('El agua cae por dos lados hacia un canal de recolección.', 'Water spills over two sides into a catch channel.') : tr('Disponible en formas rectangular y en L.', 'Available on rectangular and L shapes.'), isInfinity(s), !(s.shape === 'rect' || s.shape === 'L')) +
         this.switchRow('mirror', tr('Borde espejo', 'Mirror edge'), tr('El agua llega al nivel de la terraza, sin borde visible.', 'Water reaches deck level with no visible edge.'), s.mirror) +
         `<h3 class="cfg-s">${tr('Borde', 'Coping')}</h3>` + (s.mirror || isInfinity(s) ? `<p class="cfg-note">${tr('Con el borde espejo o desbordante no se usa borde de piscina.', 'With a mirror or infinity edge no pool coping is used.')}</p>` : this.sw('coping', COPINGS, s.coping)) + `<h3 class="cfg-s">${tr('Terraza', 'Deck')}</h3>` + this.sw('deck', DECKS, s.deck);
     } else if (id === 'agua') {
