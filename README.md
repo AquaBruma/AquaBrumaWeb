@@ -212,3 +212,10 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 - **Playa y luces:** si la playa está al fondo o a la izquierda, las lámparas van en su muro exterior; las movidas a mano que queden tapadas pasan a ese muro.
 - **Spa «En la piscina»:** dentro del vaso, con el enchape de la piscina, pegado a un lado o esquina (no en forma orgánica). Es compatible con Sin Fin.
 - **Escaleras en esquinas suaves y orgánica:** un saliente del contorno con los peldaños; se arrastra por el borde.
+
+### Ajustes de bordes (2026-11-28)
+
+- La rejilla ya no lleva remate exterior de piedra: la terraza llega hasta la rejilla.
+- Se quitó el **borde espejo** y el estilo «Espejo» (pedido del cliente; no reponer). El simulador abre ahora con «Moderna». Los enlaces antiguos con espejo abren sin él.
+- Con Sin Fin, la rejilla va solo en los lados por donde no cae el agua.
+- La ficha de proyecto «Piscina Espejo» del catálogo es contenido comercial y no se tocó.

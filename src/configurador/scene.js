@@ -373,9 +373,8 @@ if (uLampAmt > 0.001) {
     const floorM = this.partMaterial(state, 'floor'), wallM = this.partMaterial(state, 'walls'), stairM = this.partMaterial(state, 'stairs');
     const g = this.poolGroup;
     const infinity = isInfinity(state);
-    const mirror = !!state.mirror && !infinity && !state.grate;
     const grate = !!state.grate;
-    const wy = this.waterY = grate ? 0.008 : mirror || infinity ? -0.03 : -0.12; this.uni.uWY.value = wy;
+    const wy = this.waterY = grate ? 0.008 : infinity ? -0.03 : -0.12; this.uni.uWY.value = wy;
     const edges = infinity ? infinityEdges(shape, L, W) : null;
     this.flows = [];
 
@@ -390,7 +389,7 @@ if (uLampAmt > 0.001) {
       name: 'AquaWater',
       uniforms: {
         color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null },
-        uTime: this.uni.uTime, uNight: { value: this.night }, uLightAmt: { value: 0 }, uOpacity: { value: 0.8 }, uReflect: { value: mirror ? 0.2 : 0.1 },
+        uTime: this.uni.uTime, uNight: { value: this.night }, uLightAmt: { value: 0 }, uOpacity: { value: 0.8 }, uReflect: { value: 0.1 },
         uTint: { value: col(wt.shallow) }, uDeep: { value: col(wt.deep) }, uSunDir: this.skyU.uSunDir, uSunCol: this.skyU.uSunCol, uLight: { value: new THREE.Color(1, 0.82, 0.58) },
         uFlow: { value: new THREE.Vector2(infinity ? 0.7 : 0.18, infinity ? -0.7 : 0.12) }, uHitA: { value: new THREE.Vector3() }, uHitB: { value: new THREE.Vector3() }
       },
@@ -425,7 +424,7 @@ if (uLampAmt > 0.001) {
 
     // borde (coping)
     const cp = byId(COPINGS, state.coping);
-    if (cp.c && !mirror && !infinity && !grate) {
+    if (cp.c && !infinity && !grate) {
       const t = this.tex(`c:${cp.id}`, () => surfaceTexture({ ...cp, pattern: cp.pattern || 'plain' }, this.aniso));
       const cm = this.matFrom(t, { envMapIntensity: 0.5 });
       const top = new THREE.Mesh(ribbonGeometry(pts, -0.03, 0.3, 0.05, 0.05), cm);
@@ -450,8 +449,6 @@ if (uLampAmt > 0.001) {
     this.deckMesh = null;
     this.buildDeck(mount === 'builtin' ? spaAt : null);
     if (infinity) this.buildInfinity(edges, wt, dm, this.claddingMaterial(state));
-    // en la piscina espejo el agua llega al borde: una franja fina de sombra lo define
-    if (mirror) g.add(new THREE.Mesh(ribbonGeometry(pts, 0, 0.0, 0.0, -0.06), new THREE.MeshStandardMaterial({ color: '#1b2a30', roughness: 0.9, side: THREE.DoubleSide })));
 
     if (grate) this.buildGrate(cp, wt, infinity ? edges.land : pts, !infinity);
 
@@ -500,7 +497,6 @@ if (uLampAmt > 0.001) {
     const add = (geometry, material) => { const m = new THREE.Mesh(geometry, material); m.receiveShadow = true; g.add(m); return m; };
     add(band(line, closed, -0.004, LIP, 0.004), this.cache.get(key));
     add(band(line, closed, LIP, LIP + GRATE, 0.006), this.cache.get(`${key}:bars`));
-    add(band(line, closed, LIP + GRATE, BAND, 0.005), this.cache.get(key));
     // lámina de agua que sobresale del borde y termina en una sola línea antes de la rejilla
     const film = add(band(line, closed, -0.01, LIP - 0.012, 0.01), flowMaterial('film', this.uni, this.night, wt.shallow));
     film.userData.noAO = true; film.renderOrder = 7; film.visible = this.waterOn; this.flows.push(film);
@@ -781,7 +777,7 @@ if (uLampAmt > 0.001) {
   spaMountOf(st) { return st.spaMount === 'inside' && st.shape === 'organic' ? 'builtin' : st.spaMount; }
   spaOptions(st) {
     const cp = byId(COPINGS, st.coping);
-    return { builtin: this.spaMountOf(st) === 'builtin', gap: st.grate ? BAND + 0.04 : cp.c && !st.mirror ? 0.3 : 0.06 };
+    return { builtin: this.spaMountOf(st) === 'builtin', gap: st.grate ? BAND + 0.04 : cp.c ? 0.3 : 0.06 };
   }
   // spa dentro de la piscina: pegado a un lado o en una esquina
   spaInside(value) {

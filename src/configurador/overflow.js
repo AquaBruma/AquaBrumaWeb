@@ -4,8 +4,7 @@ import * as THREE from 'three';
 
 export const LIP = 0.3;      // piedra mojada
 export const GRATE = 0.24;   // rejilla
-export const OUTER = 0.16;   // remate exterior
-export const BAND = LIP + GRATE + OUTER;
+export const BAND = LIP + GRATE; // después de la rejilla sigue la terraza
 
 // Franja a lo largo de una línea de puntos, entre dos desplazamientos hacia afuera, con esquinas en inglete.
 // uv.x = metros reales a lo largo de cada tramo (las lamas quedan perpendiculares), uv.y = 0..1 a lo ancho.

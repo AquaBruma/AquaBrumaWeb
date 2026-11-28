@@ -14,7 +14,7 @@ import { REVIGLASS } from './reviglass.js';
 import { RENOLIT } from './renolit.js';
 
 const ROLL_NOTE = { es: 'Membrana Renolit Alkorplan en rollos de 1,60 a 2,10 m de ancho y de 20 a 25 m de largo. Espesor de 1,5 mm para uso general y de 1,8 a 2,0 mm en líneas premium, texturizadas o comerciales.', en: 'Renolit Alkorplan membrane in rolls 1.60 to 2.10 m wide and 20 to 25 m long. 1.5 mm thick for general use and 1.8 to 2.0 mm for premium, textured or commercial lines.' };
-const renolitColors = (groups) => RENOLIT.filter((m) => groups.includes(m.group)).map((m) => ({ id: m.id, es: m.name, en: m.name, c: m.c, fam: m.group, thick: m.thick, thumb: `/img/texturas/renolit/${m.id}-t.jpg`, ...(m.kind === 'img' ? { img: `/img/texturas/renolit/${m.id}.jpg`, size: m.size, mirror: true } : {}) }));
+const renolitColors = (groups) => RENOLIT.filter((m) => groups.includes(m.group)).map((m) => ({ id: m.id, es: m.name, en: m.name, c: m.c, fam: m.group, thick: m.thick, thumb: `/img/texturas/renolit/${m.id}-t.jpg`, ...(m.kind === 'img' ? { img: `/img/texturas/renolit/${m.id}.jpg`, size: m.size } : {}) }));
 
 export const MOSAIC_FAMS = [
   { id: 'Azul', es: 'Azul', en: 'Blue' }, { id: 'Verde', es: 'Verde', en: 'Green' }, { id: 'Blanco', es: 'Blanco', en: 'White' }, { id: 'Gris', es: 'Gris', en: 'Grey' },
@@ -110,24 +110,21 @@ export const STAIR_POS = [
 
 // Estilos de partida: un clic y todo el diseño cambia
 export const PRESETS = [
-  { id: 'espejo', es: 'Espejo', en: 'Mirror', d: { es: 'Agua a ras de la terraza, travertino blanco y franjas azules.', en: 'Water flush with the deck, white travertine and blue stripes.' },
-    sw: ['#1f6ea8', '#e4dcc8', '#27c0b2'],
-    s: { shape: 'rect', length: 10, width: 4.5, depth: 1.5, finish: ['impresa', 'franjas-azul'], coping: 'ninguno', deck: 'travertino-claro', water: 'cristalina', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 2.0, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, mirror: true } },
-  { id: 'desbordante', es: 'Sin Fin', en: 'Infinity', d: { es: 'El agua se funde con el paisaje, con playa húmeda y cascadas.', en: 'Water blends into the view, with a sun shelf and water features.' },
-    sw: ['#d3bd9b', '#27c0b2', '#3d6b45'],
-    s: { shape: 'rect', length: 10, width: 5, depth: 1.4, finish: ['porcelanato', 'beige'], coping: 'ninguno', deck: 'porcelanato-beige', water: 'turquesa', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 1.8, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, mirror: false, infinity: true, playa: true, cisne: true, cascada: true } },
   { id: 'moderna', es: 'Moderna', en: 'Modern', d: { es: 'Líneas rectas, tonos grises y luz cálida.', en: 'Straight lines, grey tones and warm light.' },
     sw: ['#8c8e8e', '#33c4b8', '#5d4533'],
-    s: { shape: 'rect', length: 9, width: 4, depth: 1.5, finish: ['porcelanato', 'cemento'], coping: 'gris', deck: 'madera-oscura', water: 'turquesa', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 4, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, mirror: false } },
+    s: { shape: 'rect', length: 9, width: 4, depth: 1.5, finish: ['porcelanato', 'cemento'], coping: 'gris', deck: 'madera-oscura', water: 'turquesa', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 4, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true } },
+  { id: 'desbordante', es: 'Sin Fin', en: 'Infinity', d: { es: 'El agua se funde con el paisaje, con playa húmeda y cascadas.', en: 'Water blends into the view, with a sun shelf and water features.' },
+    sw: ['#d3bd9b', '#27c0b2', '#3d6b45'],
+    s: { shape: 'rect', length: 10, width: 5, depth: 1.4, finish: ['porcelanato', 'beige'], coping: 'ninguno', deck: 'porcelanato-beige', water: 'turquesa', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 1.8, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, infinity: true, playa: true, cisne: true, cascada: true } },
   { id: 'mediterranea', es: 'Mediterránea', en: 'Mediterranean', d: { es: 'Azul profundo, piedra clara y madera natural.', en: 'Deep blue, light stone and natural wood.' },
     sw: ['#1d5f94', '#ecebe6', '#b48b5c'],
-    s: { shape: 'rounded', length: 8, width: 4, depth: 1.5, finish: ['mosaico', 'ps-27-liso'], coping: 'blanco', deck: 'travertino', water: 'profunda', lights: 'calida', stairs: false, stairsSteps: 3, stairsWidth: 1.6, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, mirror: false } },
+    s: { shape: 'rounded', length: 8, width: 4, depth: 1.5, finish: ['mosaico', 'ps-27-liso'], coping: 'blanco', deck: 'travertino', water: 'profunda', lights: 'calida', stairs: false, stairsSteps: 3, stairsWidth: 1.6, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true } },
   { id: 'resort', es: 'Resort', en: 'Resort', d: { es: 'Piscina en L con spa adosado y luz azul.', en: 'L-shaped pool with attached spa and blue light.' },
     sw: ['#25a8b8', '#d8c9a8', '#b48b5c'],
-    s: { shape: 'L', length: 10, width: 5, depth: 1.4, finish: ['mosaico', 'ps-53-niebla'], coping: 'arena', deck: 'madera-clara', water: 'cristalina', lights: 'azul', stairs: true, stairsSteps: 3, stairsWidth: 1.6, stairsEnd: 'left', stairsPos: 'start', spa: true, loungers: true, mirror: false } },
+    s: { shape: 'L', length: 10, width: 5, depth: 1.4, finish: ['mosaico', 'ps-53-niebla'], coping: 'arena', deck: 'madera-clara', water: 'cristalina', lights: 'azul', stairs: true, stairsSteps: 3, stairsWidth: 1.6, stairsEnd: 'left', stairsPos: 'start', spa: true, loungers: true } },
   { id: 'natural', es: 'Natural', en: 'Natural', d: { es: 'Forma libre, piedra y verdes suaves.', en: 'Free form, stone and soft greens.' },
     sw: ['#8e8f86', '#3aa886', '#a49d90'],
-    s: { shape: 'organic', length: 8, width: 5, depth: 1.4, finish: ['piedra', 'bali'], coping: 'piedra', deck: 'concreto', water: 'esmeralda', lights: 'calida', stairs: false, stairsSteps: 3, stairsWidth: 1.6, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, mirror: false } }
+    s: { shape: 'organic', length: 8, width: 5, depth: 1.4, finish: ['piedra', 'bali'], coping: 'piedra', deck: 'concreto', water: 'esmeralda', lights: 'calida', stairs: false, stairsSteps: 3, stairsWidth: 1.6, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true } }
 ];
 
 // los estilos que no mencionan los detalles de agua los dejan apagados
@@ -146,6 +143,7 @@ export const DEFAULTS = () => {
 export function normalize(st) {
   const d = DEFAULTS(), o = { ...d, ...(st || {}) };
   o.finish = [...(o.finish || d.finish)];
+  delete o.mirror; // el borde espejo ya no existe (enlaces antiguos)
   o.finishWalls = [...(o.finishWalls || o.finish)];
   o.finishStairs = [...(o.finishStairs || o.finish)];
   o.pos = { ...(o.pos || {}) };
