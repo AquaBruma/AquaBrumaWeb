@@ -230,3 +230,10 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 - Spa: diámetro, o largo y ancho (1,6–3,6 m). El spa dentro de la piscina tiene sus muros 1 cm bajo el agua.
 - Playa: altura desde el fondo (la escalera arranca a esa misma altura).
 - Luces: al arrastrarlas se sueltan sobre cualquier superficie bajo el puntero (paredes, contrahuellas, playa, spa, fondo).
+
+### Sin superposiciones, varias playas y piscinas combinadas (2026-11-28)
+
+- Con Sin Fin, la rejilla llega hasta la cara del muro de caída (el agua ya no la tapa en las puntas).
+- Reparto sin montajes (`layout.js`), en este orden: bocas de piscinas combinadas, spa interior, escalera, playas. Lo que no cabe se corre, se acorta o pasa a otro lado. Junto a un spa o playa, la escalera arranca a su altura y no pasa de su fondo.
+- Hasta 4 playas (`playas`), cada una con largo y altura; se arrastran.
+- Hasta 3 **piscinas combinadas** (`annex`, paso «Forma»): se suman al contorno principal, con ancho, largo, profundidad y muro divisorio 1 cm bajo el agua; se arrastran. No disponibles con Sin Fin. Todas comparten nivel de agua y revestimiento.

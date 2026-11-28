@@ -78,7 +78,7 @@ export class DragControl {
     if (!p) return;
     const v = this.view;
     this.active = { id: item.id, pointer: e.pointerId, y: item.y, dx: item.anchor[0] - p.x, dz: item.anchor[1] - p.z, x0: e.clientX, y0: e.clientY, moved: false, value: null, auto: v.controls.autoRotate };
-    v.controls.enabled = false; v.controls.autoRotate = false; v.userMoved = true; v.tween = null;
+    v.controls.enabled = false; v.controls.autoRotate = false; v.userMoved = true; v.tween = null; v.dragging = true;
     this.el.style.cursor = 'grabbing';
     this.show(item);
     if (v.onInteract) v.onInteract();
@@ -101,6 +101,7 @@ export class DragControl {
     if (!a || e.pointerId !== a.pointer) return;
     this.active = null;
     const v = this.view;
+    v.dragging = false;
     v.controls.enabled = true; v.controls.autoRotate = a.auto;
     this.el.style.cursor = '';
     this.show(null);

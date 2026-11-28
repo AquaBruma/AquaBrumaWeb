@@ -14,11 +14,14 @@ import { Environment } from './environment.js';
 import { createSky } from './sky.js';
 import { poolSides, sidePoint, alongCenter, snapSide, snapEdge, spaPlace, loungerPlace, lampSpots, clamp, SPA_R } from './movers.js';
 import { DragControl } from './drag.js';
+import { place, rectOf } from './layout.js';
 import { band, grateTexture, stairNiche, LIP, GRATE, BAND } from './overflow.js';
 import { CachedRenderer, LIVE } from './cached.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 export const MAX_LAMPS = 8;
+export const MAX_SHELVES = 4;
+export const MAX_ANNEX = 3;
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const col = (h) => new THREE.Color(h);
 
@@ -368,6 +371,7 @@ if (uLampAmt > 0.001) {
       const made = stairNiche(pts, at, Math.max(0.9, state.stairsWidth || 1.6), nSteps * 0.34);
       pts = made.pts; this.niche = made.frame;
     }
+    pts = this.addAnnexes(pts, state);
     this.pts = pts;
     const bb = this.bb = bounds(pts);
     const floorM = this.partMaterial(state, 'floor'), wallM = this.partMaterial(state, 'walls'), stairM = this.partMaterial(state, 'stairs');
@@ -384,7 +388,8 @@ if (uLampAmt > 0.001) {
     [new THREE.Mesh(flatGeometry(pts, null, -D), floorM), new THREE.Mesh(wallsGeometry(pts, infinity && !grate ? -0.034 : 0.0, -D), wallM)]
       .forEach((m) => { m.userData.lampSurface = true; g.add(m); });
 
-    this.items = {}; this.stairsInfo = null; this.live = null;
+    this.items = {}; this.stairsInfo = null;
+    if (!this.dragging) this.live = null;
 
     // agua con reflejo real
     const wt = byId(WATERS, state.water);
@@ -402,11 +407,9 @@ if (uLampAmt > 0.001) {
     let surface = pts;
     if (infinity) {
       const hx = L / 2, hz = W / 2, o = 0.2;
-      const zr = (shape === 'L' ? edges.zEnd : hz) + wrap;
-      const end = wrap ? [[hx + o, zr], [hx, zr], [hx, zr - wrap]] : [[hx + o, zr]];
-      const far = wrap ? [[-hx, -hz], [-hx - wrap, -hz], [-hx - wrap, -hz - o]] : [[-hx, -hz - o]];
-      const near = shape === 'L' ? [...(wrap ? [] : [[hx, edges.zEnd]]), [edges.nearX, edges.zEnd], [edges.nearX, hz], [-hx, hz]] : [...(wrap ? [] : [[hx, hz]]), [-hx, hz]];
-      surface = [[hx + o, -hz - o], ...end, ...near, ...far];
+      surface = shape === 'L'
+        ? [[-hx, -hz - o], [hx + o, -hz - o], [hx + o, edges.zEnd], [edges.nearX, edges.zEnd], [edges.nearX, hz], [-hx, hz]]
+        : [[-hx, -hz - o], [hx + o, -hz - o], [hx + o, hz], [-hx, hz]];
     }
     const water = new Reflector(flatXY(surface), { color: 0x888888, textureWidth: Math.round((this.host.clientWidth || 900) * q), textureHeight: Math.round((this.host.clientHeight || 600) * q), clipBias: 0.003, shader, multisample: this.lite ? 0 : 4 });
     water.rotation.x = -Math.PI / 2; water.position.y = wy; water.renderOrder = 5;
@@ -456,12 +459,23 @@ if (uLampAmt > 0.001) {
     this.buildDeck(mount === 'builtin' ? spaAt : null);
     if (infinity) this.buildInfinity(edges, wt, dm, this.claddingMaterial(state));
 
-    if (grate) this.buildGrate(cp, wt, infinity ? edges.land : pts, !infinity);
+    if (grate) {
+      let line = pts;
+      if (infinity) {
+        // la rejilla se alarga hasta la cara del muro por donde cae el agua
+        line = edges.land.map((q) => [...q]);
+        line[0][0] += 0.2; line[line.length - 1][1] -= 0.2;
+      }
+      this.buildGrate(cp, wt, line, !infinity);
+      if (infinity) this.capGrate(cp, line);
+    }
 
     // elementos que se pueden arrastrar
     this.spaLight = null; this.spaMat = null; this.spaWater = null;
     this.parts = { floorM, wallM, stairM, wt, cp, wy, infinity };
-    ['stairs', 'playa', 'spa', 'cisne', 'cascada'].forEach((id) => this.buildItem(id));
+    this.buildAnnexes(floorM, wallM, wy);
+    this.buildWallItems();
+    ['cisne', 'cascada'].forEach((id) => this.buildItem(id));
 
     // luces subacuáticas
     this.poolLights = [];
@@ -508,6 +522,20 @@ if (uLampAmt > 0.001) {
     film.userData.noAO = true; film.renderOrder = 7; film.visible = this.waterOn; this.flows.push(film);
   }
 
+  // cierre del canto de la rejilla donde sobresale hasta el muro de caída
+  capGrate(cp, line) {
+    const stone = this.cache.get(`grate:${(cp.c ? cp : DECKS[2]).id}`), a = line[0], b = line[line.length - 1];
+    const quad = (p, q) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([p[0], 0.006, p[1], q[0], 0.006, q[1], p[0], -0.04, p[1], q[0], -0.04, q[1]], 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, BAND, 0, 0, 0.05, BAND, 0.05], 2));
+      g.setIndex([0, 2, 1, 1, 2, 3]); g.computeVertexNormals();
+      this.poolGroup.add(new THREE.Mesh(g, stone));
+    };
+    quad(a, [a[0], a[1] + BAND]);
+    quad(b, [b[0] - BAND, b[1]]);
+  }
+
   // ---------- lámparas de la piscina ----------
   haloTexture() {
     if (!this.cache.has('halo')) {
@@ -534,11 +562,9 @@ if (uLampAmt > 0.001) {
   lampBlocks() {
     const st = this.state;
     if (!(st.shape === 'rect' || st.shape === 'L')) return [];
-    const blocks = [];
-    const k = this.stairsLayout(this.posOf('stairs'));
-    if (k) blocks.push({ side: k.side, along: [k.center - k.sw / 2, k.center + k.sw / 2], depth: k.tread * k.n });
-    const spa = this.spaInside(this.posOf('spa'));
-    if (spa) blocks.push({ side: spa.side, along: [spa.center - spa.size / 2, spa.center + spa.size / 2], depth: spa.depth });
+    const lay = this.layouts(), blocks = [...lay.mouths];
+    if (lay.stairs) blocks.push({ side: lay.stairs.side, along: [lay.stairs.center - lay.stairs.sw / 2, lay.stairs.center + lay.stairs.sw / 2], depth: lay.stairs.tread * lay.stairs.n });
+    if (lay.spa) blocks.push({ side: lay.spa.side, along: [lay.spa.center - lay.spa.size / 2, lay.spa.center + lay.spa.size / 2], depth: lay.spa.depth });
     return blocks;
   }
   surfaces() {
@@ -566,25 +592,27 @@ if (uLampAmt > 0.001) {
     }
     return null;
   }
-  // punto sobre el muro exterior de la playa (si está pegado a él)
+  // punto sobre el muro exterior de una playa (si está pegado a él)
   riserSpot(l, d) {
-    const p = this.playaLayout(this.posOf('playa'));
-    if (!p || p.len < 0.5) return null;
-    const axisZ = p.side.axis === 'z', off = axisZ ? l.x : l.z, along = axisZ ? l.z : l.x;
-    const wall = p.side.at + (axisZ ? p.side.n[0] : p.side.n[1]) * p.depth;
-    if (Math.abs(off - wall) > 0.08 || along < p.center - p.len / 2 || along > p.center + p.len / 2) return null;
-    const [x, z] = sidePoint(p.side, along, p.depth + 0.006);
-    return { x, z, nx: p.side.n[0], nz: p.side.n[1], d: Math.max(d, 0.55) };
+    for (const p of this.playaLayouts()) {
+      const axisZ = p.side.axis === 'z', off = axisZ ? l.x : l.z, along = axisZ ? l.z : l.x;
+      const wall = p.side.at + (axisZ ? p.side.n[0] : p.side.n[1]) * p.depth;
+      if (Math.abs(off - wall) > 0.08 || along < p.center - p.len / 2 || along > p.center + p.len / 2) continue;
+      const [x, z] = sidePoint(p.side, along, p.depth + 0.006);
+      return { x, z, nx: p.side.n[0], nz: p.side.n[1], d: Math.max(d, 0.55) };
+    }
+    return null;
   }
-  // si la playa tapa una lámpara, pasa al muro exterior de la playa
+  // si una playa tapa una lámpara, pasa al muro exterior de la playa
   overShelf(spot) {
-    const p = this.playaLayout(this.posOf('playa'));
-    if (!p || p.len < 0.5) return spot;
-    const axisZ = p.side.axis === 'z', off = axisZ ? spot.x : spot.z, along = axisZ ? spot.z : spot.x;
-    if (Math.abs(off - p.side.at) > 0.06 || along < p.center - p.len / 2 - 0.1 || along > p.center + p.len / 2 + 0.1) return spot;
-    const [x, z] = sidePoint(p.side, clamp(along, p.center - p.len / 2 + 0.18, p.center + p.len / 2 - 0.18), p.depth + 0.006);
-    const [, dMax] = this.lampDepthRange();
-    return { ...spot, x, z, nx: p.side.n[0], nz: p.side.n[1], d: Math.min(dMax, Math.max(spot.d, 0.55)) };
+    for (const p of this.playaLayouts()) {
+      const axisZ = p.side.axis === 'z', off = axisZ ? spot.x : spot.z, along = axisZ ? spot.z : spot.x;
+      if (Math.abs(off - p.side.at) > 0.06 || along < p.center - p.len / 2 - 0.1 || along > p.center + p.len / 2 + 0.1) continue;
+      const [x, z] = sidePoint(p.side, clamp(along, p.center - p.len / 2 + 0.18, p.center + p.len / 2 - 0.18), p.depth + 0.006);
+      const [, dMax] = this.lampDepthRange();
+      return { ...spot, x, z, nx: p.side.n[0], nz: p.side.n[1], d: Math.min(dMax, Math.max(spot.d, 0.55)) };
+    }
+    return spot;
   }
   lampDepthRange() { return [0.15, Math.max(0.2, this.state.depth - 0.14)]; }
   // lista de lámparas: {x, z, d (profundidad bajo el borde), nx, nz}. Manual si el usuario las editó.
@@ -603,8 +631,8 @@ if (uLampAmt > 0.001) {
     }
     const n = 3;
     // si la playa tapa la pared que se ve, las lámparas van en su muro exterior
-    const shelf = this.playaLayout(this.posOf('playa'));
-    if (shelf && shelf.len >= 1.6 && (shelf.side.id === 'far' || shelf.side.id === 'left')) {
+    const shelf = this.playaLayouts().find((p) => p.len >= 1.6 && (p.side.id === 'far' || p.side.id === 'left'));
+    if (shelf) {
       return Array.from({ length: n }, (_, i) => {
         const [x, z] = sidePoint(shelf.side, shelf.center - shelf.len / 2 + (shelf.len * (i + 0.5)) / n, shelf.depth + 0.006);
         return { x, z, nx: shelf.side.n[0], nz: shelf.side.n[1], d: clamp(Math.max(def, 0.6), dMin, dMax) };
@@ -638,8 +666,7 @@ if (uLampAmt > 0.001) {
   }
   // dónde queda una lámpara arrastrada: sobre la pared más cercana y fuera de escalera y playa
   lampSpot(x, z, d) {
-    const p = this.playaLayout(this.posOf('playa'));
-    if (p && p.len > 0.5) {
+    for (const p of this.playaLayouts()) {
       // dentro de la huella de la playa, la luz se pone en su muro exterior
       const axisZ = p.side.axis === 'z', off = axisZ ? x : z, along = axisZ ? z : x, inward = (off - p.side.at) * (axisZ ? p.side.n[0] : p.side.n[1]);
       if (inward > -0.4 && inward < p.depth + 0.5 && along > p.center - p.len / 2 && along < p.center + p.len / 2) {
@@ -680,6 +707,58 @@ if (uLampAmt > 0.001) {
     this.lampTimer = setTimeout(() => { if (!this.disposed && !this.drag.active) this.drag.show(null); }, 1600);
   }
 
+  // ---------- piscinas combinadas ----------
+  addAnnexes(pts, state) {
+    this.annexes = [];
+    if (state.infinity && isInfinity(state)) return pts;
+    const list = (this.live && this.live.annex) || state.annex || [], straight = state.shape === 'rect' || state.shape === 'L';
+    const sides = straight ? poolSides(state.shape, state.length, state.width) : null;
+    let out = pts;
+    list.slice(0, MAX_ANNEX).forEach((a, i) => {
+      let at = { x: a.x, z: a.z }, width = a.w || 2.4, side = null, along = 0;
+      const run = a.l || 2.2;
+      if (sides) {
+        // en lados rectos se une de frente, sin pisar esquinas ni otra piscina
+        Object.values(sides).forEach((q) => {
+          const t = q.axis === 'x' ? at.x : at.z, off = q.axis === 'x' ? at.z : at.x, d = Math.hypot(off - q.at, t - clamp(t, q.lo, q.hi));
+          if (!side || d < side.d) side = { ...q, d };
+        });
+        width = Math.min(width, side.hi - side.lo - 0.3);
+        along = clamp(side.axis === 'x' ? at.x : at.z, side.lo + width / 2 + 0.15, side.hi - width / 2 - 0.15);
+        const clash = this.annexes.some((o) => o.side && o.side.id === side.id && Math.abs(o.along - along) < (o.width + width) / 2 + 0.2);
+        if (clash) return;
+        const [x, z] = sidePoint(side, along);
+        at = { x, z };
+      } else if (this.annexes.some((o) => Math.hypot(o.mid[0] - at.x, o.mid[1] - at.z) < (o.width + width) / 2 + 0.3)) return;
+      const made = stairNiche(out, at, width, run);
+      out = made.pts;
+      this.annexes.push({ ...made.frame, i, side, along, width: sides ? width : made.frame.width, run, depth: a.depth || 0.6, divider: a.divider !== false });
+    });
+    return out;
+  }
+  // fondo y muro divisorio de cada piscina combinada
+  buildAnnexes(floorM, wallM, wy) {
+    const D = this.state.depth;
+    this.annexes.forEach((a) => {
+      const group = new THREE.Group(), turn = Math.atan2(a.out[0], a.out[1]);
+      const box = (w, h, d, material, away, y) => {
+        const geom = new THREE.BoxGeometry(w, h, d), m = new THREE.Mesh(geom, material);
+        m.position.set(a.mid[0] + a.out[0] * away, y, a.mid[1] + a.out[1] * away); m.rotation.y = turn;
+        m.receiveShadow = true; m.userData.lampSurface = true; m.updateMatrixWorld(); worldUV(geom, m.matrixWorld); group.add(m);
+        return m;
+      };
+      const depth = Math.min(a.depth, D), len = a.outer;
+      if (depth < D - 0.03) box(a.width - 0.012, D - depth, len - 0.012, floorM, len / 2, -D + (D - depth) / 2);
+      // muro entre las dos: 1 cm bajo el agua para que se vean como una sola
+      if (a.divider) box(a.width - 0.012, wy - 0.01 + D, 0.15, wallM, 0.08, (wy - 0.01 - D) / 2);
+      // volumen invisible para poder agarrarla y arrastrarla
+      const grab = new THREE.Mesh(new THREE.BoxGeometry(a.width * 0.8, 0.1, len * 0.8), new THREE.MeshBasicMaterial());
+      grab.position.set(a.mid[0] + a.out[0] * len / 2, -0.15, a.mid[1] + a.out[1] * len / 2); grab.rotation.y = turn; grab.visible = false; group.add(grab);
+      this.poolGroup.add(group);
+      this.items[`annex:${a.i}`] = { id: `annex:${a.i}`, group, flows: [], rank: 3, y: -0.15, anchor: [a.anchor.x, a.anchor.z] };
+    });
+  }
+
   // ---------- elementos que se mueven ----------
   // una pieza = un grupo propio, para poder rehacerla mientras se arrastra
   buildItem(id, override) {
@@ -689,8 +768,9 @@ if (uLampAmt > 0.001) {
       this.poolGroup.remove(old.group); this.disposeGroup(old.group);
       delete this.items[id];
     }
+    const [kind, index] = id.split(':');
     const value = override || this.posOf(id);
-    const item = this['make_' + id](value);
+    const item = this['make_' + kind](value, +index || 0);
     if (!item) return null;
     item.id = id; item.flows = item.flows || [];
     this.poolGroup.add(item.group);
@@ -698,39 +778,83 @@ if (uLampAmt > 0.001) {
     this.items[id] = item;
     return item;
   }
-  // posición guardada, o la que se está arrastrando en este momento
+  // spa interior, escalera y playas se rearman juntos porque se acomodan entre sí
+  buildWallItems() {
+    this.buildItem('spa');
+    this.buildItem('stairs');
+    for (let i = 0; i < MAX_SHELVES; i++) this.buildItem(`playa:${i}`);
+  }
   posOf(id) { return (this.live && this.live[id]) || (this.state.pos || {})[id]; }
   // nivel de la playa: lo elige el usuario como altura desde el fondo
-  shelfTop() {
+  shelfTop(alto) {
     const st = this.state, wy = this.waterY, max = st.depth + wy - 0.03;
-    return clamp(st.playaAlto || st.depth - 0.34, 0.2, Math.max(0.25, max)) - st.depth;
+    return clamp(alto || st.depth - 0.34, 0.2, Math.max(0.25, max)) - st.depth;
   }
-  // lado y ancho de la playa (la escalera se mide contra ella)
-  shelfBase() {
+  // playas pedidas (la primera hereda los datos antiguos de «una sola playa»)
+  shelfList() {
     const st = this.state;
-    if (!st.playa || !(st.shape === 'rect' || st.shape === 'L')) return null;
-    const sides = poolSides(st.shape, st.length, st.width), value = this.posOf('playa');
-    const v = value && sides[value.s] ? value : { s: 'near', c: 0 }, side = sides[v.s];
-    return { sides, v, side, depth: Math.min(1.5, side.cross * 0.32), top: this.shelfTop() };
+    if (!st.playa || !(st.shape === 'rect' || st.shape === 'L')) return [];
+    const live = this.live && this.live.playas, old = (st.pos || {}).playa || {};
+    const list = live || st.playas || [{ s: old.s || 'near', c: old.c || 0, len: st.playaLen >= 16 ? 0 : st.playaLen, alto: st.playaAlto }];
+    return list.slice(0, MAX_SHELVES);
   }
-  stairsLayout(value) {
-    const st = this.state;
-    if (!st.stairs || !(st.shape === 'rect' || st.shape === 'L')) return null;
-    const sides = poolSides(st.shape, st.length, st.width), shelf = this.shelfBase();
-    // con playa, la escalera va a su lado, en el extremo elegido; sin playa, en el extremo de la piscina
-    const def = shelf
-      ? { s: shelf.v.s, c: st.stairsEnd === 'right' ? 1 : -1 }
-      : { s: st.shape === 'L' ? 'left' : (st.stairsEnd || 'left'), c: st.stairsPos === 'center' ? 0 : st.stairsPos === 'end' ? 1 : -1 };
-    const v = value && sides[value.s] ? value : def, side = sides[v.s];
-    const sideLen = side.hi - side.lo;
-    // si comparten lado, la escalera deja espacio a la playa
-    const max = shelf && shelf.v.s === v.s ? sideLen - 1.1 : sideLen - 0.05;
-    const sw = Math.max(0.8, Math.min(st.stairsWidth || 1.6, max));
-    const n = Math.max(1, st.stairsSteps || 3);
-    // con playa, el último peldaño no pasa del ancho de la playa
-    const tread = shelf ? Math.min(0.5, shelf.depth / n, (side.cross - 0.4) / n) : Math.min(0.34, (side.cross - 0.4) / n);
-    return { side, v, sw, n, tread, shelf, center: alongCenter(side, sw, v.c) };
+  // reparto de todo lo que va pegado a los lados, en este orden: bocas de otras piscinas, spa, escalera, playas
+  layouts() {
+    const st = this.state, out = { spa: null, stairs: null, playas: [], mouths: [] };
+    if (st.shape === 'organic') return out;
+    const sides = poolSides(st.shape, st.length, st.width), straight = st.shape !== 'rounded', taken = [];
+    (this.annexes || []).forEach((a) => {
+      if (!a.side) return;
+      const side = sides[a.side.id];
+      out.mouths.push({ side, along: [a.along - a.width / 2, a.along + a.width / 2], depth: 0.5 });
+      taken.push(rectOf(side, a.along, a.width, 0.5));
+    });
+    // spa dentro de la piscina
+    if (st.spa && this.spaMountOf(st) === 'inside') {
+      const value = this.posOf('spa'), v = value && sides[value.s] ? value : { s: 'far', c: 1 }, half = this.spaHalf(st);
+      const margin = st.shape === 'rounded' ? Math.min(0.9, st.width * 0.3) * 0.35 : 0;
+      const spot = place(sides, v.s, v.c, (side) => {
+        const x = side.axis === 'x';
+        return { len: (x ? half.a : half.b) * 2, depth: Math.min((x ? half.b : half.a) * 2, side.cross - 0.5) };
+      }, 1.2, taken, margin);
+      if (spot) { out.spa = { side: spot.side, v, size: spot.len, depth: spot.depth, margin, center: spot.center, top: this.waterY - 0.01 }; taken.push(spot.rect); }
+    }
+    if (!straight) return out;
+    const shelves = this.shelfList().map((p) => {
+      const side = sides[p.s] || sides.near;
+      return { ...p, s: side.id, depth: Math.min(1.5, side.cross * 0.32), top: this.shelfTop(p.alto) };
+    });
+    // escalera: se mide contra la playa o el spa que tenga al lado (altura y ancho)
+    if (st.stairs) {
+      const spa = out.spa, value = this.posOf('stairs');
+      const def = shelves.length ? { s: shelves[0].s, c: st.stairsEnd === 'right' ? 1 : -1 }
+        : spa ? { s: spa.side.id, c: st.stairsEnd === 'right' ? 1 : spa.v.c > 0 ? 1 : -1 }
+          : { s: st.shape === 'L' ? 'left' : (st.stairsEnd || 'left'), c: st.stairsPos === 'center' ? 0 : st.stairsPos === 'end' ? 1 : -1 };
+      const v = value && sides[value.s] ? value : def, n = Math.max(1, st.stairsSteps || 3);
+      const refFor = (side) => (spa && spa.side.id === side.id ? spa : shelves.find((p) => p.s === side.id) || shelves[0] || spa || null);
+      const spot = place(sides, v.s, v.c, (side) => {
+        const ref = refFor(side), len = side.hi - side.lo;
+        const max = shelves.some((p) => p.s === side.id) ? len - 1.1 : len - 0.05;
+        const tread = ref ? Math.min(0.5, ref.depth / n, (side.cross - 0.4) / n) : Math.min(0.34, (side.cross - 0.4) / n);
+        return { len: Math.max(0.8, Math.min(st.stairsWidth || 1.6, max)), depth: tread * n, tread, ref };
+      }, 0.8, taken);
+      if (spot) {
+        out.stairs = { side: spot.side, v, sw: spot.len, n, tread: spot.info.tread, shelf: spot.info.ref ? { top: spot.info.ref.top, depth: spot.info.ref.depth } : null, center: spot.center };
+        taken.push(spot.rect);
+      }
+    }
+    // playas: cada una evita a las anteriores
+    shelves.forEach((p, i) => {
+      const spot = place(sides, p.s, p.c || 0, (side) => ({ len: p.len || 99, depth: Math.min(1.5, side.cross * 0.32) }), 0.6, taken);
+      if (!spot) return;
+      out.playas.push({ i, side: spot.side, v: p, depth: spot.depth, len: spot.len, center: spot.center, top: p.top });
+      taken.push(spot.rect);
+    });
+    return out;
   }
+  stairsLayout() { return this.layouts().stairs; }
+  playaLayouts() { return this.layouts().playas; }
+  spaInside() { return this.layouts().spa; }
   // escaleras de piscinas curvas: dentro del saliente, bajando hacia el agua
   makeNicheStairs() {
     const f = this.niche, st = this.state, D = st.depth, { stairM } = this.parts;
@@ -749,7 +873,7 @@ if (uLampAmt > 0.001) {
   }
   make_stairs(value) {
     if (this.niche) return this.makeNicheStairs();
-    const k0 = this.stairsLayout(value);
+    const k0 = this.stairsLayout();
     if (!k0) { this.stairsInfo = null; return null; }
     const { side, v, sw, n, tread, center, shelf } = k0, st = this.state, D = st.depth, { stairM } = this.parts;
     const group = new THREE.Group();
@@ -770,48 +894,18 @@ if (uLampAmt > 0.001) {
     return { group, rank: 1, y: -0.2, anchor: sidePoint(side, center, (tread * n) / 2), value: v };
   }
   // playa húmeda: repisa poco profunda pegada a un lado
-  playaLayout(value) {
-    const st = this.state, base = this.shelfBase();
-    if (!base) return null;
-    const v = value && base.sides[value.s] ? value : base.v, side = base.sides[v.s];
-    const depth = Math.min(1.5, side.cross * 0.32);
-    let lo = side.lo + 0.004, hi = side.hi - 0.004;
-    const k = this.stairsLayout(this.posOf('stairs'));
-    if (k) {
-      const reach = [k.center - k.sw / 2, k.center + k.sw / 2];
-      if (k.side.id === side.id) {
-        // mismo lado: la playa ocupa el tramo libre más largo
-        if (reach[0] - lo >= hi - reach[1]) hi = Math.min(hi, reach[0]); else lo = Math.max(lo, reach[1]);
-      } else if (k.side.axis !== side.axis) {
-        // lado vecino: la playa empieza donde la escalera termina
-        const run = k.tread * k.n;
-        const touches = side.at > 0 ? reach[1] > side.at - depth : reach[0] < side.at + depth;
-        if (touches) { if (k.side.at < 0) lo = Math.max(lo, k.side.at + run); else hi = Math.min(hi, k.side.at - run); }
-      }
-    }
-    const spa = this.spaInside(this.posOf('spa'));
-    if (spa) {
-      const reach = [spa.center - spa.size / 2 - spa.margin, spa.center + spa.size / 2 + spa.margin];
-      if (spa.side.id === side.id) { if (reach[0] - lo >= hi - reach[1]) hi = Math.min(hi, reach[0]); else lo = Math.max(lo, reach[1]); }
-      else if (spa.side.axis !== side.axis) {
-        const touches = side.at > 0 ? reach[1] > side.at - depth : reach[0] < side.at + depth;
-        if (touches) { if (spa.side.at < 0) lo = Math.max(lo, spa.side.at + spa.depth + spa.margin); else hi = Math.min(hi, spa.side.at - spa.depth - spa.margin); }
-      }
-    }
-    const len = Math.max(0, Math.min(st.playaLen || 99, hi - lo));
-    return { side, v, depth, len, lo, hi, center: alongCenter(side, len, v.c, lo, hi) };
-  }
-  make_playa(value) {
-    const k = this.playaLayout(value), D = this.state.depth, top = this.shelfTop(), h = top + D;
-    if (!k || h <= 0.1 || k.hi - k.lo < 0.6) return null;
-    const { side, v, depth, len, center } = k, acrossX = side.axis === 'z';
+  make_playa(value, index) {
+    const k = this.playaLayouts().find((p) => p.i === index), D = this.state.depth;
+    if (!k) return null;
+    const { side, depth, len, center, top } = k, acrossX = side.axis === 'z', h = top + D;
+    if (h <= 0.1) return null;
     const group = new THREE.Group();
     const [x, z] = sidePoint(side, center, depth / 2 + 0.004);
-    const geom = new THREE.BoxGeometry(acrossX ? depth : len, h, acrossX ? len : depth);
+    const geom = new THREE.BoxGeometry(acrossX ? depth - 0.006 : len - 0.006, h, acrossX ? len - 0.006 : depth - 0.006);
     const shelf = new THREE.Mesh(geom, this.parts.floorM);
     shelf.position.set(x, -D + h / 2, z); shelf.receiveShadow = true;
     shelf.updateMatrixWorld(); worldUV(geom, shelf.matrixWorld); shelf.userData.lampSurface = true; group.add(shelf);
-    return { group, rank: 2, y: top, anchor: [x, z], value: v };
+    return { group, rank: 2, y: top, anchor: [x, z], value: k.v };
   }
   spaMountOf(st) { return st.spaMount === 'inside' && st.shape === 'organic' ? 'builtin' : st.spaMount; }
   // mitades del spa en x y en z (el redondo usa solo el diámetro)
@@ -822,18 +916,6 @@ if (uLampAmt > 0.001) {
   spaOptions(st) {
     const cp = byId(COPINGS, st.coping);
     return { ...this.spaHalf(st), builtin: this.spaMountOf(st) === 'builtin', gap: st.grate ? BAND + 0.04 : cp.c ? 0.3 : 0.06 };
-  }
-  // spa dentro de la piscina: pegado a un lado o en una esquina
-  spaInside(value) {
-    const st = this.state;
-    if (!st.spa || this.spaMountOf(st) !== 'inside') return null;
-    const sides = poolSides(st.shape, st.length, st.width);
-    const v = value && sides[value.s] ? value : { s: 'far', c: 1 }, side = sides[v.s];
-    const { a, b } = this.spaHalf(st), alongX = side.axis === 'x';
-    const size = Math.min((alongX ? a : b) * 2, side.hi - side.lo - 0.6);
-    const depth = Math.min((alongX ? b : a) * 2, side.cross - 0.5);
-    const margin = st.shape === 'rounded' ? Math.min(0.9, st.width * 0.3) * 0.35 : 0;
-    return { side, v, size, depth, margin, center: alongCenter(side, size, v.c, side.lo + margin, side.hi - margin) };
   }
   spaStone() {
     const { cp } = this.parts, stone = cp.c ? cp : DECKS[2], key = `spa:${stone.id}`;
@@ -897,7 +979,7 @@ if (uLampAmt > 0.001) {
     });
   }
   makeInsideSpa(value) {
-    const st = this.state, k = this.spaInside(value), D = st.depth, { floorM, wallM, wy } = this.parts, square = st.spaShape === 'square';
+    const st = this.state, k = this.spaInside(), D = st.depth, { floorM, wallM, wy } = this.parts, square = st.spaShape === 'square';
     const along = k.size / 2, inward = k.depth / 2, alongX = k.side.axis === 'x';
     const a = alongX ? along : inward, b = alongX ? inward : along;
     const [x, z] = sidePoint(k.side, k.center, inward + k.margin);
@@ -920,7 +1002,7 @@ if (uLampAmt > 0.001) {
   make_spa(value) {
     const st = this.state;
     if (!st.spa) return null;
-    if (this.spaMountOf(st) === 'inside') return this.makeInsideSpa(value);
+    if (this.spaMountOf(st) === 'inside') return this.spaInside() ? this.makeInsideSpa(value) : null;
     const { floorM, wallM } = this.parts, builtin = this.spaMountOf(st) === 'builtin', square = st.spaShape === 'square';
     const { a, b } = this.spaHalf(st);
     const at = spaPlace(this.bb, value, this.spaOptions(st));
@@ -1027,36 +1109,43 @@ if (uLampAmt > 0.001) {
       return { x: spot.x, z: spot.z };
     }
     let value = { x, z };
-    // escaleras en piscina curva: cambia el contorno, así que se rearma la piscina (sin saturar)
-    if (id === 'stairs' && this.niche) {
+    // cambian el contorno (escalera en curva o piscina combinada): se rearma todo, sin saturar
+    const [kind, index] = id.split(':'), i = +index || 0;
+    if (kind === 'annex' || (id === 'stairs' && this.niche)) {
+      let patch, result;
+      if (kind === 'annex') {
+        const list = (this.state.annex || []).map((q) => ({ ...q }));
+        if (!list[i]) return null;
+        list[i].x = +x.toFixed(2); list[i].z = +z.toFixed(2);
+        patch = { annex: list }; result = list;
+      } else { result = { x: +x.toFixed(2), z: +z.toFixed(2) }; patch = { pos: { ...(this.state.pos || {}), stairs: result } }; }
       const now = performance.now();
-      if (now - (this.lastRebuild || 0) > 110) { this.lastRebuild = now; this.update({ ...this.state, pos: { ...(this.state.pos || {}), stairs: value } }); }
-      return { x: +x.toFixed(2), z: +z.toFixed(2) };
+      if (now - (this.lastRebuild || 0) > 110) { this.lastRebuild = now; this.update({ ...this.state, ...patch }); }
+      return result;
     }
-    if (id === 'spa' && this.spaMountOf(this.state) === 'inside') {
-      const st = this.state, sides = poolSides(st.shape, st.length, st.width), k = this.spaInside(this.posOf('spa'));
-      value = snapSide(sides, x, z, () => k.size);
-      this.live = { ...(this.live || {}), spa: value };
-      const made = this.buildItem('spa', value);
-      this.buildItem('playa'); this.placeLamps(); this.markLive(); this.dirty();
-      return made && made.value;
-    }
-    if (id === 'stairs' || id === 'playa') {
-      const st = this.state, sides = poolSides(st.shape, st.length, st.width);
-      const k = id === 'stairs' ? this.stairsLayout(this.posOf('stairs')) : this.playaLayout(this.posOf('playa'));
-      if (!k) return null;
-      value = snapSide(sides, x, z, (side) => Math.min(id === 'stairs' ? k.sw : k.len, side.hi - side.lo));
+    const st = this.state;
+    if (kind === 'playa' || id === 'stairs' || (id === 'spa' && this.spaMountOf(st) === 'inside')) {
+      const sides = poolSides(st.shape, st.length, st.width), lay = this.layouts();
+      const cur = kind === 'playa' ? lay.playas.find((p) => p.i === i) : id === 'spa' ? lay.spa : lay.stairs;
+      if (!cur) return null;
+      const len = kind === 'playa' ? cur.len : id === 'spa' ? cur.size : cur.sw;
+      value = snapSide(sides, x, z, (side) => Math.min(len, side.hi - side.lo));
+      let result = value;
+      if (kind === 'playa') {
+        const list = this.shelfList().map((p) => ({ ...p }));
+        list[i] = { ...list[i], ...value };
+        this.live = { ...(this.live || {}), playas: list }; result = list;
+      } else this.live = { ...(this.live || {}), [id]: value };
+      this.buildWallItems(); this.placeLamps(); this.markLive(); this.dirty();
+      return result;
     }
     this.live = { ...(this.live || {}), [id]: value };
     const item = this.buildItem(id, value);
-    if (id === 'stairs') this.buildItem('playa');
-    if (id === 'playa' && !(this.state.pos || {}).stairs) this.buildItem('stairs');
-    if (id === 'stairs' || id === 'playa') this.placeLamps();
-    if (id === 'spa' && item && this.spaMountOf(this.state) === 'builtin') {
+    if (id === 'spa' && item && this.spaMountOf(st) === 'builtin') {
       item.group.position.y = 0.9;
       this.buildDeck(null);
     }
-    if (id === 'spa' && item) this.env.placeSet(this.loungerSpot((this.state.pos || {}).loungers));
+    if (id === 'spa' && item) this.env.placeSet(this.loungerSpot((st.pos || {}).loungers));
     this.markLive(); this.dirty();
     return item && item.value;
   }

@@ -136,7 +136,7 @@ export const hasStraightSides = (s) => s.shape !== 'organic';
 
 export const DEFAULTS = () => {
   const p = PRESETS[0].s;
-  return { preset: PRESETS[0].id, night: false, dusk: false, env: 'casa', pos: {}, playaLen: 16, playaAlto: 0, spaL: 2.3, spaW: 2.3, lamps: null, ...p, finish: [...p.finish], finishWalls: [...p.finish], finishStairs: [...p.finish] };
+  return { preset: PRESETS[0].id, night: false, dusk: false, env: 'casa', pos: {}, playaLen: 16, playaAlto: 0, spaL: 2.3, spaW: 2.3, playas: null, annex: [], lamps: null, ...p, finish: [...p.finish], finishWalls: [...p.finish], finishStairs: [...p.finish] };
 };
 
 // Normaliza un estado (por ejemplo, de un enlace antiguo) para que tenga todos los campos
@@ -147,6 +147,8 @@ export function normalize(st) {
   o.finishWalls = [...(o.finishWalls || o.finish)];
   o.finishStairs = [...(o.finishStairs || o.finish)];
   o.pos = { ...(o.pos || {}) };
+  o.playas = Array.isArray(o.playas) && o.playas.length ? o.playas.slice(0, 4).map((p) => ({ ...p })) : null;
+  o.annex = Array.isArray(o.annex) ? o.annex.slice(0, 3).map((a) => ({ ...a })) : [];
   o.lamps = Array.isArray(o.lamps) && o.lamps.length ? o.lamps.slice(0, 8).map((l) => ({ ...l })) : null;
   if (typeof o.stairs === 'string') { const full = o.stairs === 'full'; o.stairs = o.stairs !== 'none'; if (full) o.stairsWidth = o.width; }
   return o;
