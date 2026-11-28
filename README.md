@@ -223,3 +223,10 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 ### Unión de rejilla y Sin Fin (2026-11-28)
 
 - Con los dos sistemas activos, cada extremo de la rejilla descarga en el canal de recolección (`buildSpills`): en el fondo la rejilla gira la esquina; en el extremo cercano el canal se prolonga. Revisado en Casa, Mar, Jardín y Montaña, y en piscina en L.
+
+### Esquinas Sin Fin, medidas de spa, altura de playa y luces libres (2026-11-28)
+
+- Sin Fin con rejilla: el muro, el filo y el canal se alargan el ancho de la rejilla (`wrap`) y el agua se desborda sobre él; ya no hay chorros de descarga. La terraza y los escenarios se retiran en la misma medida.
+- Spa: diámetro, o largo y ancho (1,6–3,6 m). El spa dentro de la piscina tiene sus muros 1 cm bajo el agua.
+- Playa: altura desde el fondo (la escalera arranca a esa misma altura).
+- Luces: al arrastrarlas se sueltan sobre cualquier superficie bajo el puntero (paredes, contrahuellas, playa, spa, fondo).

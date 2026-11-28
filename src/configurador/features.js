@@ -42,10 +42,11 @@ export function infinityEdges(shape, L, W) {
 }
 
 // Contorno de la terraza cuando hay borde desbordante (no hay piso del lado del agua que cae)
-export function infinityDeck(shape, L, W, d) {
+export function infinityDeck(shape, L, W, d, wrap = 0) {
   const hx = L / 2, hz = W / 2, e = infinityEdges(shape, L, W);
   const inner = shape === 'L' ? [[-hx, hz], [e.nearX, hz], [e.nearX, e.zEnd], [hx, e.zEnd]] : [[-hx, hz], [hx, hz]];
-  return [[d.x0, d.z0], [-hx, d.z0], ...inner, [hx, d.z1], [d.x0, d.z1]];
+  const corner = wrap ? [[-hx - wrap, d.z0], [-hx - wrap, -hz], [-hx, -hz]] : [[-hx, d.z0]];
+  return [[d.x0, d.z0], ...corner, ...inner, [hx, d.z1], [d.x0, d.z1]];
 }
 
 const NOISE = `

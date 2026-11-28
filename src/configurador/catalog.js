@@ -136,7 +136,7 @@ export const hasStraightSides = (s) => s.shape !== 'organic';
 
 export const DEFAULTS = () => {
   const p = PRESETS[0].s;
-  return { preset: PRESETS[0].id, night: false, dusk: false, env: 'casa', pos: {}, playaLen: 16, lamps: null, ...p, finish: [...p.finish], finishWalls: [...p.finish], finishStairs: [...p.finish] };
+  return { preset: PRESETS[0].id, night: false, dusk: false, env: 'casa', pos: {}, playaLen: 16, playaAlto: 0, spaL: 2.3, spaW: 2.3, lamps: null, ...p, finish: [...p.finish], finishWalls: [...p.finish], finishStairs: [...p.finish] };
 };
 
 // Normaliza un estado (por ejemplo, de un enlace antiguo) para que tenga todos los campos

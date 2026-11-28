@@ -94,11 +94,11 @@ diffuseColor.rgb *= mix(1.0, clamp(lum / max(avg, 0.02), 0.35, 1.9), k * 0.8);`)
 
 // ---------- forma del terreno ----------
 // Devuelve h(x, z) según la terraza (deck) y la piscina (pool).
-function shapeOf({ deck, pool, infinity, depth, pit }) {
+function shapeOf({ deck, pool, infinity, depth, pit, wrap = 0 }) {
   const hx = pool.maxX, hz = pool.maxZ;
   const bx = infinity ? hx + 0.045 : deck.x1 + 0.05;
   const bz = infinity ? -hz - 0.045 : deck.z0 - 0.05;
-  const bzLeft = deck.z0 - 0.05, split = -hx - 0.06;
+  const bzLeft = deck.z0 - 0.05, split = -hx - 0.06 - wrap;
   const h = (x, z) => {
     if (pit && x > pit.x0 && x < pit.x1 && z > pit.z0 && z < pit.z1) return -1.6;
     if (infinity && x > -hx - 0.04 && x < hx + 0.04 && z > -hz - 0.04 && z < hz + 0.04) return -depth - 0.5;
@@ -389,9 +389,9 @@ function blackRail(env, x0, z0, x1, z1) {
 }
 
 // ---------- escenario completo ----------
-export function montana(env, d, { pool, infinity, depth, shape, pit }) {
+export function montana(env, d, { pool, infinity, depth, shape, pit, wrap = 0 }) {
   const M = env.common();
-  const s = shapeOf({ deck: d, pool, infinity, depth, pit });
+  const s = shapeOf({ deck: d, pool, infinity, depth, pit, wrap });
   terrain(env, s, pool, pit);
   vegetation(env, s);
   cordillera(env);
@@ -406,8 +406,8 @@ export function montana(env, d, { pool, infinity, depth, shape, pit }) {
   const L = pool.maxX - pool.minX, W = pool.maxZ - pool.minZ;
   if (infinity) {
     const e = infinityEdges(shape, L, W);
-    face([[d.x0, d.z0], [pool.minX, d.z0], [pool.minX, pool.minZ - 0.01]]);
-    face([[pool.maxX, e.zEnd + 0.01], [pool.maxX, d.z1]]);
+    face([[d.x0, d.z0], [pool.minX - wrap, d.z0], [pool.minX - wrap, pool.minZ - 0.01]]);
+    face([[pool.maxX, e.zEnd + 0.01 + wrap], [pool.maxX, d.z1]]);
   } else {
     face([[d.x0, d.z0], [d.x1, d.z0], [d.x1, d.z1]]);
   }
@@ -415,7 +415,7 @@ export function montana(env, d, { pool, infinity, depth, shape, pit }) {
   const h = house(env, d);
 
   // baranda en el mirador
-  blackRail(env, d.x0 + 0.5, d.z0 + 0.12, pool.minX - 0.12, d.z0 + 0.12);
+  blackRail(env, d.x0 + 0.5, d.z0 + 0.12, pool.minX - 0.12 - wrap, d.z0 + 0.12);
 
   // césped 3D: franja cercana arriba y prado al pie del muro
   env.grass({ x0: d.x0 - 5, x1: infinity ? pool.maxX : d.x1, z0: d.z1, z1: d.z1 + 8 }, [], 150);

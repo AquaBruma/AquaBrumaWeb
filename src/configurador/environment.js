@@ -146,9 +146,10 @@ export class Environment {
     const c = this.cut, M = this.common(), LOW = -1.45;
     const L = pool.maxX - pool.minX, W = pool.maxZ - pool.minZ, e = infinityEdges(shape, L, W), hx = pool.maxX, hz = pool.maxZ;
     const floor = this.assets.tex.grassDiff ? this.tinted('lawn', 'grass', '#4f6e2c', 2.6, { envMapIntensity: 0.5 }) : this.mat('lawn:ph', { color: '#4f6e2c', roughness: 1, side: THREE.DoubleSide });
-    this.add(flatGeometry([[-hx, c.z0], [c.x1, c.z0], [c.x1, deck.z1], [hx, deck.z1], [hx, -hz], [-hx, -hz]], null, LOW), floor, 0, 0, 0, { cast: false });
+    const lx = c.x0;
+    this.add(flatGeometry([[lx, c.z0], [c.x1, c.z0], [c.x1, deck.z1], [hx, deck.z1], [hx, -hz], [lx, -hz]], null, LOW), floor, 0, 0, 0, { cast: false });
     const wall = this.mat('retaining', { color: '#bdb8ac', roughness: 0.97, side: THREE.DoubleSide });
-    const rim = [[-hx, -hz - 0.01], [-hx, c.z0], [c.x1, c.z0], [c.x1, deck.z1], [hx, deck.z1], [hx, e.zEnd + 0.01]];
+    const rim = [[lx, -hz - 0.01], [lx, c.z0], [c.x1, c.z0], [c.x1, deck.z1], [hx, deck.z1], [hx, e.zEnd + 0.01 + (this.wrap || 0)]];
     this.add(openRibbon(rim, 0, 0, -0.025, LOW - 0.05), wall, 0, 0, 0, { cast: false });
     const cap = this.tinted('slab', 'stone', '#cfc8ba', 1.8);
     [[c.z0, -hx, c.x1], [deck.z1, hx, c.x1]].forEach(([z, a, b]) => this.box(b - a + 0.2, 0.07, 0.2, cap, (a + b) / 2, 0.0, z, { cast: false }));
@@ -495,10 +496,10 @@ export class Environment {
     } else {
       // la plataforma se corta en el filo: el agua cae mirando al mar
       const p = inf.pool, e = infinityEdges(inf.shape, p.maxX - p.minX, p.maxZ - p.minZ);
-      const side = p.minX - plat.x0;
+      const left = p.minX - (this.wrap || 0), side = left - plat.x0;
       wall(side, 3.4, 0.5, plat.x0 + side / 2 - 0.02, -1.72, plat.z0 - 0.1);
-      this.rail(plat.x0 + 0.1, plat.z0 + 0.1, p.minX - 0.15, plat.z0 + 0.1);
-      wall(0.4, 3.4, -p.minZ - 1.0 - plat.z0, p.minX - 0.2, -1.72, (plat.z0 + p.minZ - 1.0) / 2);
+      this.rail(plat.x0 + 0.1, plat.z0 + 0.1, left - 0.15, plat.z0 + 0.1);
+      wall(0.4, 3.4, -p.minZ - 1.0 - plat.z0, left - 0.2, -1.72, (plat.z0 + p.minZ - 1.0) / 2);
       wall(0.4, 3.4, plat.z1 - p.maxZ, p.maxX - 0.2, -1.72, (plat.z1 + p.maxZ) / 2);
       this.rail(p.maxX - 0.08, p.maxZ + 0.9, p.maxX - 0.08, p.maxZ + 14);
       wall(p.maxX - p.minX + 1.0, 1.9, 0.5, (p.minX + p.maxX + 1.0) / 2, -2.7, p.minZ - 0.75);
@@ -615,16 +616,17 @@ export class Environment {
   }
 
   // ---------- armado ----------
-  build({ env, deck, pool, loungers, infinity = false, depth = 1.5, shape = 'rect', pit = null }) {
-    const key = JSON.stringify([env, loungers, this.version, [infinity, infinity || env === 'montana' ? depth : 0, shape], env === 'montana' ? pit : 0, ...[deck.x0, deck.x1, deck.z0, deck.z1, pool.minX, pool.maxX, pool.minZ, pool.maxZ].map((v) => +v.toFixed(2))]);
+  build({ env, deck, pool, loungers, infinity = false, depth = 1.5, shape = 'rect', pit = null, wrap = 0 }) {
+    const key = JSON.stringify([env, loungers, this.version, [infinity, infinity || env === 'montana' ? depth : 0, shape], env === 'montana' ? pit : 0, wrap, ...[deck.x0, deck.x1, deck.z0, deck.z1, pool.minX, pool.maxX, pool.minZ, pool.maxZ].map((v) => +v.toFixed(2))]);
     if (key === this.key) return;
     this.key = key;
     this.clear();
+    this.wrap = wrap;
     const plat = this.deckRect(env, deck, infinity);
     this.cut = null;
     const sunken = infinity && (env === 'casa' || env === 'jardin');
-    if (sunken) this.cut = { x0: pool.minX, x1: pool.maxX + 3.8, z0: pool.minZ - 3.4, z1: plat.z1, deck: { x: pool.maxX, z: pool.maxZ } };
-    if (env === 'montana') montana(this, plat, { pool, infinity, depth, shape, pit });
+    if (sunken) this.cut = { x0: pool.minX - wrap, x1: pool.maxX + 3.8, z0: pool.minZ - 3.4, z1: plat.z1, deck: { x: pool.maxX, z: pool.maxZ } };
+    if (env === 'montana') montana(this, plat, { pool, infinity, depth, shape, pit, wrap });
     else if (env === 'mar') this.mar(deck, plat, infinity ? { pool, shape } : null);
     else {
       // casa y jardín usan la terraza ampliada cuando hay borde desbordante

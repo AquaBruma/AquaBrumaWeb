@@ -56,26 +56,26 @@ export function snapEdge(pts, x, z, { L, W, infinity } = {}) {
 }
 
 // saca un punto de la piscina (agrandada "gap" metros) por el lado más cercano
-function outOfPool(bb, x, z, gap) {
-  const x0 = bb.minX - gap, x1 = bb.maxX + gap, z0 = bb.minZ - gap, z1 = bb.maxZ + gap;
+function outOfPool(bb, x, z, gap, gapZ = gap) {
+  const x0 = bb.minX - gap, x1 = bb.maxX + gap, z0 = bb.minZ - gapZ, z1 = bb.maxZ + gapZ;
   if (x <= x0 || x >= x1 || z <= z0 || z >= z1) return [x, z];
   const d = [x - x0, x1 - x, z - z0, z1 - z], k = d.indexOf(Math.min(...d));
   return k === 0 ? [x0, z] : k === 1 ? [x1, z] : k === 2 ? [x, z0] : [x, z1];
 }
 
 // builtin = empotrado: al acercarlo a la piscina se pega a ella. "gap" = ancho del borde de la piscina
-export function spaPlace(bb, pos, { builtin = false, gap = 0.06 } = {}) {
-  const R = SPA_R, touch = R + (builtin ? gap : 0.12);
-  const def = { x: bb.maxX + (builtin ? touch : 0.95 + R), z: (bb.minZ + bb.maxZ) / 2 };
+export function spaPlace(bb, pos, { builtin = false, gap = 0.06, a = SPA_R, b = SPA_R } = {}) {
+  const tx = a + (builtin ? gap : 0.12), tz = b + (builtin ? gap : 0.12);
+  const def = { x: bb.maxX + (builtin ? tx : 0.95 + a), z: (bb.minZ + bb.maxZ) / 2 };
   const p = pos || def;
-  let x = clamp(p.x, bb.minX - R - 3.2, bb.maxX + R + 3.2), z = clamp(p.z, bb.minZ - R - 3.2, bb.maxZ + R + 3.2);
-  [x, z] = outOfPool(bb, x, z, touch);
+  let x = clamp(p.x, bb.minX - a - 3.2, bb.maxX + a + 3.2), z = clamp(p.z, bb.minZ - b - 3.2, bb.maxZ + b + 3.2);
+  [x, z] = outOfPool(bb, x, z, tx, tz);
   if (builtin) {
     const beside = z > bb.minZ - 0.4 && z < bb.maxZ + 0.4, ahead = x > bb.minX - 0.4 && x < bb.maxX + 0.4;
-    if (beside && x > bb.maxX && x - (bb.maxX + touch) < 0.8) x = bb.maxX + touch;
-    if (beside && x < bb.minX && bb.minX - touch - x < 0.8) x = bb.minX - touch;
-    if (ahead && z > bb.maxZ && z - (bb.maxZ + touch) < 0.8) z = bb.maxZ + touch;
-    if (ahead && z < bb.minZ && bb.minZ - touch - z < 0.8) z = bb.minZ - touch;
+    if (beside && x > bb.maxX && x - (bb.maxX + tx) < 0.8) x = bb.maxX + tx;
+    if (beside && x < bb.minX && bb.minX - tx - x < 0.8) x = bb.minX - tx;
+    if (ahead && z > bb.maxZ && z - (bb.maxZ + tz) < 0.8) z = bb.maxZ + tz;
+    if (ahead && z < bb.minZ && bb.minZ - tz - z < 0.8) z = bb.minZ - tz;
   }
   return { x: +x.toFixed(2), z: +z.toFixed(2) };
 }
