@@ -145,3 +145,13 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 **Recorte de las fotos de los spas PW:** `cutout()` en `tools/build_pw.py` quita el fondo blanco con umbral estricto (no se come el acrílico blanco), borra la sombra gris que algunas fotos traen bajo el gabinete (RIO 160/180/200/220), suaviza el contorno y des-mezcla el blanco del borde (sin halo). Para rehacer solo los recortes: `RECUT=1 python tools/build_pw.py` (opcional `ONLY=BD-017`).
 
 **Atrás / adelante del navegador:** en el catálogo, abrir una categoría, una colección o un spa agrega una entrada al historial; las flechas del navegador restauran ese paso o cierran el catálogo, y el botón «Volver» de la página sigue disponible. Cambiar de color o de filtros no agrega entradas.
+
+## Simulador de piscinas: escenarios y realismo (2026-11-28)
+
+- **Tres escenarios** (selector «Escenario», arriba a la izquierda): **Casa** (jardín con villa, césped 3D, cama balinesa, sala exterior), **Mar** (terraza con baranda de vidrio sobre acantilado, mar animado, islote, pinos y pérgola) y **Jardín** (setos, cipreses, muro, pérgola con luces y fogata). Se guarda en el enlace compartido (`env`).
+- **Día, atardecer y noche** (botón del sol en la barra): cielos fotográficos de día y atardecer; de noche, faroles, luces de camino, fogata, ventanas encendidas y estrellas.
+- **Efectos:** brillo de las luces y sombra de contacto (solo computador; la sombra de contacto arranca apagada en gráficas integradas Intel y los efectos se reducen solos si el equipo va lento). En celular se dibuja sin efectos y con menos césped.
+- **Código:** `src/configurador/environment.js` (escenarios y muebles), `foliage.js` (árboles, setos, palmas, césped), `sky.js` (cielo y mar), `scene.js` (piscina, agua, luces, cámara). Recompilar: `npm run build:cfg`.
+- **Materiales:** de [Poly Haven](https://polyhaven.com) con licencia CC0 (uso comercial libre, sin atribución): cielos `kloofendal_48d_partly_cloudy_puresky` y `belfast_sunset_puresky`; texturas `brown_planks_03`, `leafy_grass`, `stone_tiles_02`; modelos `sofa_02`, `outdoor_table_chair_set_01`, `Lantern_01`, `potted_plant_04`, `stone_fire_pit`, `rock_moss_set_01`. Los originales están en `texturas-nuevas/polyhaven/` (no se publican); `python tools/build_env.py` genera las versiones livianas en `img/env/` (≈ 5,5 MB, se descargan solo al abrir el simulador). Vegetación, casa y muebles restantes se generan por código.
+- El zip para Hostinger se crea con `python tools/make_zip.py`.
+

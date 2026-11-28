@@ -21,6 +21,8 @@ Options -Indexes
 AddType video/mp4 .mp4
 AddType image/webp .webp
 AddType font/woff2 .woff2
+AddType model/gltf-binary .glb
+AddType image/vnd.radiance .hdr
 AddType application/manifest+json .webmanifest
 
 # 5) Compresión de textos

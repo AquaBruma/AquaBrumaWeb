@@ -1,6 +1,6 @@
 import { PoolScene } from './scene.js';
 import { outline, polyArea, polyPerimeter } from './geometry.js';
-import { SHAPES, FINISH_TYPES, COPINGS, DECKS, WATERS, LIGHTS, STAIR_ENDS, STAIR_POS, PRESETS, DEFAULTS, normalize, T, byId, findFinish } from './catalog.js';
+import { SHAPES, FINISH_TYPES, COPINGS, DECKS, WATERS, LIGHTS, STAIR_ENDS, STAIR_POS, ENVS, PRESETS, DEFAULTS, normalize, T, byId, findFinish } from './catalog.js';
 
 const lang = () => (window.AQ_LANG === 'en' ? 'en' : 'es');
 const tr = (es, en) => (lang() === 'en' ? en : es);
@@ -11,6 +11,7 @@ const I = {
   close: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   bulb: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a5.5 5.5 0 0 0-3.2 10c.5.4.8 1 .8 1.6v.9h4.8v-.9c0-.6.3-1.2.8-1.6A5.5 5.5 0 0 0 12 4z"/><path d="M9.6 19h4.8M10.6 21.5h2.8"/></svg>',
   sun: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  dusk: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M7 16a5 5 0 0 1 10 0"/><path d="M3 16h18M6 20h12M12 5v3M5 9l1.8 1.8M19 9l-1.8 1.8"/></svg>',
   moon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>',
   rotate: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg>',
   cam: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
@@ -68,6 +69,7 @@ export class Configurator {
           <p class="cfg-title"><span data-lbl="title">Diseña tu piscina</span></p>
           <div class="cfg-top-r"><button type="button" class="cfg-ico" data-act="full" data-lbl-t="full">${I.full}</button><button type="button" class="cfg-ico" data-act="theme" aria-label="Fondo claro / oscuro" title="Fondo claro / oscuro">${I.bulb}</button><button type="button" class="cfg-ico" data-act="close" aria-label="Cerrar">${I.close}</button></div>
         </div>
+        <div class="cfg-envs" data-envs role="group"></div>
         <div class="cfg-tools" data-tools role="toolbar"></div>
         <p class="cfg-hint" data-hint></p>
         <div class="cfg-fallback" data-fallback hidden></div>
@@ -104,13 +106,16 @@ export class Configurator {
         try {
           this.scene = new PoolScene(this.q('[data-canvas]'));
           this.scene.onInteract = () => this.hideHint();
-          this.scene.setNight(this.state.night, true);
-          this.scene.onFirst = () => setTimeout(done, 250);
+          this.scene.setTime(this.timeMode(), true);
+          let first = false, loaded = false;
+          const ready = () => { if (first && loaded) setTimeout(done, 450); };
+          this.scene.onFirst = () => { first = true; ready(); };
+          this.scene.onAssets = () => { loaded = true; ready(); };
           this.scene.update(this.state); this.scene.start(); this.updateStats(); this.renderLabels();
-          setTimeout(done, 4000);
+          setTimeout(done, 9000);
         } catch (err) { console.error(err); this.showFallback(); }
       }, 80);
-    } else { this.scene.setNight(this.state.night, true); this.scene.update(this.state); this.scene.start(); this.updateStats(); done(); }
+    } else { this.scene.setTime(this.timeMode(), true); this.scene.update(this.state); this.scene.start(); this.updateStats(); done(); }
     setTimeout(() => { const c = this.q('.cfg-ico[data-act="close"]'); if (c) c.focus(); }, 80);
   }
   close() {
@@ -148,6 +153,7 @@ export class Configurator {
   set(patch, { rebuild = true, panel = true } = {}) {
     this.state = { ...this.state, ...patch };
     if (patch.preset === undefined && !patch._keepPreset) this.state.preset = null;
+    delete this.state._keepPreset;
     const st = this.state; st.stairsWidth = Math.min(st.stairsWidth, Math.max(0.8, st.width - 0.1));
     if (rebuild && this.scene) { if (!this.pending) { this.pending = true; requestAnimationFrame(() => { this.pending = false; this.scene.update(this.state); }); } }
     this.updateStats();
@@ -186,15 +192,18 @@ export class Configurator {
       case 'deck': this.set({ deck: v }); break;
       case 'water': this.set({ water: v }); break;
       case 'lights': this.set({ lights: v }); break;
-      case 'toggle': this.set({ [v]: !s[v] }); break;
       case 'dec': case 'inc': { const k = el.dataset.k, def = this.rangeDef(k); const nv = Math.min(def.max, Math.max(def.min, +(s[k] + (a === 'inc' ? def.step : -def.step)).toFixed(2))); this.set({ [k]: nv }, { panel: false }); this.syncRange(k); break; }
       case 'view': this.scene && this.scene.setView(v); this.markView(v); break;
-      case 'night': this.set({ night: !s.night }, { rebuild: false, panel: false }); this.scene && this.scene.setNight(this.state.night); this.renderTools(); break;
+      case 'toggle':
+        if (v === 'night') { this.set({ night: !s.night, dusk: false, _keepPreset: true }, { rebuild: false }); this.scene && this.scene.setTime(this.timeMode()); this.renderTools(); } else this.set({ [v]: !s[v] });
+        break;
+      case 'time': { const mode = this.timeMode() === 'day' ? 'dusk' : this.timeMode() === 'dusk' ? 'night' : 'day'; this.set({ night: mode === 'night', dusk: mode === 'dusk', _keepPreset: true }, { rebuild: false }); this.scene && this.scene.setTime(mode); this.renderTools(); break; }
+      case 'env': this.set({ env: v, _keepPreset: true }, { panel: false }); this.renderEnvs(); break;
       case 'water-toggle': this.waterOn = !this.waterOn; if (this.scene) this.scene.setWater(this.waterOn); this.renderTools(); if (STEPS[this.step].id === 'agua') this.renderBody(); break;
       case 'rotate': this.autoRotate = !this.autoRotate; if (this.scene) this.scene.controls.autoRotate = this.autoRotate; this.renderTools(); break;
       case 'shot': this.capture(); break;
       case 'copy': this.copyLink(el); break;
-      case 'reset': this.state = DEFAULTS(); this.target = 'all'; this.fam = 'all'; this.waterOn = true; this.scene && this.scene.setWater(true); this.scene && this.scene.setNight(false, true); this.scene && (this.scene.userMoved = false); this.step = 0; this.renderAll(); this.scene && this.scene.update(this.state); this.updateStats(); break;
+      case 'reset': this.state = DEFAULTS(); this.target = 'all'; this.fam = 'all'; this.waterOn = true; this.scene && this.scene.setWater(true); this.scene && this.scene.setTime('day', true); this.scene && (this.scene.userMoved = false); this.step = 0; this.renderAll(); this.scene && this.scene.update(this.state); this.updateStats(); break;
       case 'quote': this.quote(); break;
       case 'advisor': if (window.AQAdvisors) window.AQAdvisors.open({ text: tr('Hola, quisiera diseñar una piscina con AquaBruma.', 'Hi, I would like to design a pool with AquaBruma.') }); break;
     }
@@ -225,7 +234,13 @@ export class Configurator {
   }
 
   // ---------- render ----------
-  renderAll() { this.renderLabels(); this.renderSteps(); this.renderBody(); this.renderTools(); this.updateStats(); }
+  renderAll() { this.renderLabels(); this.renderSteps(); this.renderBody(); this.renderTools(); this.renderEnvs(); this.updateStats(); }
+  timeMode() { return this.state.night ? 'night' : this.state.dusk ? 'dusk' : 'day'; }
+  renderEnvs() {
+    const el = this.q('[data-envs]'), cur = this.state.env || 'casa';
+    el.setAttribute('aria-label', tr('Escenario', 'Setting'));
+    el.innerHTML = `<span>${tr('Escenario', 'Setting')}</span>` + ENVS.map((x) => `<button type="button" class="${cur === x.id ? 'on' : ''}" data-act="env" data-val="${x.id}" aria-pressed="${cur === x.id}">${esc(T(x))}</button>`).join('');
+  }
   renderLabels() {
     this.rootEl.setAttribute('aria-label', tr('Configurador de piscinas', 'Pool configurator'));
     const cv = this.rootEl.querySelector('canvas'); if (cv) cv.setAttribute('aria-label', tr('Vista 3D de la piscina. Arrastra para girar, usa la rueda para acercar.', '3D view of the pool. Drag to rotate, use the wheel to zoom.'));
@@ -246,7 +261,7 @@ export class Configurator {
       <div class="cfg-group">${VIEWS.map((v) => `<button type="button" class="cfg-tool${cur === v.id ? ' on' : ''}" data-act="view" data-val="${v.id}" data-v="${v.id}" aria-label="${esc(T(v))}" title="${esc(T(v))}">${v.ic}</button>`).join('')}</div>
       <div class="cfg-group">
         <button type="button" class="cfg-tool${this.waterOn === false ? ' on' : ''}" data-act="water-toggle" aria-pressed="${this.waterOn === false}" aria-label="${this.waterOn === false ? tr('Poner el agua', 'Show water') : tr('Quitar el agua', 'Hide water')}" title="${this.waterOn === false ? tr('Poner el agua', 'Show water') : tr('Quitar el agua para ver el fondo y los contornos', 'Hide the water to see the floor and edges')}">${this.waterOn === false ? I.dropoff : I.drop}</button>
-        <button type="button" class="cfg-tool${s.night ? ' on' : ''}" data-act="night" aria-pressed="${s.night}" aria-label="${tr('Día / noche', 'Day / night')}" title="${tr('Día / noche', 'Day / night')}">${s.night ? I.moon : I.sun}</button>
+        <button type="button" class="cfg-tool${s.night || s.dusk ? ' on' : ''}" data-act="time" aria-label="${tr('Día / atardecer / noche', 'Day / sunset / night')}" title="${tr('Día / atardecer / noche', 'Day / sunset / night')}">${s.night ? I.moon : s.dusk ? I.dusk : I.sun}</button>
         <button type="button" class="cfg-tool${this.autoRotate ? ' on' : ''}" data-act="rotate" aria-pressed="${this.autoRotate}" aria-label="${tr('Girar solo', 'Auto-rotate')}" title="${tr('Girar solo', 'Auto-rotate')}">${I.rotate}</button>
         <button type="button" class="cfg-tool" data-act="shot" aria-label="${tr('Descargar imagen', 'Download image')}" title="${tr('Descargar imagen', 'Download image')}">${I.cam}</button>
       </div>`;

@@ -14,7 +14,7 @@ import { REVIGLASS } from './reviglass.js';
 import { RENOLIT } from './renolit.js';
 
 const ROLL_NOTE = { es: 'Membrana Renolit Alkorplan en rollos de 1,60 a 2,10 m de ancho y de 20 a 25 m de largo. Espesor de 1,5 mm para uso general y de 1,8 a 2,0 mm en líneas premium, texturizadas o comerciales.', en: 'Renolit Alkorplan membrane in rolls 1.60 to 2.10 m wide and 20 to 25 m long. 1.5 mm thick for general use and 1.8 to 2.0 mm for premium, textured or commercial lines.' };
-const renolitColors = (groups) => RENOLIT.filter((m) => groups.includes(m.group)).map((m) => ({ id: m.id, es: m.name, en: m.name, c: m.c, fam: m.group, thick: m.thick, thumb: `img/texturas/renolit/${m.id}-t.jpg`, ...(m.kind === 'img' ? { img: `img/texturas/renolit/${m.id}.jpg`, size: m.size, mirror: true } : {}) }));
+const renolitColors = (groups) => RENOLIT.filter((m) => groups.includes(m.group)).map((m) => ({ id: m.id, es: m.name, en: m.name, c: m.c, fam: m.group, thick: m.thick, thumb: `/img/texturas/renolit/${m.id}-t.jpg`, ...(m.kind === 'img' ? { img: `/img/texturas/renolit/${m.id}.jpg`, size: m.size, mirror: true } : {}) }));
 
 export const MOSAIC_FAMS = [
   { id: 'Azul', es: 'Azul', en: 'Blue' }, { id: 'Verde', es: 'Verde', en: 'Green' }, { id: 'Blanco', es: 'Blanco', en: 'White' }, { id: 'Gris', es: 'Gris', en: 'Grey' },
@@ -33,7 +33,7 @@ export const FINISH_TYPES = [
       { id: 'franjas-gris', es: 'Franjas grises', en: 'Grey stripes', c: '#59707d', pattern: 'stripes', fam: 'Ejemplo' }
     ] },
   { id: 'mosaico', es: 'Mosaico vítreo', en: 'Glass mosaic', groups: MOSAIC_FAMS, note: { es: 'Mosaico vítreo Reviglass, en paños de 33,5 × 33,5 cm. Vidrio en piezas pequeñas, con brillo y profundidad.', en: 'Reviglass glass mosaic in 33.5 × 33.5 cm sheets. Small glass pieces with shine and depth.' },
-    colors: REVIGLASS.map((m) => ({ id: m.id, es: m.name, en: m.name, c: m.c, fam: m.fam, size: m.size, img: `img/texturas/reviglass/${m.id}.jpg`, thumb: `img/texturas/reviglass/${m.id}-t.jpg` })) },
+    colors: REVIGLASS.map((m) => ({ id: m.id, es: m.name, en: m.name, c: m.c, fam: m.fam, size: m.size, img: `/img/texturas/reviglass/${m.id}.jpg`, thumb: `/img/texturas/reviglass/${m.id}-t.jpg` })) },
   { id: 'porcelanato', es: 'Porcelanato', en: 'Porcelain tile', note: { es: 'Formato grande y juntas finas; fácil de limpiar.', en: 'Large format and fine joints; easy to clean.' },
     colors: [
       { id: 'cemento', es: 'Gris cemento', en: 'Cement grey', c: '#8c8e8e' },
@@ -80,6 +80,12 @@ export const LIGHTS = [
   { id: 'color', es: 'Color cambiante', en: 'Color shift', c: 'conic-gradient(#ff5d73,#ffd24a,#4ade80,#4aa8ff,#a78bfa,#ff5d73)', rgb: null }
 ];
 
+export const ENVS = [
+  { id: 'casa', es: 'Casa', en: 'House' },
+  { id: 'mar', es: 'Mar', en: 'Sea' },
+  { id: 'jardin', es: 'Jardín', en: 'Garden' }
+];
+
 export const STAIR_ENDS = [
   { id: 'left', es: 'Extremo izquierdo', en: 'Left end' },
   { id: 'right', es: 'Extremo derecho', en: 'Right end' }
@@ -111,7 +117,7 @@ export const PRESETS = [
 
 export const DEFAULTS = () => {
   const p = PRESETS[0].s;
-  return { preset: PRESETS[0].id, night: false, ...p, finish: [...p.finish], finishWalls: [...p.finish], finishStairs: [...p.finish] };
+  return { preset: PRESETS[0].id, night: false, dusk: false, env: 'casa', ...p, finish: [...p.finish], finishWalls: [...p.finish], finishStairs: [...p.finish] };
 };
 
 // Normaliza un estado (por ejemplo, de un enlace antiguo) para que tenga todos los campos
