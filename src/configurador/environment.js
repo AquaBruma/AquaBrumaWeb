@@ -30,8 +30,13 @@ export class Environment {
   // ---------- carga de materiales ----------
   load(onChange, onDone) {
     let left = 0, timer = null;
-    const changed = () => { this.version++; clearTimeout(timer); timer = setTimeout(() => { if (!this.disposed) onChange(); }, 180); };
-    const track = (p) => { left++; p.then(() => changed()).catch((e) => console.warn('entorno:', e && e.message)).finally(() => { left--; if (!left && onDone) onDone(); }); };
+    // armar el escenario cuesta: se hace al llegar todo (o cada 3,5 s si la conexión es lenta)
+    const apply = () => { clearTimeout(timer); timer = null; this.version++; if (!this.disposed) onChange(); };
+    const track = (p) => {
+      left++;
+      p.then(() => { if (!timer) timer = setTimeout(apply, 3500); }).catch((e) => console.warn('entorno:', e && e.message))
+        .finally(() => { left--; if (!left) { apply(); if (onDone) onDone(); } });
+    };
     const tl = new THREE.TextureLoader();
     const tex = (name, file, srgb) => tl.loadAsync(BASE + file).then((t) => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = this.aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace;

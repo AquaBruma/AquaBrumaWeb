@@ -163,3 +163,10 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 - **Extras de agua:** playa húmeda (rectangular y en L), cuello de cisne y cascada de lámina (todas menos orgánica). Se guardan en el enlace compartido y salen en el resumen y en el mensaje de cotización.
 - **Escaleras:** los peldaños antes se tapaban entre sí y se veía un solo bloque. Ahora cada uno tiene su franja, un filo de contraste, y siempre salen los peldaños pedidos (la contrahuella se ajusta a la profundidad).
 - **Código:** `src/configurador/mountain.js` (paisaje y casa) y `features.js` (desbordante y chorros).
+
+### Rendimiento del simulador (2026-11-28)
+
+- **Modo liviano** (celulares y gráficas integradas Intel/AMD; los equipos potentes pasan solos si van lentos): con la cámara quieta la escena fija se dibuja una vez y en cada cuadro solo se actualizan agua, chorros y fuego (`src/configurador/cached.js`); al girar o mover controles se dibuja con menos resolución; el reflejo se rehace solo cuando cambia la vista; menos árboles y césped; sin efectos de brillo.
+- Para todos: sombras recalculadas solo cuando algo cambia, cielo pintado al final, escenario armado una vez al terminar de cargar (antes se rearmaba con cada archivo).
+- No ocultar ni mostrar luces en tiempo real: obliga a recompilar los materiales (congelón de ~4 s en Intel UHD).
+- Medido en un Intel UHD (escenario Montaña): de 200–400 ms por cuadro a ~6 ms quieto y ~60 ms girando.

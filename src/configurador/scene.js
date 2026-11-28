@@ -12,6 +12,7 @@ import { findFinish, byId, isInfinity, hasStraightSides, COPINGS, DECKS, WATERS,
 import { openRibbon, infinityEdges, infinityDeck, flowMaterial, swanSpout, bladeCascade } from './features.js';
 import { Environment } from './environment.js';
 import { createSky } from './sky.js';
+import { CachedRenderer, LIVE } from './cached.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
@@ -83,16 +84,21 @@ export class PoolScene {
     this.mobile = Math.min(window.innerWidth, window.innerHeight) < 700;
 
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-    // un poco de supermuestreo en pantallas normales para que se vea nítido
-    r.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, this.mobile ? 1.25 : 1.5), 2));
+    // celulares y gráficas integradas usan el modo liviano
+    const info = r.getContext().getExtension('WEBGL_debug_renderer_info');
+    const gpu = info ? String(r.getContext().getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+    this.lite = this.mobile || /Intel(?!.*Arc)|SwiftShader|llvmpipe|Radeon\(TM\) Graphics|Vega \d+ Graphics|Mali|Adreno/i.test(gpu);
+    r.setPixelRatio(this.pixelRatio());
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.92;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    // la escena está quieta: las sombras solo se recalculan cuando algo cambia
+    r.shadowMap.autoUpdate = false;
     host.appendChild(r.domElement);
     r.domElement.setAttribute('aria-label', 'Vista 3D de la piscina. Arrastra para girar, usa la rueda para acercar.');
     r.domElement.style.touchAction = 'none';
     this.aniso = Math.min(16, r.capabilities.getMaxAnisotropy());
-    this.maxShadow = Math.min(4096, r.capabilities.maxTextureSize);
+    this.maxShadow = Math.min(this.lite ? 2048 : 4096, r.capabilities.maxTextureSize);
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 500);
@@ -106,7 +112,7 @@ export class PoolScene {
 
     this.buildSky();
     this.buildLights();
-    this.env = new Environment(r, this.skyU, this.uni, this.mobile, this.aniso);
+    this.env = new Environment(r, this.skyU, this.uni, this.lite, this.aniso);
     this.scene.add(this.env.group, this.env.lightRoot);
     this.poolGroup = new THREE.Group(); this.scene.add(this.poolGroup);
     this.buildEnvMaps();
@@ -150,9 +156,13 @@ export class PoolScene {
     pm.dispose();
     this.scene.environment = this.envDay;
   }
-  // brillo de las luces y sombra de contacto (solo en computador; en celular se dibuja directo)
+  pixelRatio() {
+    const d = window.devicePixelRatio || 1;
+    return this.lite ? Math.min(d, 1.25) : Math.min(Math.max(d, 1.5), 2);
+  }
+  // brillo de las luces y sombra de contacto (equipos con buena gráfica)
   buildComposer() {
-    if (this.mobile) return;
+    if (this.lite) { this.cached = new CachedRenderer(this.renderer); return; }
     const r = this.renderer;
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     const c = this.composer = new EffectComposer(r, rt);
@@ -161,9 +171,6 @@ export class PoolScene {
     ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 0.8, scale: 1.0, samples: 12, distanceFallOff: 1.0 });
     ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 5, rings: 2, samples: 12 });
     ao.blendIntensity = 0.8;
-    const gl = r.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info');
-    const gpu = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
-    ao.enabled = !/Intel(?!.*Arc)|SwiftShader|llvmpipe/i.test(gpu);
     // las hojas, el césped, el cielo y el agua no entran en el cálculo de sombra de contacto
     const hide = ao._overrideVisibility.bind(ao);
     ao._overrideVisibility = () => {
@@ -174,7 +181,27 @@ export class PoolScene {
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.15, 0.5, 1.6); c.addPass(this.bloom);
     c.addPass(new OutputPass());
   }
-  render() { if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera); }
+  // algo cambió: hay que rehacer sombras, reflejo e imagen fija
+  dirty() { this.changed = true; this.reflDirty = true; this.renderer.shadowMap.needsUpdate = true; this.movedAt = performance.now(); }
+  render(moving = false) {
+    if (this.cached) {
+      const refresh = this.changed || moving;
+      this.changed = false;
+      this.cached.render(this.scene, this.camera, moving, refresh);
+    } else if (this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera);
+  }
+  // las piezas animadas van en su propia capa para poder redibujarlas solas
+  markLive() {
+    if (!this.cached) return;
+    [this.water, this.spaWater, ...(this.flows || []), ...this.env.flames].forEach((o) => { if (o) o.traverse((m) => m.layers.set(LIVE)); });
+  }
+  // si un equipo potente va lento, pasa al modo liviano
+  goLite() {
+    this.lite = true; this.env.mobile = true; this.env.foliage.mobile = true; this.env.key = null;
+    if (this.composer) { this.composer.dispose(); this.composer = null; }
+    this.renderer.setPixelRatio(this.pixelRatio()); this.cached = new CachedRenderer(this.renderer);
+    this.resize(); if (this.state) this.update(this.state);
+  }
 
   // ---------- día / atardecer / noche ----------
   setTime(mode, instant) {
@@ -210,6 +237,7 @@ export class PoolScene {
     if (this.spaMat) this.spaMat.uniforms.uNight.value = Math.max(n, s * 0.25);
     if (this.flows) this.flows.forEach((m) => { m.material.uniforms.uNight.value = Math.max(n, s * 0.25); });
     this.updateLightsAmount();
+    this.dirty();
   }
   updateLightsAmount() {
     const amt = this.lightsOn ? (0.12 + 0.88 * Math.max(this.night, this.sunset * 0.22)) : 0;
@@ -342,7 +370,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
       },
       vertexShader: WATER_VERT, fragmentShader: WATER_FRAG
     };
-    const q = this.mobile ? 0.6 : 0.85;
+    const q = this.lite ? 0.4 : 0.85;
     let surface = pts;
     if (infinity) {
       const hx = L / 2, hz = W / 2, o = 0.2;
@@ -350,11 +378,16 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
         ? [[-hx, -hz - o], [hx + o, -hz - o], [hx + o, edges.zEnd], [edges.nearX, edges.zEnd], [edges.nearX, hz], [-hx, hz]]
         : [[-hx, -hz - o], [hx + o, -hz - o], [hx + o, hz], [-hx, hz]];
     }
-    const water = new Reflector(flatXY(surface), { color: 0x888888, textureWidth: Math.round((this.host.clientWidth || 900) * q), textureHeight: Math.round((this.host.clientHeight || 600) * q), clipBias: 0.003, shader, multisample: this.mobile ? 0 : 4 });
+    const water = new Reflector(flatXY(surface), { color: 0x888888, textureWidth: Math.round((this.host.clientWidth || 900) * q), textureHeight: Math.round((this.host.clientHeight || 600) * q), clipBias: 0.003, shader, multisample: this.lite ? 0 : 4 });
     water.rotation.x = -Math.PI / 2; water.position.y = wy; water.renderOrder = 5;
     const reflect = water.onBeforeRender;
     water.onBeforeRender = (...args) => {
-      const hidden = this.env.group.children.filter((o) => o.userData.instanced && o.visible);
+      // en modo liviano el reflejo solo se rehace cuando cambia la vista
+      if (this.cached && !this.reflDirty) return;
+      this.reflDirty = false;
+      // la cámara del reflejo se copia de la principal: debe ver lo fijo, no la capa animada
+      if (this.cached) water.getReflectionCamera(args[2]).layers.set(0);
+      const hidden = this.env.group.children.filter((o) => (o.userData.instanced || (this.lite && o.isInstancedMesh)) && o.visible);
       hidden.forEach((o) => { o.visible = false; });
       reflect.apply(water, args);
       hidden.forEach((o) => { o.visible = true; });
@@ -424,7 +457,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
 
     // luces subacuáticas
     this.poolLights = [];
-    const N = Math.max(4, Math.min(6, Math.round((bb.maxX - bb.minX) / 2)));
+    const N = this.lite ? 3 : Math.max(4, Math.min(6, Math.round((bb.maxX - bb.minX) / 2)));
     perimeterSamples(pts, N).forEach((s) => {
       const light = new THREE.PointLight('#ffd9a3', 0, 7, 1.7);
       light.position.set(s.x - s.nx * 0.5, -0.75, s.z - s.nz * 0.5); g.add(light);
@@ -440,10 +473,12 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
       const [near, far] = envName === 'mar' ? [170, 620] : envName === 'montana' ? [60, 520] : [55, 240];
       this.scene.fog.near = near; this.scene.fog.far = far;
       this.applyTime();
+      this.markLive(); this.dirty();
     };
     clearTimeout(this.envTimer);
     if (!this.env.key) build(); else { this.envTimer = setTimeout(() => { if (!this.disposed) build(); }, 220); this.applyTime(); }
     this.setWater(this.waterOn);
+    this.markLive(); this.dirty();
     this.fitInfo = { size: Math.max(L, W), L, W, D };
     if (this.lastEnv && this.lastEnv !== envName && (envName === 'montana' || this.lastEnv === 'montana')) { this.tween = null; this.userMoved = false; }
     this.lastEnv = envName;
@@ -489,6 +524,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
     if (this.spaWater) this.spaWater.visible = on;
     if (this.flows) this.flows.forEach((m) => { m.visible = on; });
     this.uni.uWY.value = on ? this.waterY : -100;
+    this.dirty();
   }
   setLightColor(rgb) {
     const c = new THREE.Color(rgb[0], rgb[1], rgb[2]);
@@ -526,41 +562,54 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
     this.renderer.setSize(w, h, false);
     this.renderer.domElement.style.width = '100%'; this.renderer.domElement.style.height = '100%';
     this.camera.aspect = w / h; this.camera.fov = w / h < 0.9 ? 56 : w / h < 1.25 ? 48 : 40; this.camera.updateProjectionMatrix();
-    if (this.water) { const q = this.mobile ? 0.6 : 0.85; this.water.getRenderTarget().setSize(Math.round(w * q), Math.round(h * q)); }
+    if (this.water) { const q = this.lite ? 0.4 : 0.85; this.water.getRenderTarget().setSize(Math.round(w * q), Math.round(h * q)); }
+    this.dirty();
     if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
   }
   start() { if (this.running || this.disposed) return; this.running = true; this.last = performance.now(); requestAnimationFrame(this.loop); }
   stop() { this.running = false; }
   loop(now) {
     if (!this.running) return;
+    // en modo liviano, con la vista quieta basta con 30 cuadros por segundo
+    if (this.cached && !this.wasMoving && now - this.last < 30) { requestAnimationFrame(this.loop); return; }
     const raw = (now - this.last) / 1000, dt = Math.min(0.05, raw); this.last = now;
-    // si el equipo va justo, se apagan primero la sombra de contacto y luego los demás efectos
+    // si el equipo va justo, se apaga la sombra de contacto y, si no basta, se pasa al modo liviano
     if (this.composer && this.assetsDone && raw < 1) {
-      this.slow = (this.slow || 0) * 0.97 + raw * 0.03; this.frames = (this.frames || 0) + 1;
-      if (this.frames > 150 && this.slow > 0.045) {
+      this.slow = (this.slow || 0) * 0.9 + raw * 0.1; this.frames = (this.frames || 0) + 1;
+      if (this.frames > 40 && this.slow > 0.04) {
         this.frames = 0;
-        if (this.ao.enabled) this.ao.enabled = false;
-        else if (this.renderer.getPixelRatio() > 1) { this.renderer.setPixelRatio(1); this.resize(); }
-        else if (this.slow > 0.07) { this.composer.dispose(); this.composer = null; }
+        if (this.ao.enabled) this.ao.enabled = false; else this.goLite();
       }
     }
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.time += dt * (reduce ? 0.3 : 1); this.uni.uTime.value = this.time;
-    const step = (v, t) => v + Math.sign(t - v) * Math.min(Math.abs(t - v), dt / 1.3);
+    const step = (v, t) => v + Math.sign(t - v) * Math.min(Math.abs(t - v), Math.min(0.3, raw) / 1.3);
     if (Math.abs(this.night - this.nightTarget) > 0.001 || Math.abs(this.sunset - this.sunsetTarget) > 0.001) { this.night = step(this.night, this.nightTarget); this.sunset = step(this.sunset, this.sunsetTarget); this.applyTime(); }
     this.env.tick(this.time);
-    if (this.shift && this.lightsOn) { const h = (this.time * 0.08) % 1; const c = new THREE.Color().setHSL(h, 0.9, 0.55); this.setLightColor([c.r, c.g, c.b]); }
+    if (this.shift && this.lightsOn) {
+      const h = (this.time * 0.08) % 1; const c = new THREE.Color().setHSL(h, 0.9, 0.55); this.setLightColor([c.r, c.g, c.b]);
+      if (this.cached && Math.max(this.night, this.sunset) > 0.01 && now - (this.lastShift || 0) > 700) { this.lastShift = now; this.changed = true; this.reflDirty = true; }
+    }
     if (this.tween) { const k = Math.min(1, (now - this.tween.t0) / this.tween.dur), e = ease(k); this.camera.position.lerpVectors(this.tween.p0, this.tween.p1, e); this.controls.target.lerpVectors(this.tween.t0v, this.tween.t1, e); if (k >= 1) this.tween = null; }
     this.controls.update();
-    this.render();
+    // ¿la cámara se movió? mientras se mueve se dibuja con menos resolución para que responda
+    const m = this.camera.matrixWorld.elements, prev = this.prevCam || (this.prevCam = new Float32Array(16));
+    let diff = 0; for (let i = 0; i < 16; i++) { diff += Math.abs(m[i] - prev[i]); prev[i] = m[i]; }
+    this.camera.updateMatrixWorld();
+    if (diff > 0.0015) { this.movedAt = now; this.reflDirty = true; }
+    const moving = now - (this.movedAt || 0) < 220;
+    // al quedar quieta se dibuja una vez en alta calidad
+    if (this.wasMoving && !moving) { this.changed = true; this.reflDirty = true; }
+    this.wasMoving = moving;
+    this.render(moving);
     if (!this.firstDone) { this.firstDone = true; if (this.onFirst) this.onFirst(); }
     requestAnimationFrame(this.loop);
   }
-  snapshot() { this.render(); return this.renderer.domElement; }
+  snapshot() { this.dirty(); this.render(false); return this.renderer.domElement; }
   dispose() {
     this.disposed = true; this.running = false; this.ro.disconnect(); this.controls.dispose();
     clearTimeout(this.envTimer);
-    this.disposeGroup(this.poolGroup); this.env.dispose(); if (this.composer) this.composer.dispose();
+    this.disposeGroup(this.poolGroup); this.env.dispose(); if (this.composer) this.composer.dispose(); if (this.cached) this.cached.dispose();
     this.renderer.dispose(); if (this.renderer.domElement.parentNode) this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
   }
 }

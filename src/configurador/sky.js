@@ -29,7 +29,8 @@ export function createSky(uniforms) {
     new THREE.SphereGeometry(230, 48, 32),
     new THREE.ShaderMaterial({
       uniforms, side: THREE.BackSide, depthWrite: false, fog: false,
-      vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      // se manda al fondo y se pinta al final: solo cuesta donde de verdad se ve cielo
+      vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w * 0.999999; }',
       fragmentShader: `varying vec3 vDir; ${SKY_FN}
 void main(){ gl_FragColor = vec4(skyColor(normalize(vDir)), 1.0);
 #include <tonemapping_fragment>
@@ -37,7 +38,7 @@ void main(){ gl_FragColor = vec4(skyColor(normalize(vDir)), 1.0);
 }`
     })
   );
-  mesh.renderOrder = -10; mesh.frustumCulled = false; mesh.userData.noAO = true;
+  mesh.renderOrder = 100; mesh.frustumCulled = false; mesh.userData.noAO = true;
   return mesh;
 }
 
