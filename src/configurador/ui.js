@@ -1,4 +1,5 @@
-import { PoolScene, MAX_LAMPS, MAX_SHELVES, MAX_ANNEX } from './scene.js';
+import { PoolScene, MAX_LAMPS, MAX_SHELVES, MAX_ANNEX, MAX_SPAS, MAX_SAUNAS } from './scene.js';
+import { savedSaunas } from '../sauna/ui.js';
 import { outline, polyArea, polyPerimeter } from './geometry.js';
 import { SHAPES, FINISH_TYPES, COPINGS, DECKS, WATERS, LIGHTS, STAIR_ENDS, STAIR_POS, SPA_SHAPES, SPA_MOUNTS, ENVS, PRESETS, DEFAULTS, normalize, T, byId, findFinish, isInfinity, hasStraightSides } from './catalog.js';
 
@@ -52,7 +53,7 @@ const STEPS = [
 
 export class Configurator {
   constructor() {
-    this.state = DEFAULTS(); this.target = 'all'; this.fam = 'all'; this.waterOn = true; this.step = 0; this.lamp = 0; this.shelf = 0; this.ax = 0; this.scene = null; this.rootEl = null; this.pending = false; this.openState = false; this.autoRotate = false; this.wide = false; this.noPanel = false;
+    this.state = DEFAULTS(); this.target = 'all'; this.fam = 'all'; this.waterOn = true; this.step = 0; this.lamp = 0; this.shelf = 0; this.ax = 0; this.spaSel = 0; this.scene = null; this.rootEl = null; this.pending = false; this.openState = false; this.autoRotate = false; this.wide = false; this.noPanel = false;
     this.build();
   }
 
@@ -111,6 +112,8 @@ export class Configurator {
             if (id.startsWith('lamp:')) { this.lamp = +id.slice(5); this.set({ lamps: value, _keepPreset: true }); }
             else if (id.startsWith('playa:')) { this.shelf = +id.slice(6); this.set({ playas: value, _keepPreset: true }); }
             else if (id.startsWith('annex:')) { this.ax = +id.slice(6); this.set({ annex: value, _keepPreset: true }); }
+            else if (id.startsWith('spa:')) { this.spaSel = +id.slice(4); this.set({ spas: value, _keepPreset: true }); }
+            else if (id.startsWith('sauna:')) this.set({ saunas: value, _keepPreset: true });
             else this.set({ pos: { ...this.state.pos, [id]: value }, _keepPreset: true });
           };
           this.scene.setTime(this.timeMode(), true);
@@ -189,7 +192,7 @@ export class Configurator {
       case 'step': this.step = +v; this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
       case 'next': this.step = Math.min(STEPS.length - 1, this.step + 1); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
       case 'prev': this.step = Math.max(0, this.step - 1); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
-      case 'preset': { const p = PRESETS.find((x) => x.id === v); if (p) { this.target = 'all'; this.set({ ...p.s, finish: [...p.s.finish], finishWalls: [...p.s.finish], finishStairs: [...p.s.finish], pos: {}, playaLen: 16, playaAlto: 0, spaL: 2.3, spaW: 2.3, playas: null, annex: [], lamps: null, preset: p.id }, { panel: true }); this.renderEnvs(); } break; }
+      case 'preset': { const p = PRESETS.find((x) => x.id === v); if (p) { this.target = 'all'; this.set({ ...p.s, finish: [...p.s.finish], finishWalls: [...p.s.finish], finishStairs: [...p.s.finish], pos: {}, playaLen: 16, playaAlto: 0, spaL: 2.3, spaW: 2.3, playas: null, annex: [], spas: null, saunas: s.saunas || [], lamps: null, preset: p.id }, { panel: true }); this.renderEnvs(); } break; }
       case 'shape': this.set({ shape: v }); break;
       case 'ftype': { this.fam = 'all'; const t = FINISH_TYPES.find((x) => x.id === v); this.set(this.finishPatch([t.id, t.colors[0].id])); break; }
       case 'fcolor': this.set(this.finishPatch([this.finishOf(this.target)[0], v])); break;
@@ -198,8 +201,13 @@ export class Configurator {
       case 'stairsmat': this.target = 'stairs'; this.step = STEPS.findIndex((x) => x.id === 'acabado'); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
       case 'sEnd': this.set({ stairsEnd: v, pos: this.posWithout('stairs') }); break;
       case 'sPos': this.set({ stairsPos: v, pos: this.posWithout('stairs') }); break;
-      case 'spaShape': this.set({ spaShape: v, _keepPreset: true }); break;
-      case 'spaMount': this.set({ spaMount: v, pos: this.posWithout('spa'), infinity: v === 'inside' ? s.infinity : false, _keepPreset: true }); break;
+      case 'spaShape': { const list = this.spasNow(); list[this.spaSel].shape = v; this.setSpas(list); break; }
+      case 'spaMount': { const list = this.spasNow(), p = list[this.spaSel]; p.mount = v; delete p.x; delete p.z; delete p.s; delete p.c; this.setSpas(list); break; }
+      case 'spasel': this.spaSel = +v; this.renderBody(); break;
+      case 'spaadd': { const list = this.spasNow(); if (list.length < MAX_SPAS) { const base = list[this.spaSel]; list.push({ shape: base.shape, mount: base.mount, l: 2, w: 2 }); this.spaSel = list.length - 1; this.setSpas(list); } break; }
+      case 'spadel': { const list = this.spasNow(); if (list.length > 1) { list.splice(this.spaSel, 1); this.spaSel = 0; this.setSpas(list); } break; }
+      case 'saunaadd': { const d = savedSaunas().find((q) => q.id === v), list = (s.saunas || []).slice(); if (d && list.length < MAX_SAUNAS) { list.push({ name: d.name, design: d.design }); this.set({ saunas: list, _keepPreset: true }); } break; }
+      case 'saunadel': { const list = (s.saunas || []).slice(); list.splice(+v, 1); this.set({ saunas: list, _keepPreset: true }); break; }
       case 'resetpos': this.set({ pos: {}, playaLen: 16, playas: null, _keepPreset: true }); break;
       case 'shelfsel': this.shelf = +v; this.renderBody(); break;
       case 'shelfadd': this.addShelf(); break;
@@ -267,6 +275,31 @@ export class Configurator {
     setTimeout(() => { if (this.scene) this.scene.showLamp(this.lamp); }, 120);
   }
   // ---------- varias playas y piscinas combinadas ----------
+  spasNow() {
+    const st = this.state, old = (st.pos || {}).spa || {};
+    return (st.spas || [{ shape: st.spaShape, mount: st.spaMount, l: st.spaL, w: st.spaW, ...old }]).map((p) => ({ ...p }));
+  }
+  setSpas(list) {
+    this.set({ spas: list, spaShape: list[0].shape, spaMount: list[0].mount, infinity: list.every((p) => p.mount === 'inside') ? this.state.infinity : false, _keepPreset: true });
+  }
+  spasPanel() {
+    const list = this.spasNow();
+    if (this.spaSel >= list.length) this.spaSel = 0;
+    const p = list[this.spaSel];
+    return `<div class="cfg-sub"><h3 class="cfg-s">Spas · ${list.length}</h3>` + this.chips(list.length, this.spaSel, 'spasel', 'spaadd', MAX_SPAS, tr('Agregar spa', 'Add spa')) +
+      `<h3 class="cfg-s">${tr('Forma del spa', 'Spa shape')}</h3>${this.seg('spaShape', SPA_SHAPES, p.shape)}<h3 class="cfg-s">${tr('Instalación', 'Installation')}</h3>${this.seg('spaMount', SPA_MOUNTS, p.mount)}` +
+      this.range('spaL', p.shape === 'square' ? tr('Largo del spa', 'Spa length') : tr('Diámetro del spa', 'Spa diameter')) +
+      (p.shape === 'square' ? this.range('spaW', tr('Ancho del spa', 'Spa width')) : '') +
+      (list.length > 1 ? `<button type="button" class="cfg-btn cfg-ghost" data-act="spadel"><span>${tr(`Quitar el spa ${this.spaSel + 1}`, `Remove spa ${this.spaSel + 1}`)}</span></button>` : '') + `</div>`;
+  }
+  saunaPanel() {
+    const added = this.state.saunas || [], saved = savedSaunas();
+    const rows = added.map((q, i) => `<div class="cfg-sum-r"><span>${esc(q.name || 'Sauna')}</span><button type="button" class="cfg-btn cfg-ghost" data-act="saunadel" data-val="${i}">${tr('Quitar', 'Remove')}</button></div>`).join('');
+    const options = saved.map((d) => `<div class="cfg-sum-r"><span>${esc(d.name)}</span><button type="button" class="cfg-btn" data-act="saunaadd" data-val="${d.id}" ${added.length >= MAX_SAUNAS ? 'disabled' : ''}>+ ${tr('Agregar', 'Add')}</button></div>`).join('');
+    return `<h3 class="cfg-s">${tr('Saunas', 'Saunas')} · ${added.length}</h3>${rows}` +
+      (saved.length ? `<p class="cfg-note">${tr('Tus saunas guardadas. Después de agregarla, arrástrala en la vista 3D.', 'Your saved saunas. After adding one, drag it in the 3D view.')}</p>${options}`
+        : `<p class="cfg-note">${tr('Para traer una sauna: ábrela en «Diseña tu sauna», ve al Resumen y pulsa «Guardar diseño».', 'To bring a sauna: open “Design your sauna”, go to the Summary and press “Save design”.')}</p>`);
+  }
   shelvesNow() {
     const st = this.state, old = (st.pos || {}).playa || {};
     return (st.playas || [{ s: old.s || 'near', c: old.c || 0, len: st.playaLen >= 16 ? 0 : st.playaLen, alto: st.playaAlto }]).map((p) => ({ ...p }));
@@ -317,6 +350,7 @@ export class Configurator {
         `<button type="button" class="cfg-btn cfg-ghost" data-act="axdel"><span>${tr(`Quitar la piscina ${this.ax + 1}`, `Remove pool ${this.ax + 1}`)}</span></button>` : '');
   }
   val(k) {
+    if (k === 'spaL' || k === 'spaW') { const p = this.spasNow()[this.spaSel] || {}; return (k === 'spaL' ? p.l : p.w) || 2.3; }
     if (k === 'playaLen' || k === 'playaAlto') {
       const p = this.shelvesNow()[this.shelf] || {};
       return k === 'playaLen' ? +(p.len || this.state.length).toFixed(1) : +(p.alto || this.state.depth - 0.34).toFixed(2);
@@ -330,6 +364,7 @@ export class Configurator {
     return l ? +(this.state.depth - l.d).toFixed(2) : 0.7;
   }
   setVal(k, v) {
+    if (k === 'spaL' || k === 'spaW') { const list = this.spasNow(); list[this.spaSel][k === 'spaL' ? 'l' : 'w'] = v; this.set({ spas: list, _keepPreset: true }, { panel: false }); return; }
     if (k === 'playaLen' || k === 'playaAlto') {
       const list = this.shelvesNow(); if (!list[this.shelf]) return;
       list[this.shelf][k === 'playaLen' ? 'len' : 'alto'] = v;
@@ -491,10 +526,8 @@ export class Configurator {
         this.switchRow('cisne', tr('Cuello de cisne', 'Swan-neck spout'), tr('Chorro en acero. Arrástralo por el borde o hacia atrás, sobre la terraza.', 'A stainless jet. Drag it along the edge or back onto the deck.'), s.cisne && hasStraightSides(s), !hasStraightSides(s)) +
         this.switchRow('cascada', tr('Cascada de lámina', 'Sheet waterfall'), tr('Cortina de agua. Arrástrala por el borde o hacia atrás, sobre la terraza.', 'A water curtain. Drag it along the edge or back onto the deck.'), s.cascada && hasStraightSides(s), !hasStraightSides(s)) +
         this.switchRow('spa', tr('Spa adosado', 'Attached spa'), tr('Junto a la piscina, elevado o empotrado.', 'Next to the pool, raised or built-in.'), s.spa) +
-        (s.spa ? `<div class="cfg-sub"><h3 class="cfg-s">${tr('Forma del spa', 'Spa shape')}</h3>${this.seg('spaShape', SPA_SHAPES, s.spaShape)}<h3 class="cfg-s">${tr('Instalación', 'Installation')}</h3>${this.seg('spaMount', SPA_MOUNTS, s.spaMount)}` +
-          this.range('spaL', s.spaShape === 'square' ? tr('Largo del spa', 'Spa length') : tr('Diámetro del spa', 'Spa diameter')) +
-          (s.spaShape === 'square' ? this.range('spaW', tr('Ancho del spa', 'Spa width')) : '') + `</div>` : '') +
-        this.switchRow('loungers', tr('Tumbonas y sombrilla', 'Loungers and parasol'), tr('Para ver cómo se vive el espacio.', 'To see how the space feels.'), s.loungers);
+        (s.spa ? this.spasPanel() : '') +
+        this.switchRow('loungers', tr('Tumbonas y sombrilla', 'Loungers and parasol'), tr('Para ver cómo se vive el espacio.', 'To see how the space feels.'), s.loungers) + this.saunaPanel();
     } else {
       const m = this.metrics(), { type, color } = findFinish(s), fw = findFinish(s, 'walls'), fs2 = findFinish(s, 'stairs');
       const row = (k, v) => `<div class="cfg-sum-r"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
@@ -513,7 +546,7 @@ export class Configurator {
   }
 
   // ---------- salidas ----------
-  spaText() { const s = this.state; const size = s.spaShape === 'square' ? `${nf(s.spaL, 1)} × ${nf(s.spaW, 1)} m` : `⌀ ${nf(s.spaL, 1)} m`; return `${size}, ${T(byId(SPA_SHAPES, s.spaShape))}, ${T(byId(SPA_MOUNTS, s.spaMount)).toLowerCase()}`; }
+  spaText() { return this.spasNow().map((p) => `${p.shape === 'square' ? `${nf(p.l || 2.3, 1)} × ${nf(p.w || 2.3, 1)} m` : `⌀ ${nf(p.l || 2.3, 1)} m`}, ${T(byId(SPA_SHAPES, p.shape)).toLowerCase()} ${T(byId(SPA_MOUNTS, p.mount)).toLowerCase()}`).join(' + '); }
   waterExtras() {
     const s = this.state, list = [];
     if (s.playa && (s.shape === 'rect' || s.shape === 'L')) list.push(tr('playa húmeda', 'sun shelf'));
@@ -528,7 +561,7 @@ export class Configurator {
     const smix = (st && (fs2.color.id !== color.id || fs2.type.id !== type.id)) ? (en ? ` in ${T(fs2.type).toLowerCase()} ${T(fs2.color).toLowerCase()}` : ` en ${T(fs2.type).toLowerCase()} ${T(fs2.color).toLowerCase()}`) : '';
     const L = nf(s.length, 1), W = nf(s.width, 1), D = nf(s.depth, 1);
     const noCoping = isInfinity(s) || s.grate || s.coping === 'ninguno';
-    const extra = (isInfinity(s) ? (en ? ', infinity edge' : ', borde Sin Fin') : '') + (s.grate ? (en ? ', perimeter overflow grating' : ', desbordante con rejilla') : '') + (!isInfinity(s) && (s.annex || []).length ? (en ? `, ${s.annex.length} combined pool(s)` : `, ${s.annex.length} piscina(s) combinada(s)`) : '') + (this.waterExtras() ? `, ${this.waterExtras()}` : '');
+    const extra = (isInfinity(s) ? (en ? ', infinity edge' : ', borde Sin Fin') : '') + (s.grate ? (en ? ', perimeter overflow grating' : ', desbordante con rejilla') : '') + ((s.saunas || []).length ? (en ? `, ${s.saunas.length} sauna(s): ${s.saunas.map((q) => q.name).join(' + ')}` : `, ${s.saunas.length} sauna(s): ${s.saunas.map((q) => q.name).join(' + ')}`) : '') + (!isInfinity(s) && (s.annex || []).length ? (en ? `, ${s.annex.length} combined pool(s)` : `, ${s.annex.length} piscina(s) combinada(s)`) : '') + (this.waterExtras() ? `, ${this.waterExtras()}` : '');
     if (en) return `${T(byId(SHAPES, s.shape)).toLowerCase()} shape, ${L} × ${W} m, ${D} m deep (≈ ${nf(m.area, 1)} m², ≈ ${nf(m.vol * 1000, 0)} liters), ${T(type).toLowerCase()} finish in ${T(color).toLowerCase()}${color.thick ? ` (${color.thick} thick)` : ''}, ${noCoping ? 'no coping' : `${T(byId(COPINGS, s.coping)).toLowerCase()} coping`}, ${T(byId(DECKS, s.deck)).toLowerCase()} deck, ${T(byId(WATERS, s.water)).toLowerCase()} water, lights: ${T(byId(LIGHTS, s.lights)).toLowerCase()}${stairs}${smix}${mix}${s.spa ? `, attached spa (${this.spaText().toLowerCase()})` : ''}${extra}`;
     return `forma ${T(byId(SHAPES, s.shape)).toLowerCase()}, ${L} × ${W} m y ${D} m de profundidad (≈ ${nf(m.area, 1)} m², ≈ ${nf(m.vol * 1000, 0)} litros), revestimiento ${T(type).toLowerCase()} ${T(color).toLowerCase()}${color.thick ? ` (espesor ${color.thick})` : ''}, ${noCoping ? 'sin borde' : `borde ${T(byId(COPINGS, s.coping)).toLowerCase()}`}, terraza ${T(byId(DECKS, s.deck)).toLowerCase()}, agua ${T(byId(WATERS, s.water)).toLowerCase()}, luces: ${T(byId(LIGHTS, s.lights)).toLowerCase()}${stairs}${smix}${mix}${s.spa ? `, con spa adosado (${this.spaText().toLowerCase()})` : ''}${extra}`;
   }

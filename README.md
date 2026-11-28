@@ -241,3 +241,9 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 ### Cisne y cascada detrás de la rejilla (2026-11-28)
 
 - El cuello de cisne y la cascada se arrastran por el borde y también hacia atrás sobre la terraza (hasta 1,8 y 1,4 m); el chorro se alarga para seguir cayendo dentro del agua. Con rejilla quedan siempre detrás de ella.
+
+### Uniones limpias, varios spas y saunas en el proyecto (2026-11-28)
+
+- Piscinas combinadas en rectangular y L: contorno por unión exacta (`unionRects`); los extremos se empalman con esquinas y vecinas.
+- Hasta 3 spas (`spas`), cada uno con forma, instalación y medidas. Los spas ya no tienen luz propia de three.js.
+- Saunas: en «Diseña tu sauna» → Resumen → «Guardar diseño» (se guarda en `localStorage` de ese navegador, clave `aq-sauna-designs`). En piscinas, paso «Extras» → Saunas, hasta 2, arrastrables; el diseño viaja dentro del enlace compartido. El modelo sale de `saunaModel()` en `src/sauna/scene.js`.

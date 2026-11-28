@@ -15,13 +15,16 @@ import { createSky } from './sky.js';
 import { poolSides, sidePoint, alongCenter, snapSide, snapEdge, spaPlace, loungerPlace, lampSpots, clamp, SPA_R } from './movers.js';
 import { DragControl } from './drag.js';
 import { place, rectOf } from './layout.js';
-import { band, grateTexture, stairNiche, LIP, GRATE, BAND } from './overflow.js';
+import { band, grateTexture, stairNiche, unionRects, LIP, GRATE, BAND } from './overflow.js';
+import { saunaModel } from '../sauna/scene.js';
 import { CachedRenderer, LIVE } from './cached.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 export const MAX_LAMPS = 8;
 export const MAX_SHELVES = 4;
 export const MAX_ANNEX = 3;
+export const MAX_SPAS = 3;
+export const MAX_SAUNAS = 2;
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const col = (h) => new THREE.Color(h);
 
@@ -232,7 +235,7 @@ export class PoolScene {
   // las piezas animadas van en su propia capa para poder redibujarlas solas
   markLive() {
     if (!this.cached) return;
-    [this.water, this.spaWater, ...(this.flows || []), ...this.env.flames].forEach((o) => { if (o) o.traverse((m) => m.layers.set(LIVE)); });
+    [this.water, ...(this.flows || []), ...this.env.flames].forEach((o) => { if (o) o.traverse((m) => m.layers.set(LIVE)); });
   }
   // si un equipo potente va lento, pasa al modo liviano
   goLite() {
@@ -273,7 +276,6 @@ export class PoolScene {
     if (this.bloom) { this.bloom.strength = lerp(0.12, 0.5, lamps); this.bloom.threshold = lerp(2.2, 0.95, lamps); }
     this.env.setTime(n, s);
     if (this.waterMat) this.waterMat.uniforms.uNight.value = Math.max(n, s * 0.25);
-    if (this.spaMat) this.spaMat.uniforms.uNight.value = Math.max(n, s * 0.25);
     if (this.flows) this.flows.forEach((m) => { m.material.uniforms.uNight.value = Math.max(n, s * 0.25) * (m.userData.nightScale ?? 1); });
     this.updateLightsAmount();
     this.dirty();
@@ -283,9 +285,8 @@ export class PoolScene {
     const amt = this.lightsOn ? Math.max(this.night, this.sunset * 0.5) : 0;
     this.lightAmt = amt;
     if (this.waterMat) this.waterMat.uniforms.uLightAmt.value = amt * 0.2;
-    if (this.spaMat) this.spaMat.uniforms.uLightAmt.value = amt * 0.3;
+    (this.spaMats || []).forEach((m) => { m.uniforms.uLightAmt.value = amt * 0.3; });
     this.paintLamps();
-    if (this.spaLight) this.spaLight.intensity = amt * 3;
   }
 
   // ---------- materiales ----------
@@ -443,20 +444,20 @@ if (uLampAmt > 0.001) {
 
     // terraza
     const m = 2.9;
-    const mount = this.spaMountOf(state);
-    const spaAt = state.spa && mount !== 'inside' ? spaPlace(bb, (state.pos || {}).spa, this.spaOptions(state)) : null;
-    const half = this.spaHalf(state);
+    const outer = this.externals();
     const dk = byId(DECKS, state.deck);
     const dm = this.env.deckMaterial(dk) || this.matFrom(this.tex(`d:${dk.id}`, () => surfaceTexture(dk, this.aniso)), { envMapIntensity: 0.6 });
-    const reach = Math.max(half.a, half.b) + 1.6;
-    const dx0 = Math.min(bb.minX - m, spaAt ? spaAt.x - reach : 1e9), dx1 = Math.max(bb.maxX + m, spaAt ? spaAt.x + reach : -1e9);
-    const dz0 = Math.min(bb.minZ - m, spaAt ? spaAt.z - reach : 1e9), dz1 = Math.max(bb.maxZ + m, spaAt ? spaAt.z + reach : -1e9);
+    let dx0 = bb.minX - m, dx1 = bb.maxX + m, dz0 = bb.minZ - m, dz1 = bb.maxZ + m;
+    outer.forEach((o) => {
+      const reach = Math.max(o.a, o.b) + 1.6;
+      dx0 = Math.min(dx0, o.x - reach); dx1 = Math.max(dx1, o.x + reach); dz0 = Math.min(dz0, o.z - reach); dz1 = Math.max(dz1, o.z + reach);
+    });
     this.deckBox = { x0: dx0, x1: dx1, z0: dz0, z1: dz1 };
     const envName = state.env || 'casa';
     const o = this.env.deckRect(envName, this.deckBox, infinity);
     this.deckArgs = { o, dm, pts, shape, L, W, infinity };
     this.deckMesh = null;
-    this.buildDeck(mount === 'builtin' ? spaAt : null);
+    this.buildDeck(outer.filter((o) => o.kind === 'spa' && o.builtin));
     if (infinity) this.buildInfinity(edges, wt, dm, this.claddingMaterial(state));
 
     if (grate) {
@@ -471,11 +472,12 @@ if (uLampAmt > 0.001) {
     }
 
     // elementos que se pueden arrastrar
-    this.spaLight = null; this.spaMat = null; this.spaWater = null;
+    this.spaMats = [];
     this.parts = { floorM, wallM, stairM, wt, cp, wy, infinity };
     this.buildAnnexes(floorM, wallM, wy);
     this.buildWallItems();
     ['cisne', 'cascada'].forEach((id) => this.buildItem(id));
+    for (let i = 0; i < MAX_SAUNAS; i++) this.buildItem(`sauna:${i}`);
 
     // luces subacuáticas
     this.poolLights = [];
@@ -484,7 +486,8 @@ if (uLampAmt > 0.001) {
     this.lightsOn = lt.id !== 'off'; this.shift = lt.id === 'color';
     this.setLightColor(lt.rgb || [1, 0.4, 0.4]);
     const build = () => {
-      const pit = spaAt && mount === 'builtin' ? { x0: spaAt.x - half.a + 0.07, x1: spaAt.x + half.a - 0.07, z0: spaAt.z - half.b + 0.07, z1: spaAt.z + half.b - 0.07 } : null;
+      const pits = outer.filter((o) => o.kind === 'spa' && o.builtin).map((o) => ({ x0: o.x - o.a + 0.07, x1: o.x + o.a - 0.07, z0: o.z - o.b + 0.07, z1: o.z + o.b - 0.07 }));
+      const pit = pits.length ? pits : null;
       this.env.build({ env: envName, deck: this.deckBox, pool: bb, loungers: !!state.loungers, infinity, depth: D, shape, pit, wrap });
       const [near, far] = envName === 'mar' ? [170, 620] : envName === 'montana' ? [60, 520] : [55, 240];
       this.scene.fog.near = near; this.scene.fog.far = far;
@@ -564,7 +567,7 @@ if (uLampAmt > 0.001) {
     if (!(st.shape === 'rect' || st.shape === 'L')) return [];
     const lay = this.layouts(), blocks = [...lay.mouths];
     if (lay.stairs) blocks.push({ side: lay.stairs.side, along: [lay.stairs.center - lay.stairs.sw / 2, lay.stairs.center + lay.stairs.sw / 2], depth: lay.stairs.tread * lay.stairs.n });
-    if (lay.spa) blocks.push({ side: lay.spa.side, along: [lay.spa.center - lay.spa.size / 2, lay.spa.center + lay.spa.size / 2], depth: lay.spa.depth });
+    lay.spas.forEach((q) => blocks.push({ side: q.side, along: [q.center - q.size / 2, q.center + q.size / 2], depth: q.depth }));
     return blocks;
   }
   surfaces() {
@@ -711,30 +714,61 @@ if (uLampAmt > 0.001) {
   addAnnexes(pts, state) {
     this.annexes = [];
     if (state.infinity && isInfinity(state)) return pts;
-    const list = (this.live && this.live.annex) || state.annex || [], straight = state.shape === 'rect' || state.shape === 'L';
-    const sides = straight ? poolSides(state.shape, state.length, state.width) : null;
+    const list = (this.live && this.live.annex) || state.annex || [];
+    if (!list.length) return pts;
+    const { shape, length: L, width: W } = state;
+    if (shape === 'rect' || shape === 'L') return this.joinStraight(state, list);
     let out = pts;
     list.slice(0, MAX_ANNEX).forEach((a, i) => {
-      let at = { x: a.x, z: a.z }, width = a.w || 2.4, side = null, along = 0;
-      const run = a.l || 2.2;
-      if (sides) {
-        // en lados rectos se une de frente, sin pisar esquinas ni otra piscina
-        Object.values(sides).forEach((q) => {
-          const t = q.axis === 'x' ? at.x : at.z, off = q.axis === 'x' ? at.z : at.x, d = Math.hypot(off - q.at, t - clamp(t, q.lo, q.hi));
-          if (!side || d < side.d) side = { ...q, d };
-        });
-        width = Math.min(width, side.hi - side.lo - 0.3);
-        along = clamp(side.axis === 'x' ? at.x : at.z, side.lo + width / 2 + 0.15, side.hi - width / 2 - 0.15);
-        const clash = this.annexes.some((o) => o.side && o.side.id === side.id && Math.abs(o.along - along) < (o.width + width) / 2 + 0.2);
-        if (clash) return;
-        const [x, z] = sidePoint(side, along);
-        at = { x, z };
-      } else if (this.annexes.some((o) => Math.hypot(o.mid[0] - at.x, o.mid[1] - at.z) < (o.width + width) / 2 + 0.3)) return;
-      const made = stairNiche(out, at, width, run);
+      const width = a.w || 2.4, run = a.l || 2.2;
+      if (this.annexes.some((o) => Math.hypot(o.mid[0] - a.x, o.mid[1] - a.z) < (o.width + width) / 2 + 0.3)) return;
+      const made = stairNiche(out, { x: a.x, z: a.z }, width, run);
       out = made.pts;
-      this.annexes.push({ ...made.frame, i, side, along, width: sides ? width : made.frame.width, run, depth: a.depth || 0.6, divider: a.divider !== false });
+      this.annexes.push({ ...made.frame, i, side: null, run, depth: a.depth || 0.6, divider: a.divider !== false });
     });
     return out;
+  }
+  // en piscinas rectas se calcula la unión exacta; cerca de una esquina o de otra piscina se empalma a ras
+  joinStraight(state, list) {
+    const { shape, length: L, width: W } = state, sides = poolSides(shape, L, W), hx = L / 2, hz = W / 2;
+    const nz = W * 0.46, nx = Math.max(1.6, L * 0.3);
+    const rects = shape === 'L'
+      ? [{ x0: -hx, x1: hx, z0: -hz, z1: hz - nz }, { x0: -hx, x1: hx - nx, z0: hz - nz, z1: hz }]
+      : [{ x0: -hx, x1: hx, z0: -hz, z1: hz }];
+    const SNAP = 0.7;
+    list.slice(0, MAX_ANNEX).forEach((a, i) => {
+      let side = null;
+      Object.values(sides).forEach((q) => {
+        const t = q.axis === 'x' ? a.x : a.z, off = q.axis === 'x' ? a.z : a.x, d = Math.hypot(off - q.at, t - clamp(t, q.lo, q.hi));
+        if (!side || d < side.d) side = { ...q, d };
+      });
+      const len = side.hi - side.lo;
+      let run = a.l || 2.2;
+      let width = Math.min(a.w || 2.4, len);
+      if (len - width < SNAP) width = len;
+      // se trabaja con los dos extremos: se estiran hasta la esquina o la piscina vecina para no dejar dientes
+      const center = clamp(side.axis === 'x' ? a.x : a.z, side.lo + width / 2, side.hi - width / 2);
+      let from = center - width / 2, to = center + width / 2;
+      for (const o of this.annexes) {
+        if (o.side.id !== side.id) continue;
+        const o0 = o.along - o.width / 2, o1 = o.along + o.width / 2, before = center < o.along;
+        if (before && to > o0 - SNAP) to = o0;
+        if (!before && from < o1 + SNAP) from = o1;
+      }
+      if (from - side.lo < SNAP) from = side.lo;
+      if (side.hi - to < SNAP) to = side.hi;
+      width = to - from;
+      const along = (from + to) / 2;
+      // pegadas a otra de largo parecido: se igualan para no dejar un escalón en el borde
+      const twin = this.annexes.find((o) => o.side.id === side.id && Math.abs(Math.abs(o.along - along) - (o.width + width) / 2) < 0.02 && Math.abs(o.run - run) < 0.6);
+      if (twin) run = twin.run;
+      if (width < 1 || this.annexes.some((o) => o.side.id === side.id && Math.abs(o.along - along) < (o.width + width) / 2 - 0.02)) return;
+      const [mx, mz] = sidePoint(side, along), [ax, az] = sidePoint(side, along - width / 2), [bx, bz] = sidePoint(side, along + width / 2, -run);
+      const rect = { x0: Math.min(ax, bx), x1: Math.max(ax, bx), z0: Math.min(az, bz), z1: Math.max(az, bz) };
+      rects.push({ ...rect, annex: true, side: side.id });
+      this.annexes.push({ i, side, along, width, run, mid: [mx, mz], out: [-side.n[0], -side.n[1]], outer: run, anchor: { x: mx, z: mz }, depth: a.depth || 0.6, divider: a.divider !== false });
+    });
+    return unionRects(rects);
   }
   // fondo y muro divisorio de cada piscina combinada
   buildAnnexes(floorM, wallM, wy) {
@@ -780,7 +814,7 @@ if (uLampAmt > 0.001) {
   }
   // spa interior, escalera y playas se rearman juntos porque se acomodan entre sí
   buildWallItems() {
-    this.buildItem('spa');
+    for (let i = 0; i < MAX_SPAS; i++) this.buildItem(`spa:${i}`);
     this.buildItem('stairs');
     for (let i = 0; i < MAX_SHELVES; i++) this.buildItem(`playa:${i}`);
   }
@@ -800,7 +834,7 @@ if (uLampAmt > 0.001) {
   }
   // reparto de todo lo que va pegado a los lados, en este orden: bocas de otras piscinas, spa, escalera, playas
   layouts() {
-    const st = this.state, out = { spa: null, stairs: null, playas: [], mouths: [] };
+    const st = this.state, out = { spas: [], stairs: null, playas: [], mouths: [] };
     if (st.shape === 'organic') return out;
     const sides = poolSides(st.shape, st.length, st.width), straight = st.shape !== 'rounded', taken = [];
     (this.annexes || []).forEach((a) => {
@@ -809,16 +843,17 @@ if (uLampAmt > 0.001) {
       out.mouths.push({ side, along: [a.along - a.width / 2, a.along + a.width / 2], depth: 0.5 });
       taken.push(rectOf(side, a.along, a.width, 0.5));
     });
-    // spa dentro de la piscina
-    if (st.spa && this.spaMountOf(st) === 'inside') {
-      const value = this.posOf('spa'), v = value && sides[value.s] ? value : { s: 'far', c: 1 }, half = this.spaHalf(st);
+    // spas dentro de la piscina, uno tras otro sin montarse
+    this.spaList().forEach((p, i) => {
+      if (this.mountOf(p) !== 'inside') return;
+      const v = p.s && sides[p.s] ? { s: p.s, c: p.c || 0 } : { s: ['far', 'left', 'right'][i] || 'far', c: i ? -1 : 1 }, half = this.spaHalf(p);
       const margin = st.shape === 'rounded' ? Math.min(0.9, st.width * 0.3) * 0.35 : 0;
       const spot = place(sides, v.s, v.c, (side) => {
         const x = side.axis === 'x';
         return { len: (x ? half.a : half.b) * 2, depth: Math.min((x ? half.b : half.a) * 2, side.cross - 0.5) };
       }, 1.2, taken, margin);
-      if (spot) { out.spa = { side: spot.side, v, size: spot.len, depth: spot.depth, margin, center: spot.center, top: this.waterY - 0.01 }; taken.push(spot.rect); }
-    }
+      if (spot) { out.spas.push({ i, p, side: spot.side, v, size: spot.len, depth: spot.depth, margin, center: spot.center, top: this.waterY - 0.01 }); taken.push(spot.rect); }
+    });
     if (!straight) return out;
     const shelves = this.shelfList().map((p) => {
       const side = sides[p.s] || sides.near;
@@ -826,12 +861,12 @@ if (uLampAmt > 0.001) {
     });
     // escalera: se mide contra la playa o el spa que tenga al lado (altura y ancho)
     if (st.stairs) {
-      const spa = out.spa, value = this.posOf('stairs');
+      const spa = out.spas[0] || null, value = this.posOf('stairs');
       const def = shelves.length ? { s: shelves[0].s, c: st.stairsEnd === 'right' ? 1 : -1 }
         : spa ? { s: spa.side.id, c: st.stairsEnd === 'right' ? 1 : spa.v.c > 0 ? 1 : -1 }
           : { s: st.shape === 'L' ? 'left' : (st.stairsEnd || 'left'), c: st.stairsPos === 'center' ? 0 : st.stairsPos === 'end' ? 1 : -1 };
       const v = value && sides[value.s] ? value : def, n = Math.max(1, st.stairsSteps || 3);
-      const refFor = (side) => (spa && spa.side.id === side.id ? spa : shelves.find((p) => p.s === side.id) || shelves[0] || spa || null);
+      const refFor = (side) => out.spas.find((q) => q.side.id === side.id) || shelves.find((p) => p.s === side.id) || shelves[0] || spa || null;
       const spot = place(sides, v.s, v.c, (side) => {
         const ref = refFor(side), len = side.hi - side.lo;
         const max = shelves.some((p) => p.s === side.id) ? len - 1.1 : len - 0.05;
@@ -854,7 +889,7 @@ if (uLampAmt > 0.001) {
   }
   stairsLayout() { return this.layouts().stairs; }
   playaLayouts() { return this.layouts().playas; }
-  spaInside() { return this.layouts().spa; }
+  spaInside(i = 0) { return this.layouts().spas.find((q) => q.i === i) || null; }
   // escaleras de piscinas curvas: dentro del saliente, bajando hacia el agua
   makeNicheStairs() {
     const f = this.niche, st = this.state, D = st.depth, { stairM } = this.parts;
@@ -907,15 +942,60 @@ if (uLampAmt > 0.001) {
     shelf.updateMatrixWorld(); worldUV(geom, shelf.matrixWorld); shelf.userData.lampSurface = true; group.add(shelf);
     return { group, rank: 2, y: top, anchor: [x, z], value: k.v };
   }
-  spaMountOf(st) { return st.spaMount === 'inside' && st.shape === 'organic' ? 'builtin' : st.spaMount; }
-  // mitades del spa en x y en z (el redondo usa solo el diámetro)
-  spaHalf(st) {
-    const a = clamp(st.spaL || 2.3, 1.6, 3.6) / 2;
-    return { a, b: st.spaShape === 'square' ? clamp(st.spaW || 2.3, 1.6, 3.6) / 2 : a };
+  // spas pedidos (el primero hereda los datos antiguos de «un solo spa»)
+  spaList() {
+    const st = this.state;
+    if (!st.spa) return [];
+    const live = this.live && this.live.spas, old = (st.pos || {}).spa || {};
+    return (live || st.spas || [{ shape: st.spaShape, mount: st.spaMount, l: st.spaL, w: st.spaW, ...old }]).slice(0, MAX_SPAS);
   }
-  spaOptions(st) {
-    const cp = byId(COPINGS, st.coping);
-    return { ...this.spaHalf(st), builtin: this.spaMountOf(st) === 'builtin', gap: st.grate ? BAND + 0.04 : cp.c ? 0.3 : 0.06 };
+  mountOf(p) { return p.mount === 'inside' && this.state.shape === 'organic' ? 'builtin' : p.mount || 'raised'; }
+  // mitades del spa en x y en z (el redondo usa solo el diámetro)
+  spaHalf(p) {
+    const a = clamp(p.l || 2.3, 1.6, 3.6) / 2;
+    return { a, b: p.shape === 'square' ? clamp(p.w || 2.3, 1.6, 3.6) / 2 : a };
+  }
+  // saunas traídas del diseñador
+  saunaList() { return ((this.live && this.live.saunas) || this.state.saunas || []).slice(0, MAX_SAUNAS); }
+  // lo que va sobre la terraza (spas por fuera y saunas), ubicado sin montarse
+  externals() {
+    const st = this.state, bb = this.bb, cp = byId(COPINGS, st.coping), placed = [];
+    const gap = st.grate ? BAND + 0.04 : cp.c ? 0.3 : 0.06;
+    const put = (kind, i, half, value, builtin, extra) => {
+      let at = spaPlace(bb, value, { builtin, gap, a: half.a, b: half.b });
+      for (let k = 0; k < 8; k++) {
+        const hit = placed.find((o) => Math.abs(at.x - o.x) < o.a + half.a + 0.1 && Math.abs(at.z - o.z) < o.b + half.b + 0.1);
+        if (!hit) break;
+        const px = hit.a + half.a + 0.15 - Math.abs(at.x - hit.x), pz = hit.b + half.b + 0.15 - Math.abs(at.z - hit.z);
+        const next = px < pz ? { x: at.x + (at.x >= hit.x ? px : -px), z: at.z } : { x: at.x, z: at.z + (at.z >= hit.z ? pz : -pz) };
+        at = spaPlace(bb, next, { builtin: false, gap, a: half.a, b: half.b });
+        if (Math.abs(at.x - hit.x) < hit.a + half.a + 0.1 && Math.abs(at.z - hit.z) < hit.b + half.b + 0.1) at = { x: at.x, z: hit.z + hit.b + half.b + 0.2 };
+      }
+      placed.push({ kind, i, a: half.a, b: half.b, x: at.x, z: at.z, builtin, ...extra });
+    };
+    this.spaList().forEach((p, i) => {
+      const mount = this.mountOf(p);
+      if (mount === 'inside') return;
+      const def = i === 0 ? undefined : { x: i === 1 ? bb.minX - 2.6 : (bb.minX + bb.maxX) / 2, z: i === 1 ? 0 : bb.minZ - 2.6 };
+      put('spa', i, this.spaHalf(p), p.x !== undefined ? { x: p.x, z: p.z } : def, mount === 'builtin', { shape: p.shape });
+    });
+    this.saunaList().forEach((q, i) => {
+      const d = q.design || {}, w = d.width || 2.3, dp = d.depth || 2;
+      const x = q.x !== undefined ? q.x : bb.minX - w / 2 - 1.4 - i * 0.4, z = q.z !== undefined ? q.z : bb.minZ - dp / 2 + i * (dp + 0.6);
+      // gira para mirar la piscina con la puerta
+      const dx = clamp(x, bb.minX, bb.maxX) - x, dz = clamp(z, bb.minZ, bb.maxZ) - z;
+      const sideways = Math.abs(dx) > Math.abs(dz), ry = sideways ? (dx >= 0 ? Math.PI / 2 : -Math.PI / 2) : (dz >= 0 ? 0 : Math.PI);
+      put('sauna', i, { a: (sideways ? dp : w) / 2, b: (sideways ? w : dp) / 2 }, { x, z }, false, { ry, design: d });
+    });
+    return placed;
+  }
+  make_sauna(value, index) {
+    const at = this.externals().find((o) => o.kind === 'sauna' && o.i === index);
+    if (!at) return null;
+    const made = saunaModel(at.design, this.aniso);
+    const group = new THREE.Group(); group.position.set(at.x, 0, at.z); group.rotation.y = at.ry;
+    group.add(made.group);
+    return { group, rank: 0, y: 0, anchor: [at.x, at.z], value: { x: +at.x.toFixed(2), z: +at.z.toFixed(2) } };
   }
   spaStone() {
     const { cp } = this.parts, stone = cp.c ? cp : DECKS[2], key = `spa:${stone.id}`;
@@ -923,19 +1003,19 @@ if (uLampAmt > 0.001) {
     return this.cache.get(key);
   }
   // piso de la terraza; con spa empotrado lleva su hueco
-  buildDeck(spaAt) {
+  buildDeck(spaHoles) {
     const { o, dm, pts, shape, L, W, infinity } = this.deckArgs;
     if (this.deckMesh) { this.poolGroup.remove(this.deckMesh); this.deckMesh.geometry.dispose(); }
     let geometry;
     if (infinity) geometry = flatGeometry(infinityDeck(shape, L, W, o, this.wrap), null, 0.0);
     else {
       const holes = [pts];
-      if (spaAt) {
-        const { a, b } = this.spaHalf(this.state), ia = a - 0.18, ib = b - 0.18;
-        holes.push(this.state.spaShape === 'square'
-          ? [[spaAt.x - ia, spaAt.z - ib], [spaAt.x + ia, spaAt.z - ib], [spaAt.x + ia, spaAt.z + ib], [spaAt.x - ia, spaAt.z + ib]]
-          : Array.from({ length: 56 }, (_, i) => { const t = (i / 56) * Math.PI * 2; return [spaAt.x + Math.cos(t) * ia, spaAt.z + Math.sin(t) * ia]; }));
-      }
+      (spaHoles || []).forEach((q) => {
+        const ia = q.a - 0.18, ib = q.b - 0.18;
+        holes.push(q.shape === 'square'
+          ? [[q.x - ia, q.z - ib], [q.x + ia, q.z - ib], [q.x + ia, q.z + ib], [q.x - ia, q.z + ib]]
+          : Array.from({ length: 56 }, (_, i) => { const t = (i / 56) * Math.PI * 2; return [q.x + Math.cos(t) * ia, q.z + Math.sin(t) * ia]; }));
+      });
       geometry = flatGeometry([[o.x0, o.z0], [o.x1, o.z0], [o.x1, o.z1], [o.x0, o.z1]], holes, 0.0);
     }
     const deck = new THREE.Mesh(geometry, dm);
@@ -965,10 +1045,12 @@ if (uLampAmt > 0.001) {
   }
   spaWaterMaterial(opacity) {
     const { wt } = this.parts;
-    return (this.spaMat = new THREE.ShaderMaterial({
+    const material = new THREE.ShaderMaterial({
       vertexShader: SIMPLE_VERT, fragmentShader: WATER_SIMPLE_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      uniforms: { uTime: this.uni.uTime, uNight: { value: Math.max(this.night, this.sunset * 0.25) }, uLightAmt: { value: (this.lightAmt || 0) * 0.3 }, uOpacity: { value: opacity }, uTint: { value: col(wt.shallow) }, uDeep: { value: col(wt.deep) }, uSkyTop: this.spaSky.top, uSkyHor: this.spaSky.hor, uSunDir: this.skyU.uSunDir, uSunCol: this.skyU.uSunCol, uLight: { value: new THREE.Color(1, 0.82, 0.58) } }
-    }));
+      uniforms: { uTime: this.uni.uTime, uNight: { value: Math.max(this.night, this.sunset * 0.25) }, uLightAmt: { value: (this.lightAmt || 0) * 0.3 }, uOpacity: { value: opacity }, uTint: { value: col(wt.shallow) }, uDeep: { value: col(wt.deep) }, uSkyTop: this.spaSky.top, uSkyHor: this.spaSky.hor, uSunDir: this.skyU.uSunDir, uSunCol: this.skyU.uSunCol, uLight: { value: this.lampU.uLampColor.value } }
+    });
+    this.spaMats.push(material);
+    return material;
   }
   spaBubbles(group, a, b, y) {
     const { wt } = this.parts;
@@ -978,8 +1060,8 @@ if (uLampAmt > 0.001) {
       m.userData.nightScale = 0.15; group.add(m); return m;
     });
   }
-  makeInsideSpa(value) {
-    const st = this.state, k = this.spaInside(), D = st.depth, { floorM, wallM, wy } = this.parts, square = st.spaShape === 'square';
+  makeInsideSpa(index) {
+    const st = this.state, k = this.spaInside(index), D = st.depth, { floorM, wallM, wy } = this.parts, square = k.p.shape === 'square';
     const along = k.size / 2, inward = k.depth / 2, alongX = k.side.axis === 'x';
     const a = alongX ? along : inward, b = alongX ? inward : along;
     const [x, z] = sidePoint(k.side, k.center, inward + k.margin);
@@ -995,17 +1077,16 @@ if (uLampAmt > 0.001) {
     kit.wall(ba, bb, floorY, benchY, wallM);
     kit.base(ba, bb, floorY, floorM);
     const bubbles = this.spaBubbles(group, ia, ib, wy + 0.012);
-    this.spaWater = null; this.spaMat = null;
-    this.spaLight = new THREE.PointLight('#ffd9a3', (this.lightAmt || 0) * 2, 4, 1.8); this.spaLight.position.y = wy - 0.25; group.add(this.spaLight);
     return { group, flows: bubbles, rank: 0, y: top, anchor: [x, z], value: k.v };
   }
-  make_spa(value) {
-    const st = this.state;
-    if (!st.spa) return null;
-    if (this.spaMountOf(st) === 'inside') return this.spaInside() ? this.makeInsideSpa(value) : null;
-    const { floorM, wallM } = this.parts, builtin = this.spaMountOf(st) === 'builtin', square = st.spaShape === 'square';
-    const { a, b } = this.spaHalf(st);
-    const at = spaPlace(this.bb, value, this.spaOptions(st));
+  make_spa(value, index) {
+    const p = this.spaList()[index];
+    if (!p) return null;
+    if (this.mountOf(p) === 'inside') return this.spaInside(index) ? this.makeInsideSpa(index) : null;
+    const at = this.externals().find((o) => o.kind === 'spa' && o.i === index);
+    if (!at) return null;
+    const { floorM, wallM } = this.parts, builtin = at.builtin, square = p.shape === 'square';
+    const { a, b } = at;
     const group = new THREE.Group(); group.position.set(at.x, 0, at.z);
     const kit = this.spaKit(group, square), stone = this.spaStone();
     const ia = a - 0.2, ib = b - 0.2;
@@ -1029,10 +1110,9 @@ if (uLampAmt > 0.001) {
       waterY = hgt - 0.1;
     }
     const water = kit.add(flatGeometry(square ? [[-ia, -ib], [ia, -ib], [ia, ib], [-ia, ib]] : Array.from({ length: 64 }, (_, i) => { const t = (i / 64) * Math.PI * 2; return [Math.cos(t) * ia, Math.sin(t) * ia]; }), null, waterY), this.spaWaterMaterial(0.9));
-    water.renderOrder = 6; water.visible = this.waterOn; this.spaWater = water;
+    water.renderOrder = 6; water.visible = this.waterOn;
     const bubbles = this.spaBubbles(group, ia, ib, waterY + 0.008);
-    this.spaLight = new THREE.PointLight('#ffd9a3', (this.lightAmt || 0) * 3, 6, 1.8); this.spaLight.position.y = waterY - 0.3; group.add(this.spaLight);
-    return { group, flows: bubbles, rank: 0, y: builtin ? 0 : 0.5, anchor: [at.x, at.z], value: at };
+    return { group, flows: [water, ...bubbles], rank: 0, y: builtin ? 0 : 0.5, anchor: [at.x, at.z], value: { x: at.x, z: at.z } };
   }
   // chorro y cascada: van sobre el borde y miran hacia el agua
   // pieza sobre el borde: punto de la orilla más cercano y distancia hacia atrás (b)
@@ -1081,8 +1161,7 @@ if (uLampAmt > 0.001) {
   loungerSpot(value) {
     const st = this.state;
     const deck = this.env.deckRect(st.env || 'casa', this.deckBox, this.parts.infinity);
-    const spa = st.spa && this.spaMountOf(st) !== 'inside' ? spaPlace(this.bb, (st.pos || {}).spa, this.spaOptions(st)) : null;
-    return loungerPlace(this.bb, deck, value, { infinity: this.parts.infinity, env: st.env || 'casa', spa });
+    return loungerPlace(this.bb, deck, value, { infinity: this.parts.infinity, env: st.env || 'casa', blocks: this.externals() });
   }
   placeLoungers(value) {
     if (!this.deckBox || !this.parts) return;
@@ -1132,11 +1211,30 @@ if (uLampAmt > 0.001) {
       return result;
     }
     const st = this.state;
-    if (kind === 'playa' || id === 'stairs' || (id === 'spa' && this.spaMountOf(st) === 'inside')) {
+    if (kind === 'spa' || kind === 'sauna') {
+      const list = (kind === 'spa' ? this.spaList() : this.saunaList()).map((q) => ({ ...q }));
+      if (!list[i]) return null;
+      const inside = kind === 'spa' && this.mountOf(list[i]) === 'inside';
+      if (inside) {
+        const sides = poolSides(st.shape, st.length, st.width), k = this.spaInside(i);
+        if (!k) return null;
+        Object.assign(list[i], snapSide(sides, x, z, (side) => Math.min(k.size, side.hi - side.lo)));
+      } else Object.assign(list[i], { x: +x.toFixed(2), z: +z.toFixed(2) });
+      this.live = { ...(this.live || {}), [`${kind}s`]: list };
+      if (inside) { this.buildWallItems(); this.placeLamps(); } else {
+        const item = this.buildItem(id);
+        if (item && kind === 'spa' && this.mountOf(list[i]) === 'builtin') { item.group.position.y = 0.9; this.buildDeck(null); }
+        if (item) Object.assign(list[i], item.value);
+        this.env.placeSet(this.loungerSpot((st.pos || {}).loungers));
+      }
+      this.markLive(); this.dirty();
+      return list;
+    }
+    if (kind === 'playa' || id === 'stairs') {
       const sides = poolSides(st.shape, st.length, st.width), lay = this.layouts();
-      const cur = kind === 'playa' ? lay.playas.find((p) => p.i === i) : id === 'spa' ? lay.spa : lay.stairs;
+      const cur = kind === 'playa' ? lay.playas.find((p) => p.i === i) : lay.stairs;
       if (!cur) return null;
-      const len = kind === 'playa' ? cur.len : id === 'spa' ? cur.size : cur.sw;
+      const len = kind === 'playa' ? cur.len : cur.sw;
       value = snapSide(sides, x, z, (side) => Math.min(len, side.hi - side.lo));
       let result = value;
       if (kind === 'playa') {
@@ -1149,11 +1247,6 @@ if (uLampAmt > 0.001) {
     }
     this.live = { ...(this.live || {}), [id]: value };
     const item = this.buildItem(id, value);
-    if (id === 'spa' && item && this.spaMountOf(st) === 'builtin') {
-      item.group.position.y = 0.9;
-      this.buildDeck(null);
-    }
-    if (id === 'spa' && item) this.env.placeSet(this.loungerSpot((st.pos || {}).loungers));
     this.markLive(); this.dirty();
     return item && item.value;
   }
@@ -1209,7 +1302,6 @@ if (uLampAmt > 0.001) {
   setWater(on) {
     this.waterOn = on;
     if (this.water) this.water.visible = on;
-    if (this.spaWater) this.spaWater.visible = on;
     if (this.flows) this.flows.forEach((m) => { m.visible = on; });
     this.uni.uWY.value = on ? this.waterY : -100;
     this.dirty();
@@ -1217,9 +1309,7 @@ if (uLampAmt > 0.001) {
   setLightColor(rgb) {
     const c = new THREE.Color(rgb[0], rgb[1], rgb[2]);
     this.lampU.uLampColor.value.copy(c); this.lampTint = c.clone().lerp(new THREE.Color(1, 1, 1), 0.5);
-    if (this.spaLight) this.spaLight.color.copy(c);
     if (this.waterMat) this.waterMat.uniforms.uLight.value.copy(c);
-    if (this.spaMat) this.spaMat.uniforms.uLight.value.copy(c);
     this.updateLightsAmount();
   }
 

@@ -2,6 +2,8 @@ import { SaunaScene } from './scene.js';
 import { computeLayout } from './layout.js';
 import { WOODS, FLOORS, LAYOUTS, DOORS, DOOR_POS, HEATERS, LIGHTS, LED_COLORS, EXTRAS, SERVICES, PRESETS, DEFAULTS, normalize, T, byId } from './catalog.js';
 
+export const SAVED = 'aq-sauna-designs';
+export function savedSaunas() { try { const v = JSON.parse(localStorage.getItem(SAVED) || '[]'); return Array.isArray(v) ? v.filter((d) => d && d.design) : []; } catch (e) { return []; } }
 const lang = () => (window.AQ_LANG === 'en' ? 'en' : 'es');
 const tr = (es, en) => (lang() === 'en' ? en : es);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -145,6 +147,20 @@ export class SaunaConfigurator {
   }
   saveLocal() { try { sessionStorage.setItem('aq-sauna', JSON.stringify(this.state)); } catch (e) {} }
   encode() { try { return btoa(unescape(encodeURIComponent(JSON.stringify(this.state)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { return ''; } }
+  saveDesign() {
+    const st = { ...this.state }, list = savedSaunas();
+    const name = `Sauna ${nf(st.width, 2)} × ${nf(st.depth, 2)} m`;
+    const same = list.find((d) => JSON.stringify(d.design) === JSON.stringify(st));
+    if (!same) list.unshift({ id: String(Date.now()), name, design: st });
+    try { localStorage.setItem(SAVED, JSON.stringify(list.slice(0, 8))); this.saved = true; } catch (e) { this.saved = false; }
+    this.renderBody();
+  }
+  savedList() {
+    const list = savedSaunas();
+    if (!list.length) return '';
+    return `<p class="cfg-note">${tr('Guardadas en este navegador. Ábrelas en «Diseña tu piscina» → Extras → Saunas.', 'Saved in this browser. Open them in “Design your pool” → Extras → Saunas.')}</p>` +
+      list.map((d) => `<div class="cfg-sum-r"><span>${esc(d.name)}</span><button type="button" class="cfg-btn cfg-ghost" data-act="forget" data-val="${d.id}">${tr('Borrar', 'Delete')}</button></div>`).join('');
+  }
   link() { return `${location.origin}${location.pathname}?sauna=${this.encode()}`; }
   L() { return computeLayout(this.state); }
 
@@ -171,6 +187,8 @@ export class SaunaConfigurator {
       case 'rotate': this.autoRotate = !this.autoRotate; if (this.scene) this.scene.controls.autoRotate = this.autoRotate; this.renderTools(); break;
       case 'shot': this.capture(); break;
       case 'copy': this.copyLink(el); break;
+      case 'save': this.saveDesign(); break;
+      case 'forget': { const list = savedSaunas().filter((d) => d.id !== el.dataset.val); try { localStorage.setItem(SAVED, JSON.stringify(list)); } catch (e) {} this.renderBody(); break; }
       case 'reset': this.state = DEFAULTS(); this.matTarget = 'wallWood'; this.scene && this.scene.setNight(false, true); this.scene && (this.scene.userMoved = false); this.step = 0; this.renderAll(); this.scene && this.scene.update(this.state); this.updateStats(); break;
       case 'quote': this.quote(); break;
       case 'advisor': if (window.AQAdvisors) window.AQAdvisors.open({ text: tr('Hola, quisiera diseñar una sauna con AquaBruma.', 'Hi, I would like to design a sauna with AquaBruma.') }); break;
@@ -289,6 +307,8 @@ export class SaunaConfigurator {
         `<p class="cfg-note">${tr('Diseño preliminar de referencia, sin precios. Un asesor de AquaBruma confirma los detalles de construcción, las distancias de seguridad de la estufa y las condiciones de entrega e instalación.', 'Preliminary reference design, no prices. An AquaBruma advisor confirms construction details, heater safety distances and delivery and installation terms.')}</p>` +
         `<div class="cfg-actions"><button type="button" class="cfg-btn cfg-primary" data-act="quote">${I.wa}<span>${tr('Pedir cotización de esta sauna', 'Request a quote for this sauna')}</span></button>
           <div class="cfg-two"><button type="button" class="cfg-btn" data-act="shot">${I.cam}<span>${tr('Descargar imagen', 'Download image')}</span></button><button type="button" class="cfg-btn" data-act="copy">${I.link}<span>${tr('Copiar enlace', 'Copy link')}</span></button></div>
+          <button type="button" class="cfg-btn" data-act="save"><span>${tr('Guardar diseño para usarlo en mi piscina', 'Save design to use it in my pool')}</span></button>
+          ${this.savedList()}
           <button type="button" class="cfg-btn cfg-ghost" data-act="reset">${I.reset}<span>${tr('Empezar de nuevo', 'Start over')}</span></button></div>`;
     }
     this.q('[data-body]').innerHTML = h;

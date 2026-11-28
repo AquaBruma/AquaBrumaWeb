@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { makeTexture } from '../configurador/textures.js';
 import { worldUV } from '../configurador/geometry.js';
-import { WOODS, LED_COLORS, byId } from './catalog.js';
+import { WOODS, LED_COLORS, byId, normalize } from './catalog.js';
 import { computeLayout } from './layout.js';
 
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
@@ -95,6 +95,16 @@ export class SaunaScene {
 
   // ---------- construcción ----------
   update(st) {
+    const { W, D, H } = this.build(st);
+    this.setView(this.view, !this.userMoved && !this.tween);
+    this.applyNight(this.night);
+    const s = Math.max(W, D, H);
+    this.key.position.set(s * 1.0 + 2, s * 2.2 + 3, s * 1.3 + 2.5); this.key.target.position.set(0, 0.8, 0);
+    const sc = this.key.shadow.camera; sc.left = -s * 1.6; sc.right = s * 1.6; sc.top = s * 1.6; sc.bottom = -s * 1.6; sc.updateProjectionMatrix();
+    this.fill.position.set(0, H - 0.35, 0); this.fill.distance = s * 4;
+  }
+  // solo la cabina (sin cámara ni luces del cuarto): la usa también el simulador de piscinas
+  build(st) {
     this.state = st;
     const L = this.L = computeLayout(st);
     const { W, D, H } = L;
@@ -153,13 +163,7 @@ export class SaunaScene {
     this.buildHeater(P.inner, L, st, benchM, dark);
     this.buildLights(P.inner, L, st);
     this.buildExtras(P.inner, L, st, benchM);
-
-    this.setView(this.view, !this.userMoved && !this.tween);
-    this.applyNight(this.night);
-    const s = Math.max(W, D, H);
-    this.key.position.set(s * 1.0 + 2, s * 2.2 + 3, s * 1.3 + 2.5); this.key.target.position.set(0, 0.8, 0);
-    const sc = this.key.shadow.camera; sc.left = -s * 1.6; sc.right = s * 1.6; sc.top = s * 1.6; sc.bottom = -s * 1.6; sc.updateProjectionMatrix();
-    this.fill.position.set(0, H - 0.35, 0); this.fill.distance = s * 4;
+    return L;
   }
 
   buildFloor(g, L, st) {
@@ -330,4 +334,15 @@ export class SaunaScene {
     this.disposed = true; this.running = false; this.ro.disconnect(); this.controls.dispose(); this.disposeGroup(this.cabin);
     this.renderer.dispose(); if (this.renderer.domElement.parentNode) this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
   }
+}
+
+// Cabina armada para ponerla en otra escena (sin luces propias, para no recompilar materiales allí)
+export function saunaModel(design, aniso) {
+  const b = Object.create(SaunaScene.prototype);
+  b.cache = new Map(); b.aniso = aniso; b.cabin = new THREE.Group();
+  b.build(normalize(design));
+  const lights = [];
+  b.cabin.traverse((o) => { if (o.isLight) lights.push(o); });
+  lights.forEach((l) => l.removeFromParent());
+  return { group: b.cabin };
 }

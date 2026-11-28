@@ -84,7 +84,7 @@ export function stairNiche(pts, at, width, run) {
   const keep = [];
   for (let i = 0; i < n; i++) {
     const r = rel(cum[i]);
-    if (r > 0.02 && r < total - half * 2 - 0.02) keep.push({ r, p: pts[i] });
+    if (r > 0.34 && r < total - half * 2 - 0.34) keep.push({ r, p: pts[i] });
     else base = Math.max(base, (pts[i][0] - mid[0]) * out[0] + (pts[i][1] - mid[1]) * out[1]);
   }
   keep.sort((a, b) => a.r - b.r);
@@ -94,4 +94,36 @@ export function stairNiche(pts, at, width, run) {
     pts: [p2, ...keep.map((k) => k.p), p1, q1, q2],
     frame: { mid, out, width: chord, outer, anchor: { x: best.x, z: best.z } }
   };
+}
+
+// Contorno de la unión de varios rectángulos {x0, x1, z0, z1}: sin puntos repetidos ni dientes en las uniones
+export function unionRects(rects) {
+  const uniq = (list) => [...new Set(list.map((v) => Math.round(v * 1000) / 1000))].sort((a, b) => a - b);
+  const xs = uniq(rects.flatMap((r) => [r.x0, r.x1])), zs = uniq(rects.flatMap((r) => [r.z0, r.z1]));
+  const inside = (i, j) => {
+    if (i < 0 || j < 0 || i >= xs.length - 1 || j >= zs.length - 1) return false;
+    const x = (xs[i] + xs[i + 1]) / 2, z = (zs[j] + zs[j + 1]) / 2;
+    return rects.some((r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
+  };
+  const next = new Map(), add = (a, b) => { const k = a.join(); if (!next.has(k)) next.set(k, []); next.get(k).push(b); };
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
+    if (!inside(i, j)) continue;
+    if (!inside(i, j - 1)) add([xs[i], zs[j]], [xs[i + 1], zs[j]]);
+    if (!inside(i + 1, j)) add([xs[i + 1], zs[j]], [xs[i + 1], zs[j + 1]]);
+    if (!inside(i, j + 1)) add([xs[i + 1], zs[j + 1]], [xs[i], zs[j + 1]]);
+    if (!inside(i - 1, j)) add([xs[i], zs[j + 1]], [xs[i], zs[j]]);
+  }
+  const start = next.keys().next().value, out = [];
+  let key = start;
+  for (let guard = 0; guard < 500; guard++) {
+    const list = next.get(key);
+    if (!list || !list.length) break;
+    const p = list.shift();
+    out.push(p); key = p.join();
+    if (key === start) break;
+  }
+  return out.filter((p, i) => {
+    const a = out[(i - 1 + out.length) % out.length], b = out[(i + 1) % out.length];
+    return Math.abs((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])) > 1e-6;
+  });
 }

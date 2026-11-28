@@ -81,20 +81,20 @@ export function spaPlace(bb, pos, { builtin = false, gap = 0.06, a = SPA_R, b = 
 }
 
 // Conjunto de tumbonas: siempre sobre la terraza y mirando al agua. Devuelve posición y giro.
-export function loungerPlace(bb, deck, pos, { infinity, env, spa }) {
+export function loungerPlace(bb, deck, pos, { infinity, env, blocks = [] }) {
   const triple = infinity || env === 'montana';
   const def = triple ? { x: bb.minX + 2.15, z: bb.maxZ + 1.9 } : { x: (bb.minX + bb.maxX) / 2 - (env === 'mar' ? 1.15 : 1.35), z: bb.minZ - 1.5 };
   const p = pos || def;
   let x = clamp(p.x, deck.x0 + 1.0, deck.x1 - 1.0), z = clamp(p.z, deck.z0 + 1.0, deck.z1 - 1.0);
   [x, z] = outOfPool(bb, x, z, 1.15);
-  // las tumbonas se corren para no quedar encima del spa
-  if (spa) {
-    const half = triple ? 2.0 : 1.6, minX = SPA_R + half, minZ = SPA_R + 1.15;
-    if (Math.abs(x - spa.x) < minX && Math.abs(z - spa.z) < minZ) {
-      const left = spa.x - minX, right = spa.x + minX;
-      x = clamp(Math.abs(x - left) < Math.abs(x - right) && left >= deck.x0 + 1.0 ? left : right, deck.x0 + 1.0, deck.x1 - 1.0);
-      [x, z] = outOfPool(bb, x, z, 1.15);
-    }
+  // las tumbonas se corren para no quedar encima de spas o saunas
+  const half = triple ? 2.0 : 1.6;
+  for (const o of blocks) {
+    const mx = o.a + half, mz = o.b + 1.15;
+    if (Math.abs(x - o.x) >= mx || Math.abs(z - o.z) >= mz) continue;
+    const left = o.x - mx, right = o.x + mx;
+    x = clamp(Math.abs(x - left) < Math.abs(x - right) && left >= deck.x0 + 1.0 ? left : right, deck.x0 + 1.0, deck.x1 - 1.0);
+    [x, z] = outOfPool(bb, x, z, 1.15);
   }
   if (infinity) {
     // solo hay piso a la izquierda y del lado cercano

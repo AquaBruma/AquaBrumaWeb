@@ -100,7 +100,7 @@ function shapeOf({ deck, pool, infinity, depth, pit, wrap = 0 }) {
   const bz = infinity ? -hz - 0.045 : deck.z0 - 0.05;
   const bzLeft = deck.z0 - 0.05, split = -hx - 0.06 - wrap;
   const h = (x, z) => {
-    if (pit && x > pit.x0 && x < pit.x1 && z > pit.z0 && z < pit.z1) return -1.6;
+    if (pit && pit.some((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1)) return -1.6;
     if (infinity && x > -hx - 0.04 && x < hx + 0.04 && z > -hz - 0.04 && z < hz + 0.04) return -depth - 0.5;
     if (!infinity && x > pool.minX - 0.04 && x < pool.maxX + 0.04 && z > pool.minZ - 0.04 && z < pool.maxZ + 0.04) return -depth - 0.5;
     const zb = x < split ? bzLeft : bz;
@@ -131,8 +131,8 @@ function axis(special) {
 }
 
 function terrain(env, s, pool, pit) {
-  const xs = axis([s.bx, s.split, pool.minX - 0.04, pool.maxX + 0.04, ...(pit ? [pit.x0, pit.x1] : [])]);
-  const zs = axis([s.bz, s.bzLeft, pool.minZ - 0.04, pool.maxZ + 0.04, ...(pit ? [pit.z0, pit.z1] : [])]);
+  const xs = axis([s.bx, s.split, pool.minX - 0.04, pool.maxX + 0.04, ...(pit || []).flatMap((p) => [p.x0, p.x1])]);
+  const zs = axis([s.bz, s.bzLeft, pool.minZ - 0.04, pool.maxZ + 0.04, ...(pit || []).flatMap((p) => [p.z0, p.z1])]);
   const nx = xs.length, nz = zs.length, pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), idx = [];
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i;
