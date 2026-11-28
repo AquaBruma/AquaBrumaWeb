@@ -247,3 +247,8 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 - Piscinas combinadas en rectangular y L: contorno por unión exacta (`unionRects`); los extremos se empalman con esquinas y vecinas.
 - Hasta 3 spas (`spas`), cada uno con forma, instalación y medidas. Los spas ya no tienen luz propia de three.js.
 - Saunas: en «Diseña tu sauna» → Resumen → «Guardar diseño» (se guarda en `localStorage` de ese navegador, clave `aq-sauna-designs`). En piscinas, paso «Extras» → Saunas, hasta 2, arrastrables; el diseño viaja dentro del enlace compartido. El modelo sale de `saunaModel()` en `src/sauna/scene.js`.
+
+### Mover elementos entre piscinas (2026-11-28)
+
+- Escalera, playas y spas integrados se arrastran de la piscina principal a las combinadas (rectangular y L) y toman la profundidad de la piscina donde quedan (`allSides()`; claves `a0:far`, etc.). El resto (cisne, cascada, luces, spas por fuera, saunas, tumbonas) ya podía ir a cualquier parte.
+- En piscina principal curva, la escalera puede ir al borde de una piscina unida.

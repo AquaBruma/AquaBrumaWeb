@@ -513,7 +513,7 @@ export class Configurator {
     } else if (id === 'extras') {
       const canStairs = s.shape === 'rect' || s.shape === 'L';
       h = head(tr('Extras', 'Extras'), tr('Detalles que cambian la forma de usar tu piscina.', 'Details that change how you use your pool.')) +
-        `<p class="cfg-tip">${tr('<b>Puedes moverlos:</b> arrastra en la vista 3D la escalera, la playa, el cuello de cisne, la cascada, el spa o las tumbonas. La vista «Planta» ayuda a ubicarlos.', '<b>You can move them:</b> drag the steps, sun shelf, spout, waterfall, spa or loungers in the 3D view. The top view helps to place them.')}</p>` +
+        `<p class="cfg-tip">${tr('<b>Puedes moverlos:</b> arrastra en la vista 3D la escalera, las playas, los spas, el cuello de cisne, la cascada o las tumbonas, también de una piscina a otra. La vista «Planta» ayuda a ubicarlos.', '<b>You can move them:</b> drag the steps, sun shelves, spas, spout, waterfall or loungers in the 3D view, also from one pool to another. The top view helps to place them.')}</p>` +
         (Object.keys(s.pos || {}).length ? `<button type="button" class="cfg-btn cfg-ghost" data-act="resetpos">${I.reset}<span>${tr('Volver a las posiciones originales', 'Restore original positions')}</span></button>` : '') +
         this.switchRow('stairs', tr('Escalera de acceso', 'Entry steps'), canStairs ? tr('Con medidas y material propios.', 'With its own size and material.') : tr('Va incrustada en el contorno, hacia afuera. Arrástrala para cambiarla de sitio.', 'Built into the outline, outwards. Drag it to move it.'), s.stairs) +
         (s.stairs ? `<div class="cfg-sub">${this.range('stairsWidth', tr('Ancho de la escalera', 'Steps width'))}${this.range('stairsSteps', tr('Peldaños', 'Number of steps'))}` +

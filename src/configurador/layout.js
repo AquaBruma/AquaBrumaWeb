@@ -26,7 +26,8 @@ function freeSegments(side, depth, taken) {
 
 // Coloca una pieza en el lado pedido (o en otro si no cabe). sizeFor(side) -> {len, depth}
 export function place(sides, want, c, sizeFor, minLen, taken, margin = 0) {
-  const order = [want, ...Object.keys(sides).filter((k) => k !== want)];
+  const home = sides[want] ? sides[want].pool : 0;
+  const order = [want, ...Object.keys(sides).filter((k) => k !== want).sort((a, b) => (sides[a].pool !== home) - (sides[b].pool !== home))];
   for (const key of order) {
     const side = sides[key];
     if (!side) continue;
