@@ -448,9 +448,10 @@ if (uLampAmt > 0.001) {
     this.deckArgs = { o, dm, pts, shape, L, W, infinity };
     this.deckMesh = null;
     this.buildDeck(mount === 'builtin' ? spaAt : null);
-    if (infinity) this.buildInfinity(edges, wt, dm, this.claddingMaterial(state));
+    if (infinity) this.buildInfinity(edges, wt, dm, this.claddingMaterial(state), grate);
 
-    if (grate) this.buildGrate(cp, wt, infinity ? edges.land : pts, !infinity);
+    if (grate) this.buildGrate(cp, wt, infinity ? [...edges.land, [-L / 2 + 0.02, -W / 2]] : pts, !infinity);
+    if (grate && infinity) this.buildSpills(edges, wt);
 
     // elementos que se pueden arrastrar
     this.spaLight = null; this.spaMat = null; this.spaWater = null;
@@ -500,6 +501,33 @@ if (uLampAmt > 0.001) {
     // lámina de agua que sobresale del borde y termina en una sola línea antes de la rejilla
     const film = add(band(line, closed, -0.01, LIP - 0.012, 0.01), flowMaterial('film', this.uni, this.night, wt.shallow));
     film.userData.noAO = true; film.renderOrder = 7; film.visible = this.waterOn; this.flows.push(film);
+  }
+
+  // donde termina la rejilla, su agua cae al canal del Sin Fin (no se pierde)
+  buildSpills(edges, wt) {
+    const g = this.poolGroup, a = edges.over[0], c = edges.over[edges.over.length - 1];
+    const night = Math.max(this.night, this.sunset * 0.25), mid = LIP + GRATE / 2, w = GRATE - 0.01;
+    const dark = new THREE.MeshStandardMaterial({ color: '#131a1d', roughness: 0.8, side: THREE.DoubleSide });
+    // extremo del fondo (izquierda) y extremo cercano (derecha); ambos vierten hacia +x
+    [[a[0], a[1] - mid], [c[0], c[1] + mid]].forEach(([x, z]) => {
+      // boca del canal bajo la rejilla
+      const mouth = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.03, 0.11), dark);
+      mouth.position.set(x + 0.064, -0.062, z); mouth.rotation.y = Math.PI / 2; g.add(mouth);
+      const lip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.018, w + 0.05), this.cache.get('chrome') || this.chrome());
+      lip.position.set(x + 0.09, -0.108, z); g.add(lip);
+      const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(x + 0.1, -0.095, 0), new THREE.Vector3(x + 0.34, -0.14, 0), new THREE.Vector3(x + 0.44, -1.13, 0));
+      const sheet = new THREE.PlaneGeometry(1, 1, 12, 20), pos = sheet.attributes.position, uv = sheet.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const u = uv.getX(i), t = 1 - uv.getY(i), q = curve.getPoint(t);
+        pos.setXYZ(i, q.x, q.y, z + (u - 0.5) * w * (1 + t * 0.15));
+        uv.setXY(i, u, t);
+      }
+      sheet.computeVertexNormals();
+      const water = new THREE.Mesh(sheet, flowMaterial('sheet', this.uni, night, wt.shallow));
+      const foam = new THREE.Mesh(new THREE.CircleGeometry(0.3, 24), flowMaterial('foam', this.uni, night, wt.shallow));
+      foam.rotation.x = -Math.PI / 2; foam.position.set(x + 0.46, -1.112, z);
+      [water, foam].forEach((m) => { m.renderOrder = 9; m.userData.noAO = true; m.visible = this.waterOn; g.add(m); this.flows.push(m); });
+    });
   }
 
   // ---------- lámparas de la piscina ----------
@@ -1027,16 +1055,24 @@ if (uLampAmt > 0.001) {
     return this.cache.get(key);
   }
   // borde Sin Fin: filo, muro enchapado, canal de recolección y agua cayendo
-  buildInfinity(edges, wt, deckMat, tile) {
+  buildInfinity(edges, wt, deckMat, tile, withGrate) {
     const g = this.poolGroup, over = edges.over;
+    const last = over[over.length - 1], ext = withGrate ? BAND + 0.14 : 0;
+    const channelLine = withGrate ? [...over.slice(0, -1), [last[0], last[1] + ext]] : over;
     const concrete = new THREE.MeshStandardMaterial({ color: '#b6b2a8', roughness: 0.96, side: THREE.DoubleSide });
     const add = (geometry, material, shadow = true) => { const m = new THREE.Mesh(geometry, material); m.castShadow = shadow; m.receiveShadow = true; g.add(m); return m; };
     add(openRibbon(over, 0, 0.2, -0.034, -0.036), tile, false);
     add(openRibbon(over, 0.2, 0.2, -0.036, -1.24), tile);
-    add(openRibbon(over, 0.2, 0.84, -1.24, -1.24), tile, false);
-    add(openRibbon(over, 0.84, 0.84, -1.24, -0.93), tile);
-    add(openRibbon(over, 0.84, 0.99, -0.93, -0.93), tile);
-    add(openRibbon(over, 0.99, 0.99, -0.93, -1.8), concrete);
+    add(openRibbon(channelLine, 0.2, 0.84, -1.24, -1.24), tile, false);
+    add(openRibbon(channelLine, 0.84, 0.84, -1.24, -0.93), tile);
+    add(openRibbon(channelLine, 0.84, 0.99, -0.93, -0.93), tile);
+    add(openRibbon(channelLine, 0.99, 0.99, -0.93, -1.8), concrete);
+    // pared interior del tramo prolongado
+    if (withGrate) {
+      const piece = [last, [last[0], last[1] + ext]];
+      add(openRibbon(piece, 0.2, 0.2, -1.24, -0.93), tile);
+      add(openRibbon(piece, 0.06, 0.2, -0.93, -0.93), tile, false);
+    }
     // borde de la terraza del lado seco
     add(openRibbon(edges.land, 0, 0, 0.0, -0.036), deckMat, false);
     // remates del canal en los dos extremos
@@ -1044,7 +1080,7 @@ if (uLampAmt > 0.001) {
     [[a, [a[0] - b[0], 0]], [c, [0, 1]]].forEach(([p], i) => {
       const w = new THREE.BoxGeometry(i ? 0.99 : 0.14, 0.9, i ? 0.14 : 0.99);
       const cap = add(w, tile);
-      if (i) cap.position.set(p[0] + 0.5, -1.38, p[1] + 0.07); else cap.position.set(p[0] - 0.07, -1.38, p[1] - 0.5);
+      if (i) cap.position.set(p[0] + 0.5, -1.38, p[1] + ext + 0.07); else cap.position.set(p[0] - 0.07, -1.38, p[1] - 0.5);
       cap.updateMatrixWorld(); worldUV(w, cap.matrixWorld);
     });
     // pilastras que cierran las esquinas donde el muro desbordante se une con la terraza
@@ -1054,7 +1090,7 @@ if (uLampAmt > 0.001) {
     });
     const flow = (kind) => flowMaterial(kind, this.uni, this.night, wt.shallow);
     [
-      [openRibbon(over, 0.2, 0.83, -1.13, -1.13), 'channel', 6],
+      [openRibbon(channelLine, 0.2, 0.83, -1.13, -1.13), 'channel', 6],
       [sheetGeometry(over, 0.204, 0.29, -0.028, -1.13), 'fall', 7],
       [openRibbon(over, 0.21, 0.54, -1.118, -1.118), 'splash', 8],
       [sheetGeometry(over, 0.31, 0.35, -0.9, -1.125, 3), 'mist', 9]

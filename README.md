@@ -219,3 +219,7 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 - Se quitó el **borde espejo** y el estilo «Espejo» (pedido del cliente; no reponer). El simulador abre ahora con «Moderna». Los enlaces antiguos con espejo abren sin él.
 - Con Sin Fin, la rejilla va solo en los lados por donde no cae el agua.
 - La ficha de proyecto «Piscina Espejo» del catálogo es contenido comercial y no se tocó.
+
+### Unión de rejilla y Sin Fin (2026-11-28)
+
+- Con los dos sistemas activos, cada extremo de la rejilla descarga en el canal de recolección (`buildSpills`): en el fondo la rejilla gira la esquina; en el extremo cercano el canal se prolonga. Revisado en Casa, Mar, Jardín y Montaña, y en piscina en L.
