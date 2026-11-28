@@ -107,3 +107,43 @@ export function loungerPlace(bb, deck, pos, { infinity, env, spa }) {
   if (Math.abs(dz) >= Math.abs(dx)) fz = Math.sign(dz) || -1; else fx = Math.sign(dx);
   return { x: +x.toFixed(2), z: +z.toFixed(2), ry: Math.atan2(-fx, -fz), triple };
 }
+
+// Lámparas subacuáticas: solo en tramos de pared libres de escalera y playa, repartidas y mirando al agua.
+// "blocks" = zonas ocupadas, cada una {side, along: [a, b], depth} (depth = cuánto entra en la piscina)
+export function lampSpots(sides, blocks, count) {
+  const segments = [];
+  Object.values(sides).forEach((s) => {
+    const busy = [];
+    blocks.forEach((b) => {
+      if (b.side.id === s.id) busy.push(b.along);
+      else if (b.side.axis !== s.axis) {
+        // la pieza de un lado vecino ocupa también el rincón de esta pared
+        const touches = s.at > 0 ? b.along[1] > s.at - 0.4 : b.along[0] < s.at + 0.4;
+        if (touches) busy.push(b.side.at < 0 ? [b.side.at, b.side.at + b.depth] : [b.side.at - b.depth, b.side.at]);
+      }
+    });
+    busy.sort((a, b) => a[0] - b[0]);
+    let from = s.lo;
+    busy.concat([[s.hi, s.hi]]).forEach(([a, b]) => {
+      const to = Math.min(a, s.hi);
+      if (to - from > 0.9) segments.push({ side: s, lo: from, hi: to, len: to - from });
+      from = Math.max(from, b);
+    });
+  });
+  // primero la pared libre más larga (a igualdad, la del fondo, que se ve desde la terraza)
+  const rank = { far: 3, left: 2, right: 1, near: 0 };
+  segments.sort((a, b) => (Math.abs(b.len - a.len) > 0.3 ? b.len - a.len : rank[b.side.id] - rank[a.side.id]));
+  const out = [];
+  let left = count;
+  segments.forEach((g, i) => {
+    if (!left) return;
+    const n = i === segments.length - 1 ? left : Math.min(left, Math.max(1, Math.floor(g.len / 1.7)));
+    for (let k = 0; k < n; k++) {
+      const [x, z] = sidePoint(g.side, g.lo + (g.len * (k + 0.5)) / n);
+      out.push({ x, z, nx: g.side.n[0], nz: g.side.n[1] });
+    }
+    left -= n;
+  });
+  while (out.length < count && out.length) out.push(out[out.length - 1]);
+  return out;
+}

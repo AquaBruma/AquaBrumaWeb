@@ -194,3 +194,8 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 ### Escalera y playa húmeda (2026-11-28)
 
 - Regla pedida por el cliente: con playa húmeda, el primer peldaño queda a la misma altura que la playa y el último no pasa del ancho de la playa. Por defecto la escalera va al lado de la playa (extremo elegible) y la playa se acorta para no montarse. Sin playa, la escalera es como antes.
+
+### Luces de la piscina (2026-11-28)
+
+- Rehechas como lámparas empotradas (aro, lente y resplandor) con foco hacia adentro: 3 en modo liviano, 4 en equipos potentes, repartidas solo en tramos de pared libres de escalera y playa (`lampSpots` en `movers.js`), y se apartan al arrastrarlas. Apagadas de día, suaves al atardecer, plenas de noche; el agua es más transparente de noche.
+- Antes quedaban enterradas dentro de la playa o la escalera y hacían manchas blancas en la pared.
