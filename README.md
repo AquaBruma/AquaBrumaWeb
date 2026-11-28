@@ -155,3 +155,11 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 - **Materiales:** de [Poly Haven](https://polyhaven.com) con licencia CC0 (uso comercial libre, sin atribución): cielos `kloofendal_48d_partly_cloudy_puresky` y `belfast_sunset_puresky`; texturas `brown_planks_03`, `leafy_grass`, `stone_tiles_02`; modelos `sofa_02`, `outdoor_table_chair_set_01`, `Lantern_01`, `potted_plant_04`, `stone_fire_pit`, `rock_moss_set_01`. Los originales están en `texturas-nuevas/polyhaven/` (no se publican); `python tools/build_env.py` genera las versiones livianas en `img/env/` (≈ 5,5 MB, se descargan solo al abrir el simulador). Vegetación, casa y muebles restantes se generan por código.
 - El zip para Hostinger se crea con `python tools/make_zip.py`.
 
+
+### Escenario Montaña, borde desbordante y escaleras (2026-11-28)
+
+- **Montaña** (cuarto escenario): cordillera, laderas con cafetales y bosque, casa campestre moderna (concreto, madera, caña y piedra), baranda, tumbonas y muros de contención. Todo se genera por código; se inspira en las fotos de un proyecto que envió el cliente, que no se publican.
+- **Estilo «Desbordante»** y opción *Borde desbordante* (paso «Borde y terraza»): el agua cae por el lado del paisaje y el extremo derecho hacia un canal de recolección, con muro enchapado. Solo formas rectangular y en L, sin spa y en el escenario Montaña (al activarlo se cambia solo).
+- **Extras de agua:** playa húmeda (rectangular y en L), cuello de cisne y cascada de lámina (todas menos orgánica). Se guardan en el enlace compartido y salen en el resumen y en el mensaje de cotización.
+- **Escaleras:** los peldaños antes se tapaban entre sí y se veía un solo bloque. Ahora cada uno tiene su franja, un filo de contraste, y siempre salen los peldaños pedidos (la contrahuella se ajusta a la profundidad).
+- **Código:** `src/configurador/mountain.js` (paisaje y casa) y `features.js` (desbordante y chorros).

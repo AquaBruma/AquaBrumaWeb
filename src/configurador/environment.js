@@ -1,4 +1,4 @@
-// Entorno de la piscina: tres escenarios (casa, mar, jardín) con muebles, vegetación, luces y materiales fotográficos.
+// Entorno de la piscina: cuatro escenarios (casa, mar, jardín, montaña) con muebles, vegetación, luces y materiales fotográficos.
 // Los materiales de img/env/ salen de Poly Haven (CC0) y se preparan con tools/build_env.py.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { flatGeometry, worldUV } from './geometry.js';
 import { Foliage, seeded } from './foliage.js';
 import { createSea } from './sky.js';
+import { montana } from './mountain.js';
 
 const BASE = '/img/env/';
 const MODELS = ['sofa', 'comedor', 'farol', 'maceta', 'fogata', 'rocas'];
@@ -121,6 +122,7 @@ export class Environment {
   // contorno exterior de la terraza (en el escenario de mar la terraza llega hasta la baranda)
   deckRect(env, d) {
     if (env === 'mar') return { x0: d.x0 - 1.6, x1: d.x1 + 26, z0: d.z0 - 2.4, z1: d.z1 + 26 };
+    if (env === 'montana') return { x0: d.x0 - 0.5, x1: d.x1, z0: d.z0 + 0.7, z1: d.z1 + 1.3 };
     return d;
   }
 
@@ -525,15 +527,21 @@ export class Environment {
   }
 
   // ---------- armado ----------
-  build({ env, deck, pool, loungers }) {
-    const key = JSON.stringify([env, loungers, this.version, ...[deck.x0, deck.x1, deck.z0, deck.z1, pool.minX, pool.maxX, pool.minZ, pool.maxZ].map((v) => +v.toFixed(2))]);
+  build({ env, deck, pool, loungers, infinity = false, depth = 1.5, shape = 'rect' }) {
+    const key = JSON.stringify([env, loungers, this.version, env === 'montana' ? [infinity, depth, shape] : 0, ...[deck.x0, deck.x1, deck.z0, deck.z1, pool.minX, pool.maxX, pool.minZ, pool.maxZ].map((v) => +v.toFixed(2))]);
     if (key === this.key) return;
     this.key = key;
     this.clear();
     const plat = this.deckRect(env, deck);
-    if (env === 'mar') this.mar(deck, plat); else if (env === 'jardin') this.jardin(deck); else this.casa(deck);
+    if (env === 'montana') montana(this, plat, { pool, infinity, depth, shape });
+    else if (env === 'mar') this.mar(deck, plat); else if (env === 'jardin') this.jardin(deck); else this.casa(deck);
     // tumbonas y sombrilla al fondo, mirando a la piscina
-    if (loungers) {
+    if (loungers && env === 'montana') {
+      // tres tumbonas en la terraza cercana, mirando al paisaje
+      const z = pool.maxZ + 1.9, x = pool.minX + 0.7;
+      [0, 1.45, 2.9].forEach((k, i) => this.lounger(x + k, z, Math.PI, i === 1 ? 'teal' : null));
+      this.sideTable(x + 0.72, z + 0.45); this.sideTable(x + 2.18, z + 0.45);
+    } else if (loungers) {
       const zf = pool.minZ - 1.5, mx = (pool.minX + pool.maxX) / 2 + (env === 'mar' ? -1.2 : -1.4);
       this.lounger(mx - 0.65, zf, 0, 'teal'); this.lounger(mx + 0.75, zf, 0, null);
       this.sideTable(mx + 0.05, zf - 0.35);

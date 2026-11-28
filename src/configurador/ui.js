@@ -1,6 +1,6 @@
 import { PoolScene } from './scene.js';
 import { outline, polyArea, polyPerimeter } from './geometry.js';
-import { SHAPES, FINISH_TYPES, COPINGS, DECKS, WATERS, LIGHTS, STAIR_ENDS, STAIR_POS, ENVS, PRESETS, DEFAULTS, normalize, T, byId, findFinish } from './catalog.js';
+import { SHAPES, FINISH_TYPES, COPINGS, DECKS, WATERS, LIGHTS, STAIR_ENDS, STAIR_POS, ENVS, PRESETS, DEFAULTS, normalize, T, byId, findFinish, isInfinity, hasStraightSides } from './catalog.js';
 
 const lang = () => (window.AQ_LANG === 'en' ? 'en' : 'es');
 const tr = (es, en) => (lang() === 'en' ? en : es);
@@ -179,7 +179,7 @@ export class Configurator {
       case 'step': this.step = +v; this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
       case 'next': this.step = Math.min(STEPS.length - 1, this.step + 1); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
       case 'prev': this.step = Math.max(0, this.step - 1); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
-      case 'preset': { const p = PRESETS.find((x) => x.id === v); if (p) { this.target = 'all'; this.set({ ...p.s, finish: [...p.s.finish], finishWalls: [...p.s.finish], finishStairs: [...p.s.finish], preset: p.id }, { panel: true }); } break; }
+      case 'preset': { const p = PRESETS.find((x) => x.id === v); if (p) { this.target = 'all'; this.set({ ...p.s, finish: [...p.s.finish], finishWalls: [...p.s.finish], finishStairs: [...p.s.finish], preset: p.id }, { panel: true }); this.renderEnvs(); } break; }
       case 'shape': this.set({ shape: v }); break;
       case 'ftype': { this.fam = 'all'; const t = FINISH_TYPES.find((x) => x.id === v); this.set(this.finishPatch([t.id, t.colors[0].id])); break; }
       case 'fcolor': this.set(this.finishPatch([this.finishOf(this.target)[0], v])); break;
@@ -195,10 +195,14 @@ export class Configurator {
       case 'dec': case 'inc': { const k = el.dataset.k, def = this.rangeDef(k); const nv = Math.min(def.max, Math.max(def.min, +(s[k] + (a === 'inc' ? def.step : -def.step)).toFixed(2))); this.set({ [k]: nv }, { panel: false }); this.syncRange(k); break; }
       case 'view': this.scene && this.scene.setView(v); this.markView(v); break;
       case 'toggle':
-        if (v === 'night') { this.set({ night: !s.night, dusk: false, _keepPreset: true }, { rebuild: false }); this.scene && this.scene.setTime(this.timeMode()); this.renderTools(); } else this.set({ [v]: !s[v] });
+        if (v === 'night') { this.set({ night: !s.night, dusk: false, _keepPreset: true }, { rebuild: false }); this.scene && this.scene.setTime(this.timeMode()); this.renderTools(); }
+        else if (v === 'infinity') { this.set(isInfinity(s) ? { infinity: false } : { infinity: true, spa: false, mirror: false, env: 'montana' }); this.renderEnvs(); }
+        else if (v === 'mirror') this.set({ mirror: !s.mirror, infinity: false });
+        else if (v === 'spa') this.set({ spa: !s.spa, infinity: false });
+        else this.set({ [v]: !s[v] });
         break;
       case 'time': { const mode = this.timeMode() === 'day' ? 'dusk' : this.timeMode() === 'dusk' ? 'night' : 'day'; this.set({ night: mode === 'night', dusk: mode === 'dusk', _keepPreset: true }, { rebuild: false }); this.scene && this.scene.setTime(mode); this.renderTools(); break; }
-      case 'env': this.set({ env: v, _keepPreset: true }, { panel: false }); this.renderEnvs(); break;
+      case 'env': this.set({ env: v, ...(v === 'montana' ? {} : { infinity: false }), _keepPreset: true }); this.renderEnvs(); break;
       case 'water-toggle': this.waterOn = !this.waterOn; if (this.scene) this.scene.setWater(this.waterOn); this.renderTools(); if (STEPS[this.step].id === 'agua') this.renderBody(); break;
       case 'rotate': this.autoRotate = !this.autoRotate; if (this.scene) this.scene.controls.autoRotate = this.autoRotate; this.renderTools(); break;
       case 'shot': this.capture(); break;
@@ -317,8 +321,9 @@ export class Configurator {
         this.sw('fcolor', type.colors.filter((c) => !type.groups || this.fam === 'all' || c.fam === this.fam).map((c) => ({ ...c, pattern: c.img ? '' : type.id === 'mosaico' || c.pattern === 'mosaic' ? 'mosaic' : type.id === 'porcelanato' ? 'tiles' : type.id === 'piedra' || c.pattern === 'stone' ? 'stone' : c.pattern === 'stripes' ? 'stripes' : '' })), color.id);
     } else if (id === 'entorno') {
       h = head(tr('Borde y terraza', 'Coping and deck'), tr('Lo que rodea el agua: el borde de la piscina y el piso de la terraza.', 'What surrounds the water: the pool edge and the terrace floor.')) +
+        this.switchRow('infinity', tr('Borde desbordante', 'Infinity edge'), s.shape === 'rect' || s.shape === 'L' ? tr('El agua cae por el lado del paisaje hacia un canal. Se muestra en el escenario Montaña.', 'Water spills on the view side into a channel. Shown in the Mountain setting.') : tr('Disponible en formas rectangular y en L.', 'Available on rectangular and L shapes.'), isInfinity(s), !(s.shape === 'rect' || s.shape === 'L')) +
         this.switchRow('mirror', tr('Borde espejo', 'Mirror edge'), tr('El agua llega al nivel de la terraza, sin borde visible.', 'Water reaches deck level with no visible edge.'), s.mirror) +
-        `<h3 class="cfg-s">${tr('Borde', 'Coping')}</h3>` + (s.mirror ? `<p class="cfg-note">${tr('Con el borde espejo no se usa borde de piscina.', 'With a mirror edge no pool coping is used.')}</p>` : this.sw('coping', COPINGS, s.coping)) + `<h3 class="cfg-s">${tr('Terraza', 'Deck')}</h3>` + this.sw('deck', DECKS, s.deck);
+        `<h3 class="cfg-s">${tr('Borde', 'Coping')}</h3>` + (s.mirror || isInfinity(s) ? `<p class="cfg-note">${tr('Con el borde espejo o desbordante no se usa borde de piscina.', 'With a mirror or infinity edge no pool coping is used.')}</p>` : this.sw('coping', COPINGS, s.coping)) + `<h3 class="cfg-s">${tr('Terraza', 'Deck')}</h3>` + this.sw('deck', DECKS, s.deck);
     } else if (id === 'agua') {
       h = head(tr('Agua y luz', 'Water and light'), tr('El color del agua y las luces de la piscina. Prueba la vista de noche.', 'The water color and the pool lights. Try the night view.')) +
         `<h3 class="cfg-s">${tr('Color del agua', 'Water color')}</h3>` + this.sw('water', WATERS, s.water) + `<h3 class="cfg-s">${tr('Luces subacuáticas', 'Underwater lights')}</h3>` + this.sw('lights', LIGHTS, s.lights) +
@@ -332,13 +337,16 @@ export class Configurator {
           (s.shape === 'rect' ? `<h3 class="cfg-s">${tr('Extremo', 'End')}</h3>${this.seg('sEnd', STAIR_ENDS, s.stairsEnd)}` : '') +
           `<h3 class="cfg-s">${tr('Posición a lo ancho', 'Position along the width')}</h3>${this.seg('sPos', STAIR_POS, s.stairsPos)}` +
           `<button type="button" class="cfg-btn cfg-ghost cfg-matbtn" data-act="stairsmat"><span>${tr('Elegir el material de la escalera', 'Choose the steps material')} · ${esc(T(findFinish(s, 'stairs').type))}</span>${I.arrow}</button></div>` : '') +
+        this.switchRow('playa', tr('Playa húmeda', 'Sun shelf'), tr('Una zona de poca profundidad para sentarse en el agua.', 'A shallow ledge to sit in the water.'), s.playa && canStairs, !canStairs) +
+        this.switchRow('cisne', tr('Cuello de cisne', 'Swan-neck spout'), tr('Chorro en acero desde el borde cercano.', 'A stainless steel jet from the near edge.'), s.cisne && hasStraightSides(s), !hasStraightSides(s)) +
+        this.switchRow('cascada', tr('Cascada de lámina', 'Sheet waterfall'), tr('Cortina de agua en el extremo de la piscina.', 'A water curtain at the pool end.'), s.cascada && hasStraightSides(s), !hasStraightSides(s)) +
         this.switchRow('spa', tr('Spa adosado', 'Attached spa'), tr('Un spa elevado junto a la piscina.', 'A raised spa next to the pool.'), s.spa) +
         this.switchRow('loungers', tr('Tumbonas y sombrilla', 'Loungers and parasol'), tr('Para ver cómo se vive el espacio.', 'To see how the space feels.'), s.loungers);
     } else {
       const m = this.metrics(), { type, color } = findFinish(s), fw = findFinish(s, 'walls'), fs2 = findFinish(s, 'stairs');
       const row = (k, v) => `<div class="cfg-sum-r"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
       h = head(tr('Tu diseño', 'Your design'), tr('Esto es lo que armaste. Un asesor lo revisa contigo y te cotiza.', 'This is what you built. An advisor reviews it with you and quotes it.')) +
-        `<div class="cfg-sum">${row(tr('Forma', 'Shape'), T(byId(SHAPES, s.shape)))}${row(tr('Medidas', 'Size'), `${nf(s.length, 1)} × ${nf(s.width, 1)} m · ${nf(s.depth, 1)} m ${tr('prof.', 'deep')}`)}${row(tr('Superficie', 'Surface'), `≈ ${nf(m.area, 1)} m²`)}${row(tr('Volumen', 'Volume'), `≈ ${nf(m.vol * 1000, 0)} ${tr('litros', 'liters')}`)}${row(tr('Piso', 'Floor'), `${T(type)} · ${T(color)}`)}${color.thick ? row(tr('Espesor de la membrana', 'Membrane thickness'), color.thick) : ''}${row(tr('Paredes', 'Walls'), `${T(fw.type)} · ${T(fw.color)}`)}${row(tr('Borde', 'Coping'), s.mirror ? tr('Borde espejo', 'Mirror edge') : T(byId(COPINGS, s.coping)))}${row(tr('Terraza', 'Deck'), T(byId(DECKS, s.deck)))}${row(tr('Agua', 'Water'), T(byId(WATERS, s.water)))}${row(tr('Luces', 'Lights'), T(byId(LIGHTS, s.lights)))}${row(tr('Escalera', 'Steps'), this.stairsText(true))}${s.stairs && (s.shape === 'rect' || s.shape === 'L') ? row(tr('Material escalera', 'Steps material'), `${T(fs2.type)} · ${T(fs2.color)}`) : ''}${row(tr('Spa adosado', 'Attached spa'), s.spa ? tr('Sí', 'Yes') : tr('No', 'No'))}</div>` +
+        `<div class="cfg-sum">${row(tr('Forma', 'Shape'), T(byId(SHAPES, s.shape)))}${row(tr('Medidas', 'Size'), `${nf(s.length, 1)} × ${nf(s.width, 1)} m · ${nf(s.depth, 1)} m ${tr('prof.', 'deep')}`)}${row(tr('Superficie', 'Surface'), `≈ ${nf(m.area, 1)} m²`)}${row(tr('Volumen', 'Volume'), `≈ ${nf(m.vol * 1000, 0)} ${tr('litros', 'liters')}`)}${row(tr('Piso', 'Floor'), `${T(type)} · ${T(color)}`)}${color.thick ? row(tr('Espesor de la membrana', 'Membrane thickness'), color.thick) : ''}${row(tr('Paredes', 'Walls'), `${T(fw.type)} · ${T(fw.color)}`)}${row(tr('Borde', 'Coping'), isInfinity(s) ? tr('Desbordante', 'Infinity edge') : s.mirror ? tr('Borde espejo', 'Mirror edge') : T(byId(COPINGS, s.coping)))}${row(tr('Terraza', 'Deck'), T(byId(DECKS, s.deck)))}${row(tr('Agua', 'Water'), T(byId(WATERS, s.water)))}${row(tr('Luces', 'Lights'), T(byId(LIGHTS, s.lights)))}${row(tr('Escalera', 'Steps'), this.stairsText(true))}${s.stairs && (s.shape === 'rect' || s.shape === 'L') ? row(tr('Material escalera', 'Steps material'), `${T(fs2.type)} · ${T(fs2.color)}`) : ''}${row(tr('Spa adosado', 'Attached spa'), s.spa ? tr('Sí', 'Yes') : tr('No', 'No'))}${this.waterExtras() ? row(tr('Detalles de agua', 'Water features'), this.waterExtras()) : ''}</div>` +
         `<p class="cfg-note">${tr('Los valores son aproximados y de referencia; no incluyen precios. Es una simulación con materiales de ejemplo.', 'Values are approximate references and do not include prices. This is a simulation using sample materials.')}</p>` +
         `<div class="cfg-actions"><button type="button" class="cfg-btn cfg-primary" data-act="quote">${I.wa}<span>${tr('Pedir cotización de este diseño', 'Request a quote for this design')}</span></button>
           <div class="cfg-two"><button type="button" class="cfg-btn" data-act="shot">${I.cam}<span>${tr('Descargar imagen', 'Download image')}</span></button><button type="button" class="cfg-btn" data-act="copy">${I.link}<span>${tr('Copiar enlace', 'Copy link')}</span></button></div>
@@ -352,14 +360,23 @@ export class Configurator {
   }
 
   // ---------- salidas ----------
+  waterExtras() {
+    const s = this.state, list = [];
+    if (s.playa && (s.shape === 'rect' || s.shape === 'L')) list.push(tr('playa húmeda', 'sun shelf'));
+    if (s.cisne && hasStraightSides(s)) list.push(tr('cuello de cisne', 'swan-neck spout'));
+    if (s.cascada && hasStraightSides(s)) list.push(tr('cascada de lámina', 'sheet waterfall'));
+    return list.join(', ');
+  }
   describe() {
     const s = this.state, m = this.metrics(), { type, color } = findFinish(s), en = lang() === 'en';
     const st = this.stairsText(false), stairs = st ? `, ${st}` : '', fw = findFinish(s, 'walls'), fs2 = findFinish(s, 'stairs');
     const mix = (fw.color.id !== color.id || fw.type.id !== type.id) ? (en ? `, walls in ${T(fw.type).toLowerCase()} ${T(fw.color).toLowerCase()}` : `, paredes en ${T(fw.type).toLowerCase()} ${T(fw.color).toLowerCase()}`) : '';
     const smix = (st && (fs2.color.id !== color.id || fs2.type.id !== type.id)) ? (en ? ` in ${T(fs2.type).toLowerCase()} ${T(fs2.color).toLowerCase()}` : ` en ${T(fs2.type).toLowerCase()} ${T(fs2.color).toLowerCase()}`) : '';
     const L = nf(s.length, 1), W = nf(s.width, 1), D = nf(s.depth, 1);
-    if (en) return `${T(byId(SHAPES, s.shape)).toLowerCase()} shape, ${L} × ${W} m, ${D} m deep (≈ ${nf(m.area, 1)} m², ≈ ${nf(m.vol * 1000, 0)} liters), ${T(type).toLowerCase()} finish in ${T(color).toLowerCase()}${color.thick ? ` (${color.thick} thick)` : ''}, ${s.mirror || s.coping === 'ninguno' ? 'no coping' : `${T(byId(COPINGS, s.coping)).toLowerCase()} coping`}, ${T(byId(DECKS, s.deck)).toLowerCase()} deck, ${T(byId(WATERS, s.water)).toLowerCase()} water, lights: ${T(byId(LIGHTS, s.lights)).toLowerCase()}${stairs}${smix}${mix}${s.mirror ? ', mirror edge' : ''}${s.spa ? ', attached spa' : ''}`;
-    return `forma ${T(byId(SHAPES, s.shape)).toLowerCase()}, ${L} × ${W} m y ${D} m de profundidad (≈ ${nf(m.area, 1)} m², ≈ ${nf(m.vol * 1000, 0)} litros), revestimiento ${T(type).toLowerCase()} ${T(color).toLowerCase()}${color.thick ? ` (espesor ${color.thick})` : ''}, ${s.mirror || s.coping === 'ninguno' ? 'sin borde' : `borde ${T(byId(COPINGS, s.coping)).toLowerCase()}`}, terraza ${T(byId(DECKS, s.deck)).toLowerCase()}, agua ${T(byId(WATERS, s.water)).toLowerCase()}, luces: ${T(byId(LIGHTS, s.lights)).toLowerCase()}${stairs}${smix}${mix}${s.mirror ? ', borde espejo' : ''}${s.spa ? ', con spa adosado' : ''}`;
+    const noCoping = s.mirror || isInfinity(s) || s.coping === 'ninguno';
+    const extra = (isInfinity(s) ? (en ? ', infinity edge' : ', borde desbordante') : '') + (this.waterExtras() ? `, ${this.waterExtras()}` : '');
+    if (en) return `${T(byId(SHAPES, s.shape)).toLowerCase()} shape, ${L} × ${W} m, ${D} m deep (≈ ${nf(m.area, 1)} m², ≈ ${nf(m.vol * 1000, 0)} liters), ${T(type).toLowerCase()} finish in ${T(color).toLowerCase()}${color.thick ? ` (${color.thick} thick)` : ''}, ${noCoping ? 'no coping' : `${T(byId(COPINGS, s.coping)).toLowerCase()} coping`}, ${T(byId(DECKS, s.deck)).toLowerCase()} deck, ${T(byId(WATERS, s.water)).toLowerCase()} water, lights: ${T(byId(LIGHTS, s.lights)).toLowerCase()}${stairs}${smix}${mix}${s.mirror && !isInfinity(s) ? ', mirror edge' : ''}${s.spa ? ', attached spa' : ''}${extra}`;
+    return `forma ${T(byId(SHAPES, s.shape)).toLowerCase()}, ${L} × ${W} m y ${D} m de profundidad (≈ ${nf(m.area, 1)} m², ≈ ${nf(m.vol * 1000, 0)} litros), revestimiento ${T(type).toLowerCase()} ${T(color).toLowerCase()}${color.thick ? ` (espesor ${color.thick})` : ''}, ${noCoping ? 'sin borde' : `borde ${T(byId(COPINGS, s.coping)).toLowerCase()}`}, terraza ${T(byId(DECKS, s.deck)).toLowerCase()}, agua ${T(byId(WATERS, s.water)).toLowerCase()}, luces: ${T(byId(LIGHTS, s.lights)).toLowerCase()}${stairs}${smix}${mix}${s.mirror && !isInfinity(s) ? ', borde espejo' : ''}${s.spa ? ', con spa adosado' : ''}${extra}`;
   }
   stairsText(short) {
     const s = this.state; if (!s.stairs || !(s.shape === 'rect' || s.shape === 'L')) return short ? tr('Sin escalera', 'None') : '';
