@@ -257,3 +257,10 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 
 - El borde Sin Fin funciona con piscinas unidas (rectangular y L): cae por los lados del paisaje rodeando las unidas; la rejilla va por el lado seco (`splitOutline`). Con Sin Fin las uniones guardan 1,1 m de las dos esquinas donde empieza y termina la caída.
 - Elegir un estilo ya no borra las piscinas ni las saunas agregadas.
+
+## Colores de la rejilla desbordante
+
+Con el sistema desbordante activo (paso «Borde y terraza») se elige uno de 12 acabados, enviados por el cliente: Urban Blanco, Urban Gris, Urban Beige, Urban Grafito, Petra Crema, Petra Ocre, Petra Beige, Petra Gris, Petra Antracita, Zarci, Selene Blanco y Selene Crema. El color se aplica a la rejilla y a la piedra de su borde, y sale en el resumen y en el mensaje de cotización.
+
+- Catálogo: `GRATE_COLORS` en `src/configurador/catalog.js` (estado `grateColor`, por defecto Petra Beige).
+- Texturas: `img/texturas/rejilla/<id>.jpg` (256 × 256, recortadas de la imagen de muestras; se pueden reemplazar por archivos de mayor resolución con el mismo nombre).

@@ -7,8 +7,8 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { outline, bounds, flatGeometry, flatXY, wallsGeometry, ribbonGeometry, worldUV, perimeterSamples } from './geometry.js';
-import { finishTexture, surfaceTexture, textureEvents } from './textures.js';
-import { findFinish, byId, isInfinity, hasStraightSides, COPINGS, DECKS, WATERS, LIGHTS } from './catalog.js';
+import { finishTexture, surfaceTexture, imageTexture, textureEvents } from './textures.js';
+import { findFinish, byId, isInfinity, hasStraightSides, COPINGS, DECKS, GRATE_COLORS, WATERS, LIGHTS } from './catalog.js';
 import { openRibbon, sheetGeometry, infinityEdges, infinityDeck, splitOutline, offsetLine, flowMaterial, swanSpout, bladeCascade } from './features.js';
 import { Environment } from './environment.js';
 import { createSky } from './sky.js';
@@ -464,8 +464,8 @@ if (uLampAmt > 0.001) {
         line = edges.land.map((q) => [...q]);
         line[0][0] += 0.2; line[line.length - 1][1] -= 0.2;
       }
-      this.buildGrate(cp, wt, line, !infinity);
-      if (infinity) this.capGrate(cp, line);
+      this.buildGrate(wt, line, !infinity);
+      if (infinity) this.capGrate(line);
     }
 
     // elementos que se pueden arrastrar
@@ -514,25 +514,31 @@ if (uLampAmt > 0.001) {
     if (!this.userMoved && !this.tween) this.setView('aerial', true);
   }
   // desbordante con rejilla: piedra mojada, canal con rejilla y remate; el agua pasa sobre la piedra
-  buildGrate(cp, wt, line, closed) {
-    const g = this.poolGroup, stone = cp.c ? cp : DECKS[2];
-    const key = `grate:${stone.id}`;
+  // piedra del borde y de la rejilla: uno de los acabados disponibles para el sistema desbordante
+  grateStone() {
+    const item = byId(GRATE_COLORS, this.state.grateColor || 'petra-beige'), key = `grate:${item.id}`;
     if (!this.cache.has(key)) {
-      const flat = this.matFrom(this.tex(`c:${stone.id}`, () => surfaceTexture({ ...stone, pattern: stone.pattern || 'plain' }, this.aniso)), { envMapIntensity: 0.7 });
-      this.cache.set(key, flat);
-      this.cache.set(`${key}:bars`, new THREE.MeshStandardMaterial({ map: grateTexture(stone.c, this.aniso), roughness: 0.6, side: THREE.DoubleSide }));
+      // la muestra cubre 45 cm; en la franja del borde "v" va de 0 a 1 a lo ancho
+      const t = imageTexture(item.img, item.c, this.aniso, true);
+      t.map.repeat.set(1 / 0.45, LIP / 0.45);
+      this.cache.set(key, new THREE.MeshStandardMaterial({ map: t.map, roughness: 0.55, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.6 }));
+      this.cache.set(`${key}:bars`, new THREE.MeshStandardMaterial({ map: grateTexture(item.c, this.aniso, item.img, () => { if (!this.disposed) this.dirty(); }), roughness: 0.6, side: THREE.DoubleSide }));
     }
+    return { stone: this.cache.get(key), bars: this.cache.get(`${key}:bars`) };
+  }
+  buildGrate(wt, line, closed) {
+    const g = this.poolGroup, mats = this.grateStone();
     const add = (geometry, material) => { const m = new THREE.Mesh(geometry, material); m.receiveShadow = true; g.add(m); return m; };
-    add(band(line, closed, -0.004, LIP, 0.004), this.cache.get(key));
-    add(band(line, closed, LIP, LIP + GRATE, 0.006), this.cache.get(`${key}:bars`));
+    add(band(line, closed, -0.004, LIP, 0.004), mats.stone);
+    add(band(line, closed, LIP, LIP + GRATE, 0.006), mats.bars);
     // lámina de agua que sobresale del borde y termina en una sola línea antes de la rejilla
     const film = add(band(line, closed, -0.01, LIP - 0.012, 0.01), flowMaterial('film', this.uni, this.night, wt.shallow));
     film.userData.noAO = true; film.renderOrder = 7; film.visible = this.waterOn; this.flows.push(film);
   }
 
   // cierre del canto de la rejilla donde sobresale hasta el muro de caída
-  capGrate(cp, line) {
-    const stone = this.cache.get(`grate:${(cp.c ? cp : DECKS[2]).id}`), a = line[0], b = line[line.length - 1];
+  capGrate(line) {
+    const { stone } = this.grateStone(), a = line[0], b = line[line.length - 1];
     const quad = (p, q) => {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute([p[0], 0.006, p[1], q[0], 0.006, q[1], p[0], -0.04, p[1], q[0], -0.04, q[1]], 3));

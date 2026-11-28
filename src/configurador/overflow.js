@@ -41,19 +41,24 @@ export function band(points, closed, offA, offB, y) {
 }
 
 // textura de la rejilla: lamas transversales con ranura, del color de la piedra
-export function grateTexture(color, aniso) {
+export function grateTexture(color, aniso, url, onLoad) {
   const c = document.createElement('canvas'); c.width = 128; c.height = 256;
   const g = c.getContext('2d');
+  const paint = (stone) => {
   g.fillStyle = '#20282c'; g.fillRect(0, 0, 128, 256);
   [0, 64].forEach((x) => {
     g.fillStyle = color; g.fillRect(x + 5, 6, 52, 244);
+    if (stone) g.drawImage(stone, x ? 120 : 20, 4, 52, 244, x + 5, 6, 52, 244);
     g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(x + 5, 6, 6, 244);
     g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(x + 51, 6, 6, 244);
     g.fillStyle = '#1c2327'; g.fillRect(x + 22, 76, 18, 104);
   });
+  };
+  paint(null);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = aniso;
   t.repeat.set(1 / 0.072, 1);
+  if (url) { const img = new Image(); img.onload = () => { paint(img); t.needsUpdate = true; if (onLoad) onLoad(); }; img.src = url; }
   return t;
 }
 

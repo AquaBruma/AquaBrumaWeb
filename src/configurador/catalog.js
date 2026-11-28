@@ -57,6 +57,22 @@ export const COPINGS = [
   { id: 'ninguno', es: 'Sin borde', en: 'No coping', c: null }
 ];
 
+// acabados de la rejilla desbordante y su borde (muestras enviadas por el cliente)
+export const GRATE_COLORS = [
+  { id: 'urban-blanco', es: 'Urban Blanco', en: 'Urban Blanco', c: '#efece8', thumb: '/img/texturas/rejilla/urban-blanco.jpg', img: '/img/texturas/rejilla/urban-blanco.jpg' },
+  { id: 'urban-gris', es: 'Urban Gris', en: 'Urban Gris', c: '#c5c4ba', thumb: '/img/texturas/rejilla/urban-gris.jpg', img: '/img/texturas/rejilla/urban-gris.jpg' },
+  { id: 'urban-beige', es: 'Urban Beige', en: 'Urban Beige', c: '#d2b69a', thumb: '/img/texturas/rejilla/urban-beige.jpg', img: '/img/texturas/rejilla/urban-beige.jpg' },
+  { id: 'urban-grafito', es: 'Urban Grafito', en: 'Urban Grafito', c: '#7f8886', thumb: '/img/texturas/rejilla/urban-grafito.jpg', img: '/img/texturas/rejilla/urban-grafito.jpg' },
+  { id: 'petra-crema', es: 'Petra Crema', en: 'Petra Crema', c: '#dccec4', thumb: '/img/texturas/rejilla/petra-crema.jpg', img: '/img/texturas/rejilla/petra-crema.jpg' },
+  { id: 'petra-ocre', es: 'Petra Ocre', en: 'Petra Ocre', c: '#baaa8c', thumb: '/img/texturas/rejilla/petra-ocre.jpg', img: '/img/texturas/rejilla/petra-ocre.jpg' },
+  { id: 'petra-beige', es: 'Petra Beige', en: 'Petra Beige', c: '#d7c9b7', thumb: '/img/texturas/rejilla/petra-beige.jpg', img: '/img/texturas/rejilla/petra-beige.jpg' },
+  { id: 'petra-gris', es: 'Petra Gris', en: 'Petra Gris', c: '#cdc9c7', thumb: '/img/texturas/rejilla/petra-gris.jpg', img: '/img/texturas/rejilla/petra-gris.jpg' },
+  { id: 'petra-antracita', es: 'Petra Antracita', en: 'Petra Antracita', c: '#6e6c6b', thumb: '/img/texturas/rejilla/petra-antracita.jpg', img: '/img/texturas/rejilla/petra-antracita.jpg' },
+  { id: 'zarci', es: 'Zarci', en: 'Zarci', c: '#e5d3b9', thumb: '/img/texturas/rejilla/zarci.jpg', img: '/img/texturas/rejilla/zarci.jpg' },
+  { id: 'selene-blanco', es: 'Selene Blanco', en: 'Selene Blanco', c: '#f8f1e6', thumb: '/img/texturas/rejilla/selene-blanco.jpg', img: '/img/texturas/rejilla/selene-blanco.jpg' },
+  { id: 'selene-crema', es: 'Selene Crema', en: 'Selene Crema', c: '#eedfcb', thumb: '/img/texturas/rejilla/selene-crema.jpg', img: '/img/texturas/rejilla/selene-crema.jpg' }
+];
+
 export const DECKS = [
   { id: 'madera-clara', es: 'Madera clara', en: 'Light wood', c: '#b48b5c', pattern: 'wood' },
   { id: 'madera-oscura', es: 'Madera oscura', en: 'Dark wood', c: '#5d4533', pattern: 'wood' },
@@ -136,7 +152,7 @@ export const hasStraightSides = (s) => s.shape !== 'organic';
 
 export const DEFAULTS = () => {
   const p = PRESETS[0].s;
-  return { preset: PRESETS[0].id, night: false, dusk: false, env: 'casa', pos: {}, playaLen: 16, playaAlto: 0, spaL: 2.3, spaW: 2.3, playas: null, annex: [], spas: null, saunas: [], lamps: null, ...p, finish: [...p.finish], finishWalls: [...p.finish], finishStairs: [...p.finish] };
+  return { preset: PRESETS[0].id, night: false, dusk: false, env: 'casa', pos: {}, playaLen: 16, playaAlto: 0, spaL: 2.3, spaW: 2.3, playas: null, annex: [], grateColor: 'petra-beige', spas: null, saunas: [], lamps: null, ...p, finish: [...p.finish], finishWalls: [...p.finish], finishStairs: [...p.finish] };
 };
 
 // Normaliza un estado (por ejemplo, de un enlace antiguo) para que tenga todos los campos
