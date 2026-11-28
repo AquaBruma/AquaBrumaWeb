@@ -111,11 +111,12 @@ function grassTexture(aniso) {
 // Textura desde una foto (por ejemplo, los mosaicos reales del proveedor). Se ve primero con el color promedio y la foto
 // reemplaza ese color apenas termina de descargarse; así el 3D nunca se queda esperando.
 const loader = new THREE.TextureLoader();
+export const textureEvents = { onLoad: null };
 export function imageTexture(url, avg, aniso, mirror) {
   const cv = canvas(4); const g = cv.getContext('2d'); g.fillStyle = avg || '#888'; g.fillRect(0, 0, 4, 4);
   const map = new THREE.CanvasTexture(cv);
   map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = mirror ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping; map.anisotropy = aniso;
-  loader.load(url, (img) => { map.dispose(); map.image = img.image; map.generateMipmaps = true; map.needsUpdate = true; }, undefined, () => {});
+  loader.load(url, (img) => { map.dispose(); map.image = img.image; map.generateMipmaps = true; map.needsUpdate = true; if (textureEvents.onLoad) textureEvents.onLoad(); }, undefined, () => {});
   return { map, bumpMap: null };
 }
 

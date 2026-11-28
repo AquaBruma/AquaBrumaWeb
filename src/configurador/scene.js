@@ -7,7 +7,7 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { outline, bounds, flatGeometry, flatXY, wallsGeometry, ribbonGeometry, worldUV, perimeterSamples } from './geometry.js';
-import { finishTexture, surfaceTexture } from './textures.js';
+import { finishTexture, surfaceTexture, textureEvents } from './textures.js';
 import { findFinish, byId, isInfinity, hasStraightSides, COPINGS, DECKS, WATERS, LIGHTS } from './catalog.js';
 import { openRibbon, sheetGeometry, infinityEdges, infinityDeck, flowMaterial, swanSpout, bladeCascade } from './features.js';
 import { Environment } from './environment.js';
@@ -132,6 +132,8 @@ export class PoolScene {
     r.domElement.tabIndex = 0; this.controls.listenToKeyEvents(r.domElement); this.controls.keyPanSpeed = 14;
     this.controls.addEventListener('start', () => { this.userMoved = true; this.tween = null; if (this.onInteract) this.onInteract(); });
 
+    // cuando llega la foto de un mosaico o membrana hay que volver a dibujar
+    textureEvents.onLoad = () => { if (!this.disposed) this.dirty(); };
     this.buildSky();
     this.buildLights();
     this.env = new Environment(r, this.skyU, this.uni, this.lite, this.aniso);
@@ -445,7 +447,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
       : flatGeometry([[o.x0, o.z0], [o.x1, o.z0], [o.x1, o.z1], [o.x0, o.z1]], [pts], 0.0);
     const deck = new THREE.Mesh(deckGeo, dm);
     deck.receiveShadow = true; g.add(deck);
-    if (infinity) this.buildInfinity(edges, wt, dm);
+    if (infinity) this.buildInfinity(edges, wt, dm, this.claddingMaterial(state));
     // en la piscina espejo el agua llega al borde: una franja fina de sombra lo define
     if (mirror) g.add(new THREE.Mesh(ribbonGeometry(pts, 0, 0.0, 0.0, -0.06), new THREE.MeshStandardMaterial({ color: '#1b2a30', roughness: 0.9, side: THREE.DoubleSide })));
 
@@ -511,15 +513,25 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
     this.markLive(); this.dirty();
     this.fitInfo = { size: Math.max(L, W), L, W, D };
     if (this.lastEnv && this.lastEnv !== envName && (envName === 'montana' || this.lastEnv === 'montana')) { this.tween = null; this.userMoved = false; }
+    // al activar el borde Sin Fin se vuelve a la vista que muestra el muro
+    if (infinity && this.lastInfinity === false) { this.tween = null; this.userMoved = false; }
+    this.lastInfinity = infinity;
     this.lastEnv = envName;
     if (!this.userMoved && !this.tween) this.setView('aerial', true);
   }
-  // borde desbordante: filo, muro enchapado, canal de recolección y agua cayendo
-  buildInfinity(edges, wt, deckMat) {
+  // el muro exterior lleva el mismo enchape que las paredes de la piscina (sin los efectos de estar bajo el agua)
+  claddingMaterial(state) {
+    const { type, color } = findFinish(state, 'walls');
+    const key = `om:${type.id}:${color.id}`;
+    if (!this.cache.has(key)) {
+      const t = this.tex(`f:${type.id}:${color.id}`, () => finishTexture(type.id, color, this.aniso));
+      this.cache.set(key, this.matFrom(t, { envMapIntensity: 0.55 }));
+    }
+    return this.cache.get(key);
+  }
+  // borde Sin Fin: filo, muro enchapado, canal de recolección y agua cayendo
+  buildInfinity(edges, wt, deckMat, tile) {
     const g = this.poolGroup, over = edges.over;
-    const t = this.tex('outer-mosaic', () => finishTexture('mosaico', { c: '#c9a356' }, this.aniso));
-    const tile = this.cache.get('outer-mat') || this.matFrom(t, { envMapIntensity: 0.35, roughness: 0.5, metalness: 0, color: '#fff1d6' });
-    this.cache.set('outer-mat', tile);
     const concrete = new THREE.MeshStandardMaterial({ color: '#b6b2a8', roughness: 0.96, side: THREE.DoubleSide });
     const add = (geometry, material, shadow = true) => { const m = new THREE.Mesh(geometry, material); m.castShadow = shadow; m.receiveShadow = true; g.add(m); return m; };
     add(openRibbon(over, 0, 0.2, -0.034, -0.036), tile, false);

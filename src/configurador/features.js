@@ -83,7 +83,7 @@ export function flowMaterial(kind, uni, night, tint) {
   float lip = exp(-d*26.0);
   float low = smoothstep(0.72, 1.12, d);
   float foam = smoothstep(0.42, 0.78, vn(vec2(x*28.0, d*26.0 - uTime*8.0))*0.65 + vn(vec2(x*61.0, d*55.0 - uTime*13.0))*0.35) * low;
-  float a = clamp(0.13 + s3*0.2 + streak*0.5 + lip*0.55 + foam*0.55, 0.0, 0.93);
+  float a = clamp(0.04 + s3*0.09 + streak*0.46 + lip*0.5 + foam*0.55, 0.0, 0.93);
   vec3 c = mix(uTint*1.05, vec3(0.92, 0.98, 1.0), clamp(s3*0.35 + streak*0.8 + lip*0.75 + foam, 0.0, 1.0));`,
     sheet: `float fall = sqrt(vUv.y + 0.02)*4.0 - uTime*3.4;
   float s = vn(vec2(vUv.x*16.0, fall*1.6)); float s2 = vn(vec2(vUv.x*48.0, fall*4.2));

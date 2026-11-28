@@ -103,9 +103,9 @@ export const PRESETS = [
   { id: 'espejo', es: 'Espejo', en: 'Mirror', d: { es: 'Agua a ras de la terraza, travertino blanco y franjas azules.', en: 'Water flush with the deck, white travertine and blue stripes.' },
     sw: ['#1f6ea8', '#e4dcc8', '#27c0b2'],
     s: { shape: 'rect', length: 10, width: 4.5, depth: 1.5, finish: ['impresa', 'franjas-azul'], coping: 'ninguno', deck: 'travertino-claro', water: 'cristalina', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 2.0, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, mirror: true } },
-  { id: 'desbordante', es: 'Desbordante', en: 'Infinity', d: { es: 'Borde desbordante frente a las montañas, playa húmeda y cascadas.', en: 'Infinity edge facing the mountains, sun shelf and water features.' },
+  { id: 'desbordante', es: 'Sin Fin', en: 'Infinity', d: { es: 'El agua se funde con el paisaje, con playa húmeda y cascadas.', en: 'Water blends into the view, with a sun shelf and water features.' },
     sw: ['#d3bd9b', '#27c0b2', '#3d6b45'],
-    s: { shape: 'rect', length: 10, width: 5, depth: 1.4, finish: ['porcelanato', 'beige'], coping: 'ninguno', deck: 'porcelanato-beige', water: 'turquesa', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 1.8, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, mirror: false, infinity: true, playa: true, cisne: true, cascada: true, env: 'montana' } },
+    s: { shape: 'rect', length: 10, width: 5, depth: 1.4, finish: ['porcelanato', 'beige'], coping: 'ninguno', deck: 'porcelanato-beige', water: 'turquesa', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 1.8, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, mirror: false, infinity: true, playa: true, cisne: true, cascada: true } },
   { id: 'moderna', es: 'Moderna', en: 'Modern', d: { es: 'Líneas rectas, tonos grises y luz cálida.', en: 'Straight lines, grey tones and warm light.' },
     sw: ['#8c8e8e', '#33c4b8', '#5d4533'],
     s: { shape: 'rect', length: 9, width: 4, depth: 1.5, finish: ['porcelanato', 'cemento'], coping: 'gris', deck: 'madera-oscura', water: 'turquesa', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 4, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, mirror: false } },
@@ -123,7 +123,7 @@ export const PRESETS = [
 // los estilos que no mencionan los detalles de agua los dejan apagados
 PRESETS.forEach((p) => { p.s = { infinity: false, playa: false, cisne: false, cascada: false, ...p.s }; });
 
-// el borde desbordante existe en formas rectas y sin spa, en cualquier escenario
+// el borde Sin Fin (el agua cae a un canal) existe en formas rectas y sin spa, en cualquier escenario
 export const isInfinity = (s) => !!s.infinity && (s.shape === 'rect' || s.shape === 'L') && !s.spa;
 export const hasStraightSides = (s) => s.shape !== 'organic';
 

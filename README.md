@@ -176,3 +176,10 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 - El borde desbordante funciona en Casa, Mar, Jardín y Montaña (formas rectangular y en L, sin spa). En Casa y Jardín se forma un jardín hundido junto al muro; en Mar la terraza termina en el filo, sobre el acantilado.
 - Corregido: la superficie del agua nunca se movía (el `Reflector` copia los uniformes y quedaba con un reloj propio detenido).
 - Agua: olas más marcadas, corriente hacia los bordes, destellos, chispas de sol y ondas donde caen los chorros. Caída: lámina curva con vetas que aceleran, filo brillante, espuma y salpicaduras en el canal.
+
+### Nombre «Sin Fin» y enchape exterior (2026-11-28)
+
+- El borde desbordante ahora se llama **Sin Fin** en el simulador y en los textos del sitio (las descripciones para Google conservan «desbordantes» entre paréntesis). El identificador interno sigue siendo `desbordante`/`infinity` para no romper enlaces compartidos.
+- El estilo «Sin Fin» ya no cambia de escenario.
+- El muro exterior usa el mismo enchape que las paredes de la piscina (`claddingMaterial`).
+- Corregido: en modo liviano, las fotos de mosaico y membrana no aparecían hasta mover la vista.
