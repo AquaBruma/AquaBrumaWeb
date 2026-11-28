@@ -339,7 +339,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
     g.add(new THREE.Mesh(flatGeometry(pts, null, -D), floorM));
     g.add(new THREE.Mesh(wallsGeometry(pts, infinity ? -0.034 : 0.0, -D), wallM));
 
-    this.items = {}; this.stairsInfo = null;
+    this.items = {}; this.stairsInfo = null; this.live = null;
 
     // agua con reflejo real
     const wt = byId(WATERS, state.water);
@@ -458,7 +458,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
       this.poolGroup.remove(old.group); this.disposeGroup(old.group);
       delete this.items[id];
     }
-    const value = override || (st.pos || {})[id];
+    const value = override || this.posOf(id);
     const item = this['make_' + id](value);
     if (!item) return null;
     item.id = id; item.flows = item.flows || [];
@@ -467,30 +467,49 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
     this.items[id] = item;
     return item;
   }
+  // posición guardada, o la que se está arrastrando en este momento
+  posOf(id) { return (this.live && this.live[id]) || (this.state.pos || {})[id]; }
+  // lado y ancho de la playa (la escalera se mide contra ella)
+  shelfBase() {
+    const st = this.state;
+    if (!st.playa || !(st.shape === 'rect' || st.shape === 'L')) return null;
+    const sides = poolSides(st.shape, st.length, st.width), value = this.posOf('playa');
+    const v = value && sides[value.s] ? value : { s: 'near', c: 0 }, side = sides[v.s];
+    return { sides, v, side, depth: Math.min(1.5, side.cross * 0.32), top: -0.34 };
+  }
   stairsLayout(value) {
     const st = this.state;
     if (!st.stairs || !(st.shape === 'rect' || st.shape === 'L')) return null;
-    const sides = poolSides(st.shape, st.length, st.width);
-    const def = { s: st.shape === 'L' ? 'left' : (st.stairsEnd || 'left'), c: st.stairsPos === 'center' ? 0 : st.stairsPos === 'end' ? 1 : -1 };
+    const sides = poolSides(st.shape, st.length, st.width), shelf = this.shelfBase();
+    // con playa, la escalera va a su lado, en el extremo elegido; sin playa, en el extremo de la piscina
+    const def = shelf
+      ? { s: shelf.v.s, c: st.stairsEnd === 'right' ? 1 : -1 }
+      : { s: st.shape === 'L' ? 'left' : (st.stairsEnd || 'left'), c: st.stairsPos === 'center' ? 0 : st.stairsPos === 'end' ? 1 : -1 };
     const v = value && sides[value.s] ? value : def, side = sides[v.s];
-    const sw = Math.max(0.8, Math.min(st.stairsWidth || 1.6, side.hi - side.lo - 0.05));
-    const n = Math.max(1, st.stairsSteps || 3), tread = Math.min(0.34, (side.cross - 0.4) / n);
-    return { side, v, sw, n, tread, center: alongCenter(side, sw, v.c) };
+    const sideLen = side.hi - side.lo;
+    // si comparten lado, la escalera deja espacio a la playa
+    const max = shelf && shelf.v.s === v.s ? sideLen - 1.1 : sideLen - 0.05;
+    const sw = Math.max(0.8, Math.min(st.stairsWidth || 1.6, max));
+    const n = Math.max(1, st.stairsSteps || 3);
+    // con playa, el último peldaño no pasa del ancho de la playa
+    const tread = shelf ? Math.min(0.5, shelf.depth / n, (side.cross - 0.4) / n) : Math.min(0.34, (side.cross - 0.4) / n);
+    return { side, v, sw, n, tread, shelf, center: alongCenter(side, sw, v.c) };
   }
   make_stairs(value) {
     const k0 = this.stairsLayout(value);
     if (!k0) { this.stairsInfo = null; return null; }
-    const { side, v, sw, n, tread, center } = k0, st = this.state, D = st.depth, { stairM } = this.parts;
+    const { side, v, sw, n, tread, center, shelf } = k0, st = this.state, D = st.depth, { stairM } = this.parts;
     const group = new THREE.Group();
     // franja de contraste en el filo de cada peldaño, para que se distingan bajo el agua
     const tone = col(findFinish(st, 'stairs').color.c);
     const light = tone.r * 0.3 + tone.g * 0.6 + tone.b * 0.1 > 0.22;
     const nose = new THREE.MeshStandardMaterial({ color: light ? '#1f4f66' : '#e9f4f7', roughness: 0.4 });
     // la contrahuella se ajusta para que siempre salgan los peldaños pedidos
-    const rise = Math.min(0.28, (D - 0.2) / n), acrossX = side.axis === 'z';
+    const rise = shelf ? Math.max(0.05, (D + shelf.top) / n) : Math.min(0.28, (D - 0.2) / n), acrossX = side.axis === 'z';
+    const first = shelf ? shelf.top : -rise;
     for (let k = 1; k <= n; k++) {
       // el peldaño de arriba es el más corto: cada uno ocupa su propia franja
-      const top = -rise * k, h = top + D;
+      const top = first - rise * (k - 1), h = top + D;
       const [x, z] = sidePoint(side, center, tread * (k - 1) + tread / 2 + 0.004);
       const geom = new THREE.BoxGeometry(acrossX ? tread : sw - 0.008, h, acrossX ? sw - 0.008 : tread);
       const mesh = new THREE.Mesh(geom, stairM);
@@ -501,30 +520,35 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
       const edge = new THREE.Mesh(new THREE.BoxGeometry(acrossX ? 0.05 : sw - 0.008, 0.014, acrossX ? sw - 0.008 : 0.05), nose);
       edge.position.set(ex, top + 0.008, ez); group.add(edge);
     }
-    this.stairsInfo = { width: sw, steps: n, volume: sw * tread * rise * (n * (n + 1)) / 2 };
+    this.stairsInfo = { width: sw, steps: n, volume: sw * tread * (n * (D + first) - (rise * n * (n - 1)) / 2) };
     return { group, rank: 1, y: -0.2, anchor: sidePoint(side, center, (tread * n) / 2), value: v };
   }
   // playa húmeda: repisa poco profunda pegada a un lado
   playaLayout(value) {
-    const st = this.state;
-    if (!st.playa || !(st.shape === 'rect' || st.shape === 'L')) return null;
-    const sides = poolSides(st.shape, st.length, st.width);
-    const v = value && sides[value.s] ? value : { s: 'near', c: 0 }, side = sides[v.s];
+    const st = this.state, base = this.shelfBase();
+    if (!base) return null;
+    const v = value && base.sides[value.s] ? value : base.v, side = base.sides[v.s];
     const depth = Math.min(1.5, side.cross * 0.32);
-    // si la escalera está en un lado vecino, la playa empieza donde ella termina
     let lo = side.lo + 0.004, hi = side.hi - 0.004;
-    const k = this.stairsLayout((st.pos || {}).stairs);
-    if (k && k.side.axis !== side.axis) {
-      const run = k.tread * k.n + 0.3, reach = [k.center - k.sw / 2, k.center + k.sw / 2];
-      const touches = side.at > 0 ? reach[1] > side.at - depth : reach[0] < side.at + depth;
-      if (touches) { if (k.side.at < 0) lo = Math.max(lo, k.side.at + run); else hi = Math.min(hi, k.side.at - run); }
+    const k = this.stairsLayout(this.posOf('stairs'));
+    if (k) {
+      const reach = [k.center - k.sw / 2, k.center + k.sw / 2];
+      if (k.side.id === side.id) {
+        // mismo lado: la playa ocupa el tramo libre más largo
+        if (reach[0] - lo >= hi - reach[1]) hi = Math.min(hi, reach[0]); else lo = Math.max(lo, reach[1]);
+      } else if (k.side.axis !== side.axis) {
+        // lado vecino: la playa empieza donde la escalera termina
+        const run = k.tread * k.n;
+        const touches = side.at > 0 ? reach[1] > side.at - depth : reach[0] < side.at + depth;
+        if (touches) { if (k.side.at < 0) lo = Math.max(lo, k.side.at + run); else hi = Math.min(hi, k.side.at - run); }
+      }
     }
-    const len = Math.max(1, Math.min(st.playaLen || 99, hi - lo));
+    const len = Math.max(0, Math.min(st.playaLen || 99, hi - lo));
     return { side, v, depth, len, lo, hi, center: alongCenter(side, len, v.c, lo, hi) };
   }
   make_playa(value) {
     const k = this.playaLayout(value), D = this.state.depth, top = -0.34, h = top + D;
-    if (!k || h <= 0.1 || k.hi - k.lo < 1) return null;
+    if (!k || h <= 0.1 || k.hi - k.lo < 0.6) return null;
     const { side, v, depth, len, center } = k, acrossX = side.axis === 'z';
     const group = new THREE.Group();
     const [x, z] = sidePoint(side, center, depth / 2 + 0.004);
@@ -684,11 +708,14 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
     let value = { x, z };
     if (id === 'stairs' || id === 'playa') {
       const st = this.state, sides = poolSides(st.shape, st.length, st.width);
-      const k = id === 'stairs' ? this.stairsLayout((st.pos || {}).stairs) : this.playaLayout((st.pos || {}).playa);
+      const k = id === 'stairs' ? this.stairsLayout(this.posOf('stairs')) : this.playaLayout(this.posOf('playa'));
       if (!k) return null;
       value = snapSide(sides, x, z, (side) => Math.min(id === 'stairs' ? k.sw : k.len, side.hi - side.lo));
     }
+    this.live = { ...(this.live || {}), [id]: value };
     const item = this.buildItem(id, value);
+    if (id === 'stairs') this.buildItem('playa');
+    if (id === 'playa' && !(this.state.pos || {}).stairs) this.buildItem('stairs');
     if (id === 'spa' && item && this.state.spaMount === 'builtin') {
       item.group.position.y = 0.9;
       this.buildDeck(null);

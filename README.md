@@ -190,3 +190,7 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 - Reglas: escalera y playa se pegan a cualquiera de los lados (rectangular y en L); chorros sobre el borde (en Sin Fin no se permiten los lados por donde cae el agua); spa y tumbonas sobre la terraza (las tumbonas miran al agua y esquivan el spa).
 - Spa: redondo o cuadrado, elevado o **empotrado** (a ras de la terraza; al acercarlo se pega a la piscina). La playa tiene control de largo.
 - Código: `src/configurador/movers.js` (dónde puede ir cada cosa), `drag.js` (puntero), `make_*` en `scene.js`.
+
+### Escalera y playa húmeda (2026-11-28)
+
+- Regla pedida por el cliente: con playa húmeda, el primer peldaño queda a la misma altura que la playa y el último no pasa del ancho de la playa. Por defecto la escalera va al lado de la playa (extremo elegible) y la playa se acorta para no montarse. Sin playa, la escalera es como antes.

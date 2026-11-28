@@ -344,8 +344,9 @@ export class Configurator {
         (Object.keys(s.pos || {}).length ? `<button type="button" class="cfg-btn cfg-ghost" data-act="resetpos">${I.reset}<span>${tr('Volver a las posiciones originales', 'Restore original positions')}</span></button>` : '') +
         this.switchRow('stairs', tr('Escalera de acceso', 'Entry steps'), canStairs ? tr('Con medidas y material propios.', 'With its own size and material.') : tr('Disponible en formas rectangular y en L.', 'Available on rectangular and L shapes.'), s.stairs && canStairs, !canStairs) +
         (s.stairs && canStairs ? `<div class="cfg-sub">${this.range('stairsWidth', tr('Ancho de la escalera', 'Steps width'))}${this.range('stairsSteps', tr('Peldaños', 'Number of steps'))}` +
-          (s.shape === 'rect' ? `<h3 class="cfg-s">${tr('Extremo', 'End')}</h3>${this.seg('sEnd', STAIR_ENDS, (s.pos || {}).stairs ? null : s.stairsEnd)}` : '') +
-          `<h3 class="cfg-s">${tr('Posición a lo ancho', 'Position along the width')}</h3>${this.seg('sPos', STAIR_POS, (s.pos || {}).stairs ? null : s.stairsPos)}` +
+          (s.playa ? `<p class="cfg-note">${tr('Con playa húmeda, la escalera empieza a su misma altura y no pasa de su ancho.', 'With a sun shelf, the steps start at its height and stay within its width.')}</p>` : '') +
+          (s.shape === 'rect' || s.playa ? `<h3 class="cfg-s">${tr('Extremo', 'End')}</h3>${this.seg('sEnd', STAIR_ENDS, (s.pos || {}).stairs ? null : s.stairsEnd)}` : '') +
+          (s.playa ? '' : `<h3 class="cfg-s">${tr('Posición a lo ancho', 'Position along the width')}</h3>${this.seg('sPos', STAIR_POS, (s.pos || {}).stairs ? null : s.stairsPos)}`) +
           `<button type="button" class="cfg-btn cfg-ghost cfg-matbtn" data-act="stairsmat"><span>${tr('Elegir el material de la escalera', 'Choose the steps material')} · ${esc(T(findFinish(s, 'stairs').type))}</span>${I.arrow}</button></div>` : '') +
         this.switchRow('playa', tr('Playa húmeda', 'Sun shelf'), tr('Una zona de poca profundidad para sentarse en el agua.', 'A shallow ledge to sit in the water.'), s.playa && canStairs, !canStairs) +
         (s.playa && canStairs ? `<div class="cfg-sub">${this.range('playaLen', tr('Largo de la playa', 'Shelf length'))}</div>` : '') +
