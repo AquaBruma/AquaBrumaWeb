@@ -12,6 +12,8 @@ import { findFinish, byId, isInfinity, hasStraightSides, COPINGS, DECKS, WATERS,
 import { openRibbon, sheetGeometry, infinityEdges, infinityDeck, flowMaterial, swanSpout, bladeCascade } from './features.js';
 import { Environment } from './environment.js';
 import { createSky } from './sky.js';
+import { poolSides, sidePoint, alongCenter, snapSide, snapEdge, spaPlace, loungerPlace, SPA_R } from './movers.js';
+import { DragControl } from './drag.js';
 import { CachedRenderer, LIVE } from './cached.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -137,12 +139,13 @@ export class PoolScene {
     this.buildSky();
     this.buildLights();
     this.env = new Environment(r, this.skyU, this.uni, this.lite, this.aniso);
-    this.scene.add(this.env.group, this.env.lightRoot);
+    this.scene.add(this.env.group, this.env.lightRoot, this.env.setRoot);
     this.poolGroup = new THREE.Group(); this.scene.add(this.poolGroup);
     this.buildEnvMaps();
     this.buildComposer();
     this.applyTime();
     this.env.load(() => { if (this.state) this.update(this.state); }, () => { this.assetsDone = true; if (this.onAssets) this.onAssets(); });
+    this.drag = new DragControl(this);
     this.resize();
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(host);
     this.loop = this.loop.bind(this);
@@ -336,52 +339,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
     g.add(new THREE.Mesh(flatGeometry(pts, null, -D), floorM));
     g.add(new THREE.Mesh(wallsGeometry(pts, infinity ? -0.034 : 0.0, -D), wallM));
 
-    // escalera: ancho, peldaños, extremo, posición y material propios
-    this.stairsInfo = null;
-    if (state.stairs && (shape === 'rect' || shape === 'L')) {
-      const maxW = W - 0.1;
-      const sw = Math.max(0.8, Math.min(state.stairsWidth || 1.6, maxW));
-      const end = shape === 'L' ? 'left' : (state.stairsEnd || 'left');
-      const n = Math.max(1, state.stairsSteps || 3), tread = 0.34;
-      // la contrahuella se ajusta para que siempre salgan los peldaños pedidos
-      const rise = Math.min(0.28, (D - 0.2) / n);
-      const pos = state.stairsPos || 'start';
-      const z0 = pos === 'center' ? 0 : pos === 'end' ? W / 2 - sw / 2 : -W / 2 + sw / 2;
-      const dir = end === 'left' ? 1 : -1, xw = end === 'left' ? -L / 2 : L / 2;
-      let vol = 0;
-      // franja de contraste en el filo de cada peldaño, para que se distingan bajo el agua
-      const tone = col(findFinish(state, 'stairs').color.c);
-      const light = tone.r * 0.3 + tone.g * 0.6 + tone.b * 0.1 > 0.22;
-      const nose = new THREE.MeshStandardMaterial({ color: light ? '#1f4f66' : '#e9f4f7', roughness: 0.4 });
-      for (let k = 1; k <= n; k++) {
-        // el peldaño de arriba es el más corto: cada uno ocupa su propia franja
-        const top = -rise * k, h = top + D, x = xw + dir * (tread * (k - 1) + tread / 2 + 0.004);
-        const geom = new THREE.BoxGeometry(tread, h, sw - 0.008);
-        const mesh = new THREE.Mesh(geom, stairM);
-        mesh.position.set(x, -D + h / 2, z0);
-        mesh.castShadow = true; mesh.receiveShadow = true;
-        mesh.updateMatrixWorld(); worldUV(geom, mesh.matrixWorld); g.add(mesh);
-        const edge = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.014, sw - 0.008), nose);
-        edge.position.set(x + dir * (tread / 2 - 0.025), top + 0.008, z0); g.add(edge);
-        vol += tread * h * sw;
-      }
-      this.stairsInfo = { width: sw, steps: n, volume: vol };
-    }
-
-    // playa húmeda: repisa poco profunda a lo largo del borde cercano
-    if (state.playa && (shape === 'rect' || shape === 'L')) {
-      const nearX = shape === 'L' ? L / 2 - Math.max(1.6, L * 0.3) : L / 2;
-      const x0 = -L / 2 + (this.stairsInfo ? 0.34 * this.stairsInfo.steps + 0.3 : 0.004), x1 = nearX - 0.004;
-      const depthZ = Math.min(1.5, W * 0.32), top = -0.34, h = top + D;
-      if (x1 - x0 > 1 && h > 0.1) {
-        const geom = new THREE.BoxGeometry(x1 - x0, h, depthZ);
-        const shelf = new THREE.Mesh(geom, floorM);
-        shelf.position.set((x0 + x1) / 2, -D + h / 2, W / 2 - depthZ / 2 - 0.004); shelf.receiveShadow = true;
-        shelf.updateMatrixWorld(); worldUV(geom, shelf.matrixWorld); g.add(shelf);
-        const nose = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.014, 0.05), new THREE.MeshStandardMaterial({ color: '#1f4f66', roughness: 0.4 }));
-        nose.position.set((x0 + x1) / 2, top + 0.008, W / 2 - depthZ + 0.02); g.add(nose);
-      }
-    }
+    this.items = {}; this.stairsInfo = null;
 
     // agua con reflejo real
     const wt = byId(WATERS, state.water);
@@ -434,58 +392,27 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
     }
 
     // terraza
-    const spa = !!state.spa;
-    const m = 2.9, spaR = 1.15, extraX = spa ? spaR * 2 + 1.7 : 0;
+    const m = 2.9;
+    const spaAt = state.spa ? spaPlace(bb, (state.pos || {}).spa, this.spaOptions(state)) : null;
     const dk = byId(DECKS, state.deck);
     const dm = this.env.deckMaterial(dk) || this.matFrom(this.tex(`d:${dk.id}`, () => surfaceTexture(dk, this.aniso)), { envMapIntensity: 0.6 });
-    const dx0 = bb.minX - m, dx1 = bb.maxX + m + extraX, dz0 = bb.minZ - m, dz1 = bb.maxZ + m;
+    const reach = SPA_R + 1.6;
+    const dx0 = Math.min(bb.minX - m, spaAt ? spaAt.x - reach : 1e9), dx1 = Math.max(bb.maxX + m, spaAt ? spaAt.x + reach : -1e9);
+    const dz0 = Math.min(bb.minZ - m, spaAt ? spaAt.z - reach : 1e9), dz1 = Math.max(bb.maxZ + m, spaAt ? spaAt.z + reach : -1e9);
     this.deckBox = { x0: dx0, x1: dx1, z0: dz0, z1: dz1 };
     const envName = state.env || 'casa';
     const o = this.env.deckRect(envName, this.deckBox, infinity);
-    const deckGeo = infinity
-      ? flatGeometry(infinityDeck(shape, L, W, o), null, 0.0)
-      : flatGeometry([[o.x0, o.z0], [o.x1, o.z0], [o.x1, o.z1], [o.x0, o.z1]], [pts], 0.0);
-    const deck = new THREE.Mesh(deckGeo, dm);
-    deck.receiveShadow = true; g.add(deck);
+    this.deckArgs = { o, dm, pts, shape, L, W, infinity };
+    this.deckMesh = null;
+    this.buildDeck(state.spa && state.spaMount === 'builtin' ? spaAt : null);
     if (infinity) this.buildInfinity(edges, wt, dm, this.claddingMaterial(state));
     // en la piscina espejo el agua llega al borde: una franja fina de sombra lo define
     if (mirror) g.add(new THREE.Mesh(ribbonGeometry(pts, 0, 0.0, 0.0, -0.06), new THREE.MeshStandardMaterial({ color: '#1b2a30', roughness: 0.9, side: THREE.DoubleSide })));
 
-    // spa adosado
+    // elementos que se pueden arrastrar
     this.spaLight = null; this.spaMat = null; this.spaWater = null;
-    if (spa) {
-      const cx = bb.maxX + 0.95 + spaR, cz = (bb.minZ + bb.maxZ) / 2, hgt = 0.5;
-      const cpItem = cp.c ? cp : DECKS[2];
-      const ct = this.tex(`c:${cpItem.id}`, () => surfaceTexture({ ...cpItem, pattern: cpItem.pattern || 'plain' }, this.aniso));
-      const cmat = this.matFrom(ct);
-      const wall = new THREE.Mesh(new THREE.CylinderGeometry(spaR, spaR + 0.02, hgt, 64, 1, true), cmat); wall.position.set(cx, hgt / 2, cz); wall.castShadow = true; g.add(wall);
-      const ring = new THREE.Mesh(new THREE.RingGeometry(spaR - 0.22, spaR + 0.04, 64), cmat); ring.rotation.x = -Math.PI / 2; ring.position.set(cx, hgt + 0.001, cz); g.add(ring);
-      const sf = new THREE.Mesh(new THREE.CircleGeometry(spaR - 0.2, 48), floorM); sf.rotation.x = -Math.PI / 2; sf.position.set(cx, hgt - 0.62, cz); g.add(sf);
-      const sw2 = new THREE.Mesh(new THREE.CylinderGeometry(spaR - 0.2, spaR - 0.2, 0.62, 48, 1, true), wallM); sw2.position.set(cx, hgt - 0.31, cz); g.add(sw2);
-      const sm = this.spaMat = new THREE.ShaderMaterial({
-        vertexShader: SIMPLE_VERT, fragmentShader: WATER_SIMPLE_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-        uniforms: { uTime: this.uni.uTime, uNight: { value: this.night }, uLightAmt: { value: 0 }, uOpacity: { value: 0.9 }, uTint: { value: col(wt.shallow) }, uDeep: { value: col(wt.deep) }, uSkyTop: this.spaSky.top, uSkyHor: this.spaSky.hor, uSunDir: this.skyU.uSunDir, uSunCol: this.skyU.uSunCol, uLight: { value: new THREE.Color(1, 0.82, 0.58) } }
-      });
-      const sWater = new THREE.Mesh(new THREE.CircleGeometry(spaR - 0.2, 48), sm); sWater.rotation.x = -Math.PI / 2; sWater.position.set(cx, hgt - 0.1, cz); sWater.renderOrder = 6; g.add(sWater); this.spaWater = sWater;
-      this.spaLight = new THREE.PointLight('#ffd9a3', 0, 6, 1.8); this.spaLight.position.set(cx, hgt - 0.3, cz); g.add(this.spaLight);
-    }
-
-    // cuello de cisne y cascada
-    if (hasStraightSides(state) && (state.cisne || state.cascada)) {
-      const chrome = new THREE.MeshStandardMaterial({ color: '#dfe3e6', roughness: 0.16, metalness: 1, side: THREE.DoubleSide, envMapIntensity: 1.4 });
-      const common = { wy, chrome, uni: this.uni, night: this.night, tint: wt.shallow };
-      const add = (f) => { g.add(f.group); this.flows.push(...f.flows); };
-      if (state.cisne) {
-        const nearX = shape === 'L' ? L / 2 - Math.max(1.6, L * 0.3) : L / 2;
-        add(swanSpout({ ...common, x: nearX - 0.75, z: bb.maxZ + 0.28 }));
-        water.material.uniforms.uHitA.value.set(nearX - 0.75, bb.maxZ + 0.28 - 1.32, 1);
-      }
-      if (state.cascada) {
-        const cz = shape === 'organic' ? 0 : bb.minZ + Math.min(1.1, W * 0.28);
-        add(bladeCascade({ ...common, x: bb.minX, z: cz }));
-        water.material.uniforms.uHitB.value.set(bb.minX + 0.58, cz, 0.8);
-      }
-    }
+    this.parts = { floorM, wallM, stairM, wt, cp, wy, infinity };
+    ['stairs', 'playa', 'spa', 'cisne', 'cascada'].forEach((id) => this.buildItem(id));
 
     // luces subacuáticas
     this.poolLights = [];
@@ -501,15 +428,18 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
     this.lightsOn = lt.id !== 'off'; this.shift = lt.id === 'color';
     this.setLightColor(lt.rgb || [1, 0.4, 0.4]);
     const build = () => {
-      this.env.build({ env: envName, deck: this.deckBox, pool: bb, loungers: !!state.loungers, infinity, depth: D, shape });
+      const pit = spaAt && state.spaMount === 'builtin' ? { x0: spaAt.x - SPA_R + 0.07, x1: spaAt.x + SPA_R - 0.07, z0: spaAt.z - SPA_R + 0.07, z1: spaAt.z + SPA_R - 0.07 } : null;
+      this.env.build({ env: envName, deck: this.deckBox, pool: bb, loungers: !!state.loungers, infinity, depth: D, shape, pit });
       const [near, far] = envName === 'mar' ? [170, 620] : envName === 'montana' ? [60, 520] : [55, 240];
       this.scene.fog.near = near; this.scene.fog.far = far;
+      this.placeLoungers();
       this.applyTime();
       this.markLive(); this.dirty();
     };
     clearTimeout(this.envTimer);
     if (!this.env.key) build(); else { this.envTimer = setTimeout(() => { if (!this.disposed) build(); }, 220); this.applyTime(); }
     this.setWater(this.waterOn);
+    this.placeLoungers();
     this.markLive(); this.dirty();
     this.fitInfo = { size: Math.max(L, W), L, W, D };
     if (this.lastEnv && this.lastEnv !== envName && (envName === 'montana' || this.lastEnv === 'montana')) { this.tween = null; this.userMoved = false; }
@@ -519,6 +449,255 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
     this.lastEnv = envName;
     if (!this.userMoved && !this.tween) this.setView('aerial', true);
   }
+  // ---------- elementos que se mueven ----------
+  // una pieza = un grupo propio, para poder rehacerla mientras se arrastra
+  buildItem(id, override) {
+    const st = this.state, old = this.items[id];
+    if (old) {
+      this.flows = this.flows.filter((m) => !old.flows.includes(m));
+      this.poolGroup.remove(old.group); this.disposeGroup(old.group);
+      delete this.items[id];
+    }
+    const value = override || (st.pos || {})[id];
+    const item = this['make_' + id](value);
+    if (!item) return null;
+    item.id = id; item.flows = item.flows || [];
+    this.poolGroup.add(item.group);
+    this.flows.push(...item.flows);
+    this.items[id] = item;
+    return item;
+  }
+  stairsLayout(value) {
+    const st = this.state;
+    if (!st.stairs || !(st.shape === 'rect' || st.shape === 'L')) return null;
+    const sides = poolSides(st.shape, st.length, st.width);
+    const def = { s: st.shape === 'L' ? 'left' : (st.stairsEnd || 'left'), c: st.stairsPos === 'center' ? 0 : st.stairsPos === 'end' ? 1 : -1 };
+    const v = value && sides[value.s] ? value : def, side = sides[v.s];
+    const sw = Math.max(0.8, Math.min(st.stairsWidth || 1.6, side.hi - side.lo - 0.05));
+    const n = Math.max(1, st.stairsSteps || 3), tread = Math.min(0.34, (side.cross - 0.4) / n);
+    return { side, v, sw, n, tread, center: alongCenter(side, sw, v.c) };
+  }
+  make_stairs(value) {
+    const k0 = this.stairsLayout(value);
+    if (!k0) { this.stairsInfo = null; return null; }
+    const { side, v, sw, n, tread, center } = k0, st = this.state, D = st.depth, { stairM } = this.parts;
+    const group = new THREE.Group();
+    // franja de contraste en el filo de cada peldaño, para que se distingan bajo el agua
+    const tone = col(findFinish(st, 'stairs').color.c);
+    const light = tone.r * 0.3 + tone.g * 0.6 + tone.b * 0.1 > 0.22;
+    const nose = new THREE.MeshStandardMaterial({ color: light ? '#1f4f66' : '#e9f4f7', roughness: 0.4 });
+    // la contrahuella se ajusta para que siempre salgan los peldaños pedidos
+    const rise = Math.min(0.28, (D - 0.2) / n), acrossX = side.axis === 'z';
+    for (let k = 1; k <= n; k++) {
+      // el peldaño de arriba es el más corto: cada uno ocupa su propia franja
+      const top = -rise * k, h = top + D;
+      const [x, z] = sidePoint(side, center, tread * (k - 1) + tread / 2 + 0.004);
+      const geom = new THREE.BoxGeometry(acrossX ? tread : sw - 0.008, h, acrossX ? sw - 0.008 : tread);
+      const mesh = new THREE.Mesh(geom, stairM);
+      mesh.position.set(x, -D + h / 2, z);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      mesh.updateMatrixWorld(); worldUV(geom, mesh.matrixWorld); group.add(mesh);
+      const [ex, ez] = sidePoint(side, center, tread * k - 0.021);
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(acrossX ? 0.05 : sw - 0.008, 0.014, acrossX ? sw - 0.008 : 0.05), nose);
+      edge.position.set(ex, top + 0.008, ez); group.add(edge);
+    }
+    this.stairsInfo = { width: sw, steps: n, volume: sw * tread * rise * (n * (n + 1)) / 2 };
+    return { group, rank: 1, y: -0.2, anchor: sidePoint(side, center, (tread * n) / 2), value: v };
+  }
+  // playa húmeda: repisa poco profunda pegada a un lado
+  playaLayout(value) {
+    const st = this.state;
+    if (!st.playa || !(st.shape === 'rect' || st.shape === 'L')) return null;
+    const sides = poolSides(st.shape, st.length, st.width);
+    const v = value && sides[value.s] ? value : { s: 'near', c: 0 }, side = sides[v.s];
+    const depth = Math.min(1.5, side.cross * 0.32);
+    // si la escalera está en un lado vecino, la playa empieza donde ella termina
+    let lo = side.lo + 0.004, hi = side.hi - 0.004;
+    const k = this.stairsLayout((st.pos || {}).stairs);
+    if (k && k.side.axis !== side.axis) {
+      const run = k.tread * k.n + 0.3, reach = [k.center - k.sw / 2, k.center + k.sw / 2];
+      const touches = side.at > 0 ? reach[1] > side.at - depth : reach[0] < side.at + depth;
+      if (touches) { if (k.side.at < 0) lo = Math.max(lo, k.side.at + run); else hi = Math.min(hi, k.side.at - run); }
+    }
+    const len = Math.max(1, Math.min(st.playaLen || 99, hi - lo));
+    return { side, v, depth, len, lo, hi, center: alongCenter(side, len, v.c, lo, hi) };
+  }
+  make_playa(value) {
+    const k = this.playaLayout(value), D = this.state.depth, top = -0.34, h = top + D;
+    if (!k || h <= 0.1 || k.hi - k.lo < 1) return null;
+    const { side, v, depth, len, center } = k, acrossX = side.axis === 'z';
+    const group = new THREE.Group();
+    const [x, z] = sidePoint(side, center, depth / 2 + 0.004);
+    const geom = new THREE.BoxGeometry(acrossX ? depth : len, h, acrossX ? len : depth);
+    const shelf = new THREE.Mesh(geom, this.parts.floorM);
+    shelf.position.set(x, -D + h / 2, z); shelf.receiveShadow = true;
+    shelf.updateMatrixWorld(); worldUV(geom, shelf.matrixWorld); group.add(shelf);
+    const [nx, nz] = sidePoint(side, center, depth - 0.02);
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(acrossX ? 0.05 : len, 0.014, acrossX ? len : 0.05), new THREE.MeshStandardMaterial({ color: '#1f4f66', roughness: 0.4 }));
+    nose.position.set(nx, top + 0.008, nz); group.add(nose);
+    return { group, rank: 2, y: top, anchor: [x, z], value: v };
+  }
+  spaOptions(st) {
+    const cp = byId(COPINGS, st.coping);
+    return { builtin: st.spaMount === 'builtin', gap: cp.c && !st.mirror ? 0.3 : 0.06 };
+  }
+  // piso de la terraza; con spa empotrado lleva su hueco
+  buildDeck(spaAt) {
+    const { o, dm, pts, shape, L, W, infinity } = this.deckArgs;
+    if (this.deckMesh) { this.poolGroup.remove(this.deckMesh); this.deckMesh.geometry.dispose(); }
+    let geometry;
+    if (infinity) geometry = flatGeometry(infinityDeck(shape, L, W, o), null, 0.0);
+    else {
+      const holes = [pts];
+      if (spaAt) {
+        const square = this.state.spaShape === 'square', r = SPA_R - 0.18, n = square ? 4 : 56, k = square ? Math.SQRT2 : 1;
+        holes.push(Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2 + (square ? Math.PI / 4 : 0); return [spaAt.x + Math.cos(a) * r * k, spaAt.z + Math.sin(a) * r * k]; }));
+      }
+      geometry = flatGeometry([[o.x0, o.z0], [o.x1, o.z0], [o.x1, o.z1], [o.x0, o.z1]], holes, 0.0);
+    }
+    const deck = new THREE.Mesh(geometry, dm);
+    deck.receiveShadow = true; this.poolGroup.add(deck); this.deckMesh = deck;
+  }
+  make_spa(value) {
+    const st = this.state;
+    if (!st.spa) return null;
+    const { floorM, wallM, wt, cp } = this.parts, R = SPA_R, builtin = st.spaMount === 'builtin', square = st.spaShape === 'square';
+    const at = spaPlace(this.bb, value, this.spaOptions(st));
+    const group = new THREE.Group(); group.position.set(at.x, 0, at.z);
+    const cpItem = cp.c ? cp : DECKS[2];
+    const key = `spa:${cpItem.id}`;
+    if (!this.cache.has(key)) this.cache.set(key, this.matFrom(this.tex(`c:${cpItem.id}`, () => surfaceTexture({ ...cpItem, pattern: cpItem.pattern || 'plain' }, this.aniso))));
+    const cmat = this.cache.get(key);
+    // redondo o cuadrado con las mismas piezas: el cuadrado es un "cilindro" de 4 lados
+    const seg = square ? 4 : 64, turn = square ? Math.PI / 4 : 0, k = square ? Math.SQRT2 : 1;
+    const add = (geometry, material, y, flat) => {
+      const m = new THREE.Mesh(geometry, material); m.position.y = y;
+      if (flat) m.rotation.x = -Math.PI / 2;
+      group.add(m); return m;
+    };
+    const wall = (top, bottom, h, material, y) => {
+      let g = new THREE.CylinderGeometry(top * k, bottom * k, h, seg, 1, true, turn);
+      if (square) { const flatG = g.toNonIndexed(); g.dispose(); g = flatG; g.computeVertexNormals(); }
+      const m = add(g, material, y);
+      group.updateMatrixWorld(true); worldUV(g, m.matrixWorld);
+      return m;
+    };
+    const disc = (r) => new THREE.CircleGeometry(r * k, seg, turn);
+    const ring = (inner, outer) => new THREE.RingGeometry(inner * k, outer * k, seg, 1, turn);
+    const inner = builtin ? R - 0.18 : R - 0.2;
+    let waterY;
+    if (builtin) {
+      // a ras de la terraza: borde, paredes, banca y fondo
+      const bench = inner - 0.36;
+      add(ring(inner, R), cmat, 0.016, true).receiveShadow = true;
+      wall(R, R, 0.016, cmat, 0.008);
+      wall(inner, inner, 0.86, wallM, -0.43);
+      add(ring(bench, inner), floorM, -0.46, true);
+      wall(bench, bench, 0.4, wallM, -0.66);
+      add(disc(bench), floorM, -0.86, true);
+      waterY = -0.07;
+    } else {
+      const hgt = 0.5;
+      wall(R, R + (square ? 0 : 0.02), hgt, cmat, hgt / 2).castShadow = true;
+      add(ring(R - 0.22, R + (square ? 0.02 : 0.04)), cmat, hgt + 0.001, true);
+      add(disc(inner), floorM, hgt - 0.62, true);
+      wall(inner, inner, 0.62, wallM, hgt - 0.31);
+      waterY = hgt - 0.1;
+    }
+    const sm = this.spaMat = new THREE.ShaderMaterial({
+      vertexShader: SIMPLE_VERT, fragmentShader: WATER_SIMPLE_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: { uTime: this.uni.uTime, uNight: { value: Math.max(this.night, this.sunset * 0.25) }, uLightAmt: { value: (this.lightAmt || 0) * 0.5 }, uOpacity: { value: 0.9 }, uTint: { value: col(wt.shallow) }, uDeep: { value: col(wt.deep) }, uSkyTop: this.spaSky.top, uSkyHor: this.spaSky.hor, uSunDir: this.skyU.uSunDir, uSunCol: this.skyU.uSunCol, uLight: { value: new THREE.Color(1, 0.82, 0.58) } }
+    });
+    const water = add(disc(inner), sm, waterY, true); water.renderOrder = 6; water.visible = this.waterOn; this.spaWater = water;
+    // burbujas de los chorros
+    const bubbles = [];
+    [[-0.38, -0.3], [0.4, 0.22], [-0.05, 0.45]].forEach(([x, z]) => {
+      const b = new THREE.Mesh(new THREE.CircleGeometry(0.26, 24), flowMaterial('foam', this.uni, Math.max(this.night, this.sunset * 0.25), wt.shallow));
+      b.rotation.x = -Math.PI / 2; b.position.set(x, waterY + 0.008, z); b.renderOrder = 7; b.userData.noAO = true; b.visible = this.waterOn;
+      group.add(b); bubbles.push(b);
+    });
+    this.spaLight = new THREE.PointLight('#ffd9a3', (this.lightAmt || 0) * 3, 6, 1.8); this.spaLight.position.y = waterY - 0.3; group.add(this.spaLight);
+    return { group, flows: bubbles, rank: 0, y: builtin ? 0 : 0.5, anchor: [at.x, at.z], value: at };
+  }
+  // chorro y cascada: van sobre el borde y miran hacia el agua
+  edgeItem(id, value, fallback) {
+    const st = this.state;
+    if (!st[id] || !hasStraightSides(st)) return null;
+    const want = value || fallback;
+    return snapEdge(this.pts, want.x, want.z, { L: st.length, W: st.width, infinity: this.parts.infinity });
+  }
+  chrome() {
+    if (!this.cache.has('chrome')) this.cache.set('chrome', new THREE.MeshStandardMaterial({ color: '#dfe3e6', roughness: 0.16, metalness: 1, side: THREE.DoubleSide, envMapIntensity: 1.4 }));
+    return this.cache.get('chrome');
+  }
+  make_cisne(value) {
+    const st = this.state, nearX = st.shape === 'L' ? st.length / 2 - Math.max(1.6, st.length * 0.3) : st.length / 2;
+    const e = this.edgeItem('cisne', value, { x: nearX - 0.75, z: this.bb.maxZ });
+    if (this.waterMat) this.waterMat.uniforms.uHitA.value.set(0, 0, 0);
+    if (!e) return null;
+    const { wt, wy } = this.parts;
+    const f = swanSpout({ x: 0, z: 0.28, wy, chrome: this.chrome(), uni: this.uni, night: Math.max(this.night, this.sunset * 0.25), tint: wt.shallow });
+    f.group.position.set(e.x, 0, e.z); f.group.rotation.y = Math.atan2(-e.n[0], -e.n[1]);
+    f.flows.forEach((m) => { m.visible = this.waterOn; });
+    this.waterMat.uniforms.uHitA.value.set(e.x + e.n[0] * 1.04, e.z + e.n[1] * 1.04, 1);
+    return { group: f.group, flows: f.flows, rank: 0, y: 0, anchor: [e.x, e.z], value: { x: +e.x.toFixed(2), z: +e.z.toFixed(2) } };
+  }
+  make_cascada(value) {
+    const st = this.state;
+    const z = st.shape === 'organic' ? 0 : this.bb.minZ + Math.min(1.1, st.width * 0.28);
+    const e = this.edgeItem('cascada', value, { x: this.bb.minX, z });
+    if (this.waterMat) this.waterMat.uniforms.uHitB.value.set(0, 0, 0);
+    if (!e) return null;
+    const { wt, wy } = this.parts;
+    const f = bladeCascade({ x: 0, z: 0, wy, chrome: this.chrome(), uni: this.uni, night: Math.max(this.night, this.sunset * 0.25), tint: wt.shallow });
+    f.group.position.set(e.x, 0, e.z); f.group.rotation.y = Math.atan2(-e.n[1], e.n[0]);
+    f.flows.forEach((m) => { m.visible = this.waterOn; });
+    this.waterMat.uniforms.uHitB.value.set(e.x + e.n[0] * 0.58, e.z + e.n[1] * 0.58, 0.8);
+    return { group: f.group, flows: f.flows, rank: 0, y: 0, anchor: [e.x, e.z], value: { x: +e.x.toFixed(2), z: +e.z.toFixed(2) } };
+  }
+  loungerSpot(value) {
+    const st = this.state;
+    const deck = this.env.deckRect(st.env || 'casa', this.deckBox, this.parts.infinity);
+    const spa = st.spa ? spaPlace(this.bb, (st.pos || {}).spa, this.spaOptions(st)) : null;
+    return loungerPlace(this.bb, deck, value, { infinity: this.parts.infinity, env: st.env || 'casa', spa });
+  }
+  placeLoungers(value) {
+    if (!this.deckBox || !this.parts) return;
+    this.env.placeSet(this.loungerSpot(value || (this.state.pos || {}).loungers));
+  }
+  // lo que se puede agarrar ahora mismo
+  draggables() {
+    const list = Object.values(this.items || {}).map((i) => ({ id: i.id, object: i.group, water: i.flows, rank: i.rank, y: i.y, anchor: i.anchor }));
+    if (this.state && this.state.loungers && this.env.setRoot.children.length) {
+      const o = this.env.setRoot;
+      list.push({ id: 'loungers', object: o, rank: 0, y: 0, anchor: [o.position.x, o.position.z] });
+    }
+    return list;
+  }
+  // mueve un elemento mientras se arrastra y devuelve su nueva posición
+  dragTo(id, x, z) {
+    if (id === 'loungers') {
+      const spot = this.loungerSpot({ x, z });
+      this.env.placeSet(spot); this.dirty();
+      return { x: spot.x, z: spot.z };
+    }
+    let value = { x, z };
+    if (id === 'stairs' || id === 'playa') {
+      const st = this.state, sides = poolSides(st.shape, st.length, st.width);
+      const k = id === 'stairs' ? this.stairsLayout((st.pos || {}).stairs) : this.playaLayout((st.pos || {}).playa);
+      if (!k) return null;
+      value = snapSide(sides, x, z, (side) => Math.min(id === 'stairs' ? k.sw : k.len, side.hi - side.lo));
+    }
+    const item = this.buildItem(id, value);
+    if (id === 'spa' && item && this.state.spaMount === 'builtin') {
+      item.group.position.y = 0.9;
+      this.buildDeck(null);
+    }
+    if (id === 'spa' && item) this.env.placeSet(this.loungerSpot((this.state.pos || {}).loungers));
+    this.markLive(); this.dirty();
+    return item && item.value;
+  }
+  redraw() { this.changed = true; }
   // el muro exterior lleva el mismo enchape que las paredes de la piscina (sin los efectos de estar bajo el agua)
   claddingMaterial(state) {
     const { type, color } = findFinish(state, 'walls');
@@ -661,7 +840,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`);
   }
   snapshot() { this.dirty(); this.render(false); return this.renderer.domElement; }
   dispose() {
-    this.disposed = true; this.running = false; this.ro.disconnect(); this.controls.dispose();
+    this.disposed = true; this.running = false; this.ro.disconnect(); this.drag.dispose(); this.controls.dispose();
     clearTimeout(this.envTimer);
     this.disposeGroup(this.poolGroup); this.env.dispose(); if (this.composer) this.composer.dispose(); if (this.cached) this.cached.dispose();
     this.renderer.dispose(); if (this.renderer.domElement.parentNode) this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);

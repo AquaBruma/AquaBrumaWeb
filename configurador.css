@@ -195,3 +195,7 @@ html.cfg-open .whatsapp-fab, html.cfg-open #theme-fab { display: none !important
   .cfg .cfg-hint { top: 104px; }
 }
 @media (max-width: 460px) { .cfg-tools { gap: 5px; bottom: 8px; } .cfg-tools .cfg-group { gap: 2px; padding: 4px; } .cfg .cfg-tool { width: 31px; min-width: 31px; height: 32px; } .cfg-tool svg { width: 16px; height: 16px; } }
+
+.cfg-tip { margin: 4px 0 6px; padding: 12px 14px; border-radius: 14px; font-size: 12.5px; line-height: 1.5; color: rgb(var(--c-cream) / .8); background: rgb(var(--c-sky) / .12); border: 1px solid rgb(var(--c-sky) / .35); }
+.cfg-tip b { color: rgb(var(--c-cream)); font-weight: 600; }
+@media (max-width: 760px) { .cfg-hint { white-space: normal; width: max-content; max-width: 88%; text-align: center; } }

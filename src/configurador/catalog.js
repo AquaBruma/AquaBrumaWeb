@@ -88,6 +88,15 @@ export const ENVS = [
   { id: 'montana', es: 'Montaña', en: 'Mountain' }
 ];
 
+export const SPA_SHAPES = [
+  { id: 'round', es: 'Redondo', en: 'Round' },
+  { id: 'square', es: 'Cuadrado', en: 'Square' }
+];
+export const SPA_MOUNTS = [
+  { id: 'raised', es: 'Elevado', en: 'Raised' },
+  { id: 'builtin', es: 'Empotrado', en: 'Built-in' }
+];
+
 export const STAIR_ENDS = [
   { id: 'left', es: 'Extremo izquierdo', en: 'Left end' },
   { id: 'right', es: 'Extremo derecho', en: 'Right end' }
@@ -121,7 +130,7 @@ export const PRESETS = [
 ];
 
 // los estilos que no mencionan los detalles de agua los dejan apagados
-PRESETS.forEach((p) => { p.s = { infinity: false, playa: false, cisne: false, cascada: false, ...p.s }; });
+PRESETS.forEach((p) => { p.s = { infinity: false, playa: false, cisne: false, cascada: false, spaShape: 'round', spaMount: 'raised', ...p.s }; });
 
 // el borde Sin Fin (el agua cae a un canal) existe en formas rectas y sin spa, en cualquier escenario
 export const isInfinity = (s) => !!s.infinity && (s.shape === 'rect' || s.shape === 'L') && !s.spa;
@@ -129,7 +138,7 @@ export const hasStraightSides = (s) => s.shape !== 'organic';
 
 export const DEFAULTS = () => {
   const p = PRESETS[0].s;
-  return { preset: PRESETS[0].id, night: false, dusk: false, env: 'casa', ...p, finish: [...p.finish], finishWalls: [...p.finish], finishStairs: [...p.finish] };
+  return { preset: PRESETS[0].id, night: false, dusk: false, env: 'casa', pos: {}, playaLen: 16, ...p, finish: [...p.finish], finishWalls: [...p.finish], finishStairs: [...p.finish] };
 };
 
 // Normaliza un estado (por ejemplo, de un enlace antiguo) para que tenga todos los campos
@@ -138,6 +147,7 @@ export function normalize(st) {
   o.finish = [...(o.finish || d.finish)];
   o.finishWalls = [...(o.finishWalls || o.finish)];
   o.finishStairs = [...(o.finishStairs || o.finish)];
+  o.pos = { ...(o.pos || {}) };
   if (typeof o.stairs === 'string') { const full = o.stairs === 'full'; o.stairs = o.stairs !== 'none'; if (full) o.stairsWidth = o.width; }
   return o;
 }

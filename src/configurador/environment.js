@@ -20,6 +20,7 @@ export class Environment {
   constructor(renderer, skyUniforms, uni, mobile, aniso) {
     this.renderer = renderer; this.skyU = skyUniforms; this.uni = uni; this.mobile = mobile; this.aniso = aniso;
     this.group = new THREE.Group();
+    this.setRoot = new THREE.Group(); // tumbonas: se pueden arrastrar
     this.foliage = new Foliage(uni, mobile);
     this.assets = { tex: {}, models: {}, ibl: {}, sun: null, horizon: null };
     this.mats = {}; this.geos = {}; this.glows = []; this.flames = []; this.night = 0; this.sunset = 0;
@@ -614,8 +615,8 @@ export class Environment {
   }
 
   // ---------- armado ----------
-  build({ env, deck, pool, loungers, infinity = false, depth = 1.5, shape = 'rect' }) {
-    const key = JSON.stringify([env, loungers, this.version, [infinity, infinity || env === 'montana' ? depth : 0, shape], ...[deck.x0, deck.x1, deck.z0, deck.z1, pool.minX, pool.maxX, pool.minZ, pool.maxZ].map((v) => +v.toFixed(2))]);
+  build({ env, deck, pool, loungers, infinity = false, depth = 1.5, shape = 'rect', pit = null }) {
+    const key = JSON.stringify([env, loungers, this.version, [infinity, infinity || env === 'montana' ? depth : 0, shape], env === 'montana' ? pit : 0, ...[deck.x0, deck.x1, deck.z0, deck.z1, pool.minX, pool.maxX, pool.minZ, pool.maxZ].map((v) => +v.toFixed(2))]);
     if (key === this.key) return;
     this.key = key;
     this.clear();
@@ -623,7 +624,7 @@ export class Environment {
     this.cut = null;
     const sunken = infinity && (env === 'casa' || env === 'jardin');
     if (sunken) this.cut = { x0: pool.minX, x1: pool.maxX + 3.8, z0: pool.minZ - 3.4, z1: plat.z1, deck: { x: pool.maxX, z: pool.maxZ } };
-    if (env === 'montana') montana(this, plat, { pool, infinity, depth, shape });
+    if (env === 'montana') montana(this, plat, { pool, infinity, depth, shape, pit });
     else if (env === 'mar') this.mar(deck, plat, infinity ? { pool, shape } : null);
     else {
       // casa y jardín usan la terraza ampliada cuando hay borde desbordante
@@ -633,19 +634,29 @@ export class Environment {
     }
     this.cut = null;
     // tumbonas y sombrilla al fondo, mirando a la piscina
-    if (loungers && (env === 'montana' || infinity)) {
-      // tres tumbonas en la terraza cercana, mirando al paisaje
-      const z = pool.maxZ + 1.9, x = pool.minX + 0.7;
-      [0, 1.45, 2.9].forEach((k, i) => this.lounger(x + k, z, Math.PI, i === 1 ? 'teal' : null));
-      this.sideTable(x + 0.72, z + 0.45); this.sideTable(x + 2.18, z + 0.45);
-    } else if (loungers) {
-      const zf = pool.minZ - 1.5, mx = (pool.minX + pool.maxX) / 2 + (env === 'mar' ? -1.2 : -1.4);
-      this.lounger(mx - 0.65, zf, 0, 'teal'); this.lounger(mx + 0.75, zf, 0, null);
-      this.sideTable(mx + 0.05, zf - 0.35);
-      this.parasol(mx + 1.75, zf - 0.55);
-    }
+    this.cut = null;
+    if (loungers) this.loungerSet(env === 'montana' || infinity);
     this.mergeStatic();
     this.setTime(this.night, this.sunset);
+  }
+  // tumbonas armadas alrededor del origen, mirando hacia -z
+  loungerSet(triple) {
+    const keep = this.group;
+    this.group = this.setRoot;
+    if (triple) {
+      [-1.45, 0, 1.45].forEach((x, i) => this.lounger(x, 0, Math.PI, i === 1 ? 'teal' : null));
+      this.sideTable(-0.73, 0.45); this.sideTable(0.73, 0.45);
+    } else {
+      this.lounger(-0.7, 0, Math.PI, 'teal'); this.lounger(0.7, 0, Math.PI, null);
+      this.sideTable(0, 0.35);
+      this.parasol(1.7, 0.55);
+    }
+    this.group = keep;
+  }
+  placeSet(spot) {
+    this.setRoot.position.set(spot.x, 0, spot.z);
+    this.setRoot.rotation.y = spot.ry;
+    this.setRoot.updateMatrixWorld(true);
   }
   // une las piezas fijas que comparten material: muchas menos órdenes de dibujo
   mergeStatic() {
@@ -695,6 +706,8 @@ export class Environment {
     };
     this.group.children.forEach(walk);
     this.group.clear();
+    this.setRoot.children.forEach(walk);
+    this.setRoot.clear();
   }
   dispose() {
     this.disposed = true;

@@ -183,3 +183,10 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 - El estilo «Sin Fin» ya no cambia de escenario.
 - El muro exterior usa el mismo enchape que las paredes de la piscina (`claddingMaterial`).
 - Corregido: en modo liviano, las fotos de mosaico y membrana no aparecían hasta mover la vista.
+
+### Elementos que se arrastran y opciones del spa (2026-11-28)
+
+- En la vista 3D se arrastran la escalera, la playa húmeda, el cuello de cisne, la cascada, el spa y las tumbonas. Arrastrar sobre un espacio libre sigue girando la cámara. Las posiciones van en el enlace compartido (`pos`) y hay un botón para volver a las originales (paso «Extras»).
+- Reglas: escalera y playa se pegan a cualquiera de los lados (rectangular y en L); chorros sobre el borde (en Sin Fin no se permiten los lados por donde cae el agua); spa y tumbonas sobre la terraza (las tumbonas miran al agua y esquivan el spa).
+- Spa: redondo o cuadrado, elevado o **empotrado** (a ras de la terraza; al acercarlo se pega a la piscina). La playa tiene control de largo.
+- Código: `src/configurador/movers.js` (dónde puede ir cada cosa), `drag.js` (puntero), `make_*` en `scene.js`.

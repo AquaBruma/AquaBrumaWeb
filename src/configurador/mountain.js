@@ -94,12 +94,13 @@ diffuseColor.rgb *= mix(1.0, clamp(lum / max(avg, 0.02), 0.35, 1.9), k * 0.8);`)
 
 // ---------- forma del terreno ----------
 // Devuelve h(x, z) según la terraza (deck) y la piscina (pool).
-function shapeOf({ deck, pool, infinity, depth }) {
+function shapeOf({ deck, pool, infinity, depth, pit }) {
   const hx = pool.maxX, hz = pool.maxZ;
   const bx = infinity ? hx + 0.045 : deck.x1 + 0.05;
   const bz = infinity ? -hz - 0.045 : deck.z0 - 0.05;
   const bzLeft = deck.z0 - 0.05, split = -hx - 0.06;
   const h = (x, z) => {
+    if (pit && x > pit.x0 && x < pit.x1 && z > pit.z0 && z < pit.z1) return -1.6;
     if (infinity && x > -hx - 0.04 && x < hx + 0.04 && z > -hz - 0.04 && z < hz + 0.04) return -depth - 0.5;
     if (!infinity && x > pool.minX - 0.04 && x < pool.maxX + 0.04 && z > pool.minZ - 0.04 && z < pool.maxZ + 0.04) return -depth - 0.5;
     const zb = x < split ? bzLeft : bz;
@@ -129,9 +130,9 @@ function axis(special) {
   return out.filter((v) => !exact.some((e) => Math.abs(e - v) < 0.03)).concat(exact).sort((a, b) => a - b).filter((v, i, a) => !i || v - a[i - 1] > 0.001);
 }
 
-function terrain(env, s, pool) {
-  const xs = axis([s.bx, s.split, pool.minX - 0.04, pool.maxX + 0.04]);
-  const zs = axis([s.bz, s.bzLeft, pool.minZ - 0.04, pool.maxZ + 0.04]);
+function terrain(env, s, pool, pit) {
+  const xs = axis([s.bx, s.split, pool.minX - 0.04, pool.maxX + 0.04, ...(pit ? [pit.x0, pit.x1] : [])]);
+  const zs = axis([s.bz, s.bzLeft, pool.minZ - 0.04, pool.maxZ + 0.04, ...(pit ? [pit.z0, pit.z1] : [])]);
   const nx = xs.length, nz = zs.length, pos = new Float32Array(nx * nz * 3), uv = new Float32Array(nx * nz * 2), idx = [];
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const k = j * nx + i;
@@ -388,10 +389,10 @@ function blackRail(env, x0, z0, x1, z1) {
 }
 
 // ---------- escenario completo ----------
-export function montana(env, d, { pool, infinity, depth, shape }) {
+export function montana(env, d, { pool, infinity, depth, shape, pit }) {
   const M = env.common();
-  const s = shapeOf({ deck: d, pool, infinity, depth });
-  terrain(env, s, pool);
+  const s = shapeOf({ deck: d, pool, infinity, depth, pit });
+  terrain(env, s, pool, pit);
   vegetation(env, s);
   cordillera(env);
 
