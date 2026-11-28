@@ -42,11 +42,35 @@ export function infinityEdges(shape, L, W) {
 }
 
 // Contorno de la terraza cuando hay borde desbordante (no hay piso del lado del agua que cae)
-export function infinityDeck(shape, L, W, d, wrap = 0) {
-  const hx = L / 2, hz = W / 2, e = infinityEdges(shape, L, W);
-  const inner = shape === 'L' ? [[-hx, hz], [e.nearX, hz], [e.nearX, e.zEnd], [hx, e.zEnd]] : [[-hx, hz], [hx, hz]];
-  const corner = wrap ? [[-hx - wrap, d.z0], [-hx - wrap, -hz], [-hx, -hz]] : [[-hx, d.z0]];
-  return [[d.x0, d.z0], ...corner, ...inner, [hx, d.z1], [d.x0, d.z1]];
+// Terraza del borde Sin Fin: sigue el lado seco (land va del extremo cercano al del fondo)
+export function infinityDeck(land, d, wrap = 0) {
+  const dry = land.slice().reverse(), a = dry[0], c = dry[dry.length - 1];
+  const corner = wrap ? [[a[0] - wrap, d.z0], [a[0] - wrap, a[1]]] : [[a[0], d.z0]];
+  return [[d.x0, d.z0], ...corner, ...dry, [c[0], d.z1], [d.x0, d.z1]];
+}
+
+// parte el contorno (con piscinas unidas) en el lado que se desborda y el lado seco
+export function splitOutline(pts, shape, L, W) {
+  const base = infinityEdges(shape, L, W), a = base.over[0], c = base.over[base.over.length - 1];
+  const find = (p) => pts.findIndex((q) => Math.abs(q[0] - p[0]) < 0.002 && Math.abs(q[1] - p[1]) < 0.002);
+  const i = find(a), j = find(c), n = pts.length;
+  if (i < 0 || j < 0) return base;
+  const walk = (from, to) => { const out = [pts[from]]; for (let k = from; k !== to;) { k = (k + 1) % n; out.push(pts[k]); } return out; };
+  return { ...base, over: walk(i, j), land: walk(j, i) };
+}
+
+// la misma línea desplazada "d" metros hacia afuera
+export function offsetLine(p, d) {
+  const n = p.length;
+  return p.map((q, i) => {
+    const list = [];
+    if (i > 0) list.push([q[0] - p[i - 1][0], q[1] - p[i - 1][1]]);
+    if (i < n - 1) list.push([p[i + 1][0] - q[0], p[i + 1][1] - q[1]]);
+    const ns = list.map(([dx, dz]) => { const l = Math.hypot(dx, dz) || 1; return [dz / l, -dx / l]; });
+    let x = ns.reduce((s, v) => s + v[0], 0), z = ns.reduce((s, v) => s + v[1], 0); const l = Math.hypot(x, z) || 1; x /= l; z /= l;
+    const k = 1 / Math.max(0.45, x * ns[0][0] + z * ns[0][1]);
+    return [q[0] + x * k * d, q[1] + z * k * d];
+  });
 }
 
 const NOISE = `

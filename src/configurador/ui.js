@@ -172,7 +172,7 @@ export class Configurator {
   }
   metrics() {
     const s = this.state, pts = outline(s.shape, s.length, s.width), area = polyArea(pts), per = polyPerimeter(pts);
-    const extra = isInfinity(s) ? [] : s.annex || [];
+    const extra = s.annex || [];
     const more = extra.reduce((t, a) => t + (a.w || 2.4) * (a.l || 2.2), 0), water = extra.reduce((t, a) => t + (a.w || 2.4) * (a.l || 2.2) * Math.min(a.depth || 0.6, s.depth), 0);
     return { area: area + more, per, vol: (area * s.depth + water) * 0.93, surface: area + more + per * s.depth };
   }
@@ -192,7 +192,7 @@ export class Configurator {
       case 'step': this.step = +v; this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
       case 'next': this.step = Math.min(STEPS.length - 1, this.step + 1); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
       case 'prev': this.step = Math.max(0, this.step - 1); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
-      case 'preset': { const p = PRESETS.find((x) => x.id === v); if (p) { this.target = 'all'; this.set({ ...p.s, finish: [...p.s.finish], finishWalls: [...p.s.finish], finishStairs: [...p.s.finish], pos: {}, playaLen: 16, playaAlto: 0, spaL: 2.3, spaW: 2.3, playas: null, annex: [], spas: null, saunas: s.saunas || [], lamps: null, preset: p.id }, { panel: true }); this.renderEnvs(); } break; }
+      case 'preset': { const p = PRESETS.find((x) => x.id === v); if (p) { this.target = 'all'; this.set({ ...p.s, finish: [...p.s.finish], finishWalls: [...p.s.finish], finishStairs: [...p.s.finish], pos: {}, playaLen: 16, playaAlto: 0, spaL: 2.3, spaW: 2.3, playas: null, annex: s.annex || [], spas: null, saunas: s.saunas || [], lamps: null, preset: p.id }, { panel: true }); this.renderEnvs(); } break; }
       case 'shape': this.set({ shape: v }); break;
       case 'ftype': { this.fam = 'all'; const t = FINISH_TYPES.find((x) => x.id === v); this.set(this.finishPatch([t.id, t.colors[0].id])); break; }
       case 'fcolor': this.set(this.finishPatch([this.finishOf(this.target)[0], v])); break;
@@ -339,7 +339,6 @@ export class Configurator {
   annexPanel() {
     const s = this.state;
     const head = `<h3 class="cfg-s">${tr('Piscinas combinadas', 'Combined pools')} · ${(s.annex || []).length}</h3>`;
-    if (isInfinity(s)) return head + `<p class="cfg-note">${tr('Con el borde Sin Fin no se pueden unir otras piscinas.', 'Other pools cannot be joined to an infinity edge.')}</p>`;
     const list = this.annexNow();
     if (this.ax >= list.length) this.ax = 0;
     const a = list[this.ax];
@@ -561,7 +560,7 @@ export class Configurator {
     const smix = (st && (fs2.color.id !== color.id || fs2.type.id !== type.id)) ? (en ? ` in ${T(fs2.type).toLowerCase()} ${T(fs2.color).toLowerCase()}` : ` en ${T(fs2.type).toLowerCase()} ${T(fs2.color).toLowerCase()}`) : '';
     const L = nf(s.length, 1), W = nf(s.width, 1), D = nf(s.depth, 1);
     const noCoping = isInfinity(s) || s.grate || s.coping === 'ninguno';
-    const extra = (isInfinity(s) ? (en ? ', infinity edge' : ', borde Sin Fin') : '') + (s.grate ? (en ? ', perimeter overflow grating' : ', desbordante con rejilla') : '') + ((s.saunas || []).length ? (en ? `, ${s.saunas.length} sauna(s): ${s.saunas.map((q) => q.name).join(' + ')}` : `, ${s.saunas.length} sauna(s): ${s.saunas.map((q) => q.name).join(' + ')}`) : '') + (!isInfinity(s) && (s.annex || []).length ? (en ? `, ${s.annex.length} combined pool(s)` : `, ${s.annex.length} piscina(s) combinada(s)`) : '') + (this.waterExtras() ? `, ${this.waterExtras()}` : '');
+    const extra = (isInfinity(s) ? (en ? ', infinity edge' : ', borde Sin Fin') : '') + (s.grate ? (en ? ', perimeter overflow grating' : ', desbordante con rejilla') : '') + ((s.saunas || []).length ? (en ? `, ${s.saunas.length} sauna(s): ${s.saunas.map((q) => q.name).join(' + ')}` : `, ${s.saunas.length} sauna(s): ${s.saunas.map((q) => q.name).join(' + ')}`) : '') + ((s.annex || []).length ? (en ? `, ${s.annex.length} combined pool(s)` : `, ${s.annex.length} piscina(s) combinada(s)`) : '') + (this.waterExtras() ? `, ${this.waterExtras()}` : '');
     if (en) return `${T(byId(SHAPES, s.shape)).toLowerCase()} shape, ${L} × ${W} m, ${D} m deep (≈ ${nf(m.area, 1)} m², ≈ ${nf(m.vol * 1000, 0)} liters), ${T(type).toLowerCase()} finish in ${T(color).toLowerCase()}${color.thick ? ` (${color.thick} thick)` : ''}, ${noCoping ? 'no coping' : `${T(byId(COPINGS, s.coping)).toLowerCase()} coping`}, ${T(byId(DECKS, s.deck)).toLowerCase()} deck, ${T(byId(WATERS, s.water)).toLowerCase()} water, lights: ${T(byId(LIGHTS, s.lights)).toLowerCase()}${stairs}${smix}${mix}${s.spa ? `, attached spa (${this.spaText().toLowerCase()})` : ''}${extra}`;
     return `forma ${T(byId(SHAPES, s.shape)).toLowerCase()}, ${L} × ${W} m y ${D} m de profundidad (≈ ${nf(m.area, 1)} m², ≈ ${nf(m.vol * 1000, 0)} litros), revestimiento ${T(type).toLowerCase()} ${T(color).toLowerCase()}${color.thick ? ` (espesor ${color.thick})` : ''}, ${noCoping ? 'sin borde' : `borde ${T(byId(COPINGS, s.coping)).toLowerCase()}`}, terraza ${T(byId(DECKS, s.deck)).toLowerCase()}, agua ${T(byId(WATERS, s.water)).toLowerCase()}, luces: ${T(byId(LIGHTS, s.lights)).toLowerCase()}${stairs}${smix}${mix}${s.spa ? `, con spa adosado (${this.spaText().toLowerCase()})` : ''}${extra}`;
   }

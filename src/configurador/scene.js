@@ -9,7 +9,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { outline, bounds, flatGeometry, flatXY, wallsGeometry, ribbonGeometry, worldUV, perimeterSamples } from './geometry.js';
 import { finishTexture, surfaceTexture, textureEvents } from './textures.js';
 import { findFinish, byId, isInfinity, hasStraightSides, COPINGS, DECKS, WATERS, LIGHTS } from './catalog.js';
-import { openRibbon, sheetGeometry, infinityEdges, infinityDeck, flowMaterial, swanSpout, bladeCascade } from './features.js';
+import { openRibbon, sheetGeometry, infinityEdges, infinityDeck, splitOutline, offsetLine, flowMaterial, swanSpout, bladeCascade } from './features.js';
 import { Environment } from './environment.js';
 import { createSky } from './sky.js';
 import { poolSides, sidePoint, alongCenter, snapSide, snapEdge, spaPlace, loungerPlace, lampSpots, clamp, SPA_R } from './movers.js';
@@ -380,9 +380,10 @@ if (uLampAmt > 0.001) {
     const infinity = isInfinity(state);
     const grate = !!state.grate;
     const wy = this.waterY = grate ? 0.008 : infinity ? -0.03 : -0.12; this.uni.uWY.value = wy;
-    const edges = infinity ? infinityEdges(shape, L, W) : null;
+    const edges = infinity ? splitOutline(pts, shape, L, W) : null;
     // con rejilla, el muro que se desborda se alarga en las dos puntas: la rejilla vierte sobre él
     const wrap = this.wrap = infinity && state.grate ? BAND : 0;
+    const lip = infinity ? edges.over : null; // contorno que se desborda, sin alargar
     if (wrap) { const a = edges.over[0], c = edges.over[edges.over.length - 1]; edges.over = [[a[0] - wrap, a[1]], ...edges.over.slice(1, -1), [c[0], c[1] + wrap]]; }
     this.flows = [];
 
@@ -406,12 +407,8 @@ if (uLampAmt > 0.001) {
     };
     const q = this.lite ? 0.4 : 0.85;
     let surface = pts;
-    if (infinity) {
-      const hx = L / 2, hz = W / 2, o = 0.2;
-      surface = shape === 'L'
-        ? [[-hx, -hz - o], [hx + o, -hz - o], [hx + o, edges.zEnd], [edges.nearX, edges.zEnd], [edges.nearX, hz], [-hx, hz]]
-        : [[-hx, -hz - o], [hx + o, -hz - o], [hx + o, hz], [-hx, hz]];
-    }
+    // el agua cubre el filo de los lados que se desbordan
+    if (infinity) surface = [...offsetLine(lip, 0.2), ...edges.land.slice(1, -1)];
     const water = new Reflector(flatXY(surface), { color: 0x888888, textureWidth: Math.round((this.host.clientWidth || 900) * q), textureHeight: Math.round((this.host.clientHeight || 600) * q), clipBias: 0.003, shader, multisample: this.lite ? 0 : 4 });
     water.rotation.x = -Math.PI / 2; water.position.y = wy; water.renderOrder = 5;
     const reflect = water.onBeforeRender;
@@ -455,7 +452,7 @@ if (uLampAmt > 0.001) {
     this.deckBox = { x0: dx0, x1: dx1, z0: dz0, z1: dz1 };
     const envName = state.env || 'casa';
     const o = this.env.deckRect(envName, this.deckBox, infinity);
-    this.deckArgs = { o, dm, pts, shape, L, W, infinity };
+    this.deckArgs = { o, dm, pts, shape, L, W, infinity, land: infinity ? edges.land : null };
     this.deckMesh = null;
     this.buildDeck(outer.filter((o) => o.kind === 'spa' && o.builtin));
     if (infinity) this.buildInfinity(edges, wt, dm, this.claddingMaterial(state));
@@ -487,8 +484,16 @@ if (uLampAmt > 0.001) {
     this.setLightColor(lt.rgb || [1, 0.4, 0.4]);
     const build = () => {
       const pits = outer.filter((o) => o.kind === 'spa' && o.builtin).map((o) => ({ x0: o.x - o.a + 0.07, x1: o.x + o.a - 0.07, z0: o.z - o.b + 0.07, z1: o.z + o.b - 0.07 }));
+      let envPool = bb, reach = null;
+      if (infinity && this.annexes.length) {
+        envPool = bounds(outline(shape, L, W)); reach = bb;
+        this.annexes.filter((a) => a.side && (a.side.id === 'near' || a.side.id === 'left')).forEach((a) => {
+          const [ax, az] = sidePoint(a.side, a.along - a.width / 2), [cx, cz] = sidePoint(a.side, a.along + a.width / 2, -a.run);
+          pits.push({ x0: Math.min(ax, cx) - 0.04, x1: Math.max(ax, cx) + 0.04, z0: Math.min(az, cz) - 0.04, z1: Math.max(az, cz) + 0.04 });
+        });
+      }
       const pit = pits.length ? pits : null;
-      this.env.build({ env: envName, deck: this.deckBox, pool: bb, loungers: !!state.loungers, infinity, depth: D, shape, pit, wrap });
+      this.env.build({ env: envName, deck: this.deckBox, pool: envPool, loungers: !!state.loungers, infinity, depth: D, shape, pit, wrap, reach });
       const [near, far] = envName === 'mar' ? [170, 620] : envName === 'montana' ? [60, 520] : [55, 240];
       this.scene.fog.near = near; this.scene.fog.far = far;
       this.placeLoungers();
@@ -713,7 +718,6 @@ if (uLampAmt > 0.001) {
   // ---------- piscinas combinadas ----------
   addAnnexes(pts, state) {
     this.annexes = [];
-    if (state.infinity && isInfinity(state)) return pts;
     const list = (this.live && this.live.annex) || state.annex || [];
     if (!list.length) return pts;
     const { shape, length: L, width: W } = state;
@@ -735,7 +739,10 @@ if (uLampAmt > 0.001) {
     const rects = shape === 'L'
       ? [{ x0: -hx, x1: hx, z0: -hz, z1: hz - nz }, { x0: -hx, x1: hx - nx, z0: hz - nz, z1: hz }]
       : [{ x0: -hx, x1: hx, z0: -hz, z1: hz }];
-    const SNAP = 0.7;
+    const SNAP = 0.7, overflow = state.infinity && isInfinity(state);
+    if (overflow) {
+      sides.far.lo += 1.1; sides.left.lo += 1.1; sides.near.hi -= 1.1; sides.right.hi -= 1.1;
+    }
     list.slice(0, MAX_ANNEX).forEach((a, i) => {
       let side = null;
       Object.values(sides).forEach((q) => {
@@ -744,6 +751,7 @@ if (uLampAmt > 0.001) {
       });
       const len = side.hi - side.lo;
       let run = a.l || 2.2;
+      if (len < 1) return;
       let width = Math.min(a.w || 2.4, len);
       if (len - width < SNAP) width = len;
       // se trabaja con los dos extremos: se estiran hasta la esquina o la piscina vecina para no dejar dientes
@@ -1035,10 +1043,10 @@ if (uLampAmt > 0.001) {
   }
   // piso de la terraza; con spa empotrado lleva su hueco
   buildDeck(spaHoles) {
-    const { o, dm, pts, shape, L, W, infinity } = this.deckArgs;
+    const { o, dm, pts, infinity, land } = this.deckArgs;
     if (this.deckMesh) { this.poolGroup.remove(this.deckMesh); this.deckMesh.geometry.dispose(); }
     let geometry;
-    if (infinity) geometry = flatGeometry(infinityDeck(shape, L, W, o, this.wrap), null, 0.0);
+    if (infinity) geometry = flatGeometry(infinityDeck(land, o, this.wrap), null, 0.0);
     else {
       const holes = [pts];
       (spaHoles || []).forEach((q) => {

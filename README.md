@@ -252,3 +252,8 @@ Categoría **Spas PW** en el catálogo (menú desplegable y menú del celular: �
 
 - Escalera, playas y spas integrados se arrastran de la piscina principal a las combinadas (rectangular y L) y toman la profundidad de la piscina donde quedan (`allSides()`; claves `a0:far`, etc.). El resto (cisne, cascada, luces, spas por fuera, saunas, tumbonas) ya podía ir a cualquier parte.
 - En piscina principal curva, la escalera puede ir al borde de una piscina unida.
+
+### Sin Fin y rejilla con piscinas combinadas (2026-11-28)
+
+- El borde Sin Fin funciona con piscinas unidas (rectangular y L): cae por los lados del paisaje rodeando las unidas; la rejilla va por el lado seco (`splitOutline`). Con Sin Fin las uniones guardan 1,1 m de las dos esquinas donde empieza y termina la caída.
+- Elegir un estilo ya no borra las piscinas ni las saunas agregadas.

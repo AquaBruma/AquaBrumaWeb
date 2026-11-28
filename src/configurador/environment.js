@@ -616,8 +616,8 @@ export class Environment {
   }
 
   // ---------- armado ----------
-  build({ env, deck, pool, loungers, infinity = false, depth = 1.5, shape = 'rect', pit = null, wrap = 0 }) {
-    const key = JSON.stringify([env, loungers, this.version, [infinity, infinity || env === 'montana' ? depth : 0, shape], env === 'montana' ? pit : 0, wrap, ...[deck.x0, deck.x1, deck.z0, deck.z1, pool.minX, pool.maxX, pool.minZ, pool.maxZ].map((v) => +v.toFixed(2))]);
+  build({ env, deck, pool, loungers, infinity = false, depth = 1.5, shape = 'rect', pit = null, wrap = 0, reach = null }) {
+    const key = JSON.stringify([env, loungers, this.version, [infinity, infinity || env === 'montana' ? depth : 0, shape], env === 'montana' ? pit : 0, wrap, reach, ...[deck.x0, deck.x1, deck.z0, deck.z1, pool.minX, pool.maxX, pool.minZ, pool.maxZ].map((v) => +v.toFixed(2))]);
     if (key === this.key) return;
     this.key = key;
     this.clear();
@@ -625,7 +625,8 @@ export class Environment {
     const plat = this.deckRect(env, deck, infinity);
     this.cut = null;
     const sunken = infinity && (env === 'casa' || env === 'jardin');
-    if (sunken) this.cut = { x0: pool.minX - wrap, x1: pool.maxX + 3.8, z0: pool.minZ - 3.4, z1: plat.z1, deck: { x: pool.maxX, z: pool.maxZ } };
+    const far = reach || pool;
+    if (sunken) this.cut = { x0: pool.minX - wrap, x1: far.maxX + 3.8, z0: far.minZ - 3.4, z1: plat.z1, deck: { x: pool.maxX, z: pool.maxZ } };
     if (env === 'montana') montana(this, plat, { pool, infinity, depth, shape, pit, wrap });
     else if (env === 'mar') this.mar(deck, plat, infinity ? { pool, shape } : null);
     else {
