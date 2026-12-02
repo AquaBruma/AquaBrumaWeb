@@ -548,3 +548,112 @@ html.aqs-open body { overflow: hidden; }
 @keyframes aqsIn { from { opacity: 0; transform: translateY(-10px) scale(.985); } to { opacity: 1; transform: none; } }
 @media (max-width: 640px) { #aq-search { padding: 0; } .aqs-box { width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; border: 0; } .aqs-th { width: 56px; height: 42px; } .aqs-pdf span { display: none; } }
 @media (prefers-reduced-motion: reduce) { .aqs-back, .aqs-box { animation: none; } }
+
+/* Tutoriales guiados (tutorial.js): ventana emergente con capturas reales y animaciones */
+#aq-tuto { position: fixed; inset: 0; z-index: 150; display: flex; align-items: center; justify-content: center; padding: 16px; }
+html.tt-open body { overflow: hidden; }
+.tt-back { position: absolute; inset: 0; background: rgb(10 31 46 / .74); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: aqsFade .25s ease; }
+.tt-box { position: relative; width: min(960px, 100%); max-height: 100%; overflow-y: auto; background: #0f2a3d; color: #f3ede9; border: 1px solid rgb(243 237 233 / .14); border-radius: 1.5rem; box-shadow: 0 30px 90px -20px rgba(0, 0, 0, .65); animation: aqsIn .3s cubic-bezier(.2, .8, .2, 1); }
+.tt-x { position: absolute; top: 12px; right: 12px; z-index: 8; width: 38px; height: 38px; border-radius: 9999px; border: 1px solid rgb(243 237 233 / .3); background: rgb(15 42 61 / .72); color: #f3ede9; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background .25s, color .25s, transform .3s; }
+.tt-x:hover { background: #b2cbe9; color: #0f2a3d; transform: rotate(90deg); }
+.tt-stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #0a1f2e; border-radius: 1.5rem 1.5rem 0 0; opacity: 0; transition: opacity .45s ease; }
+.tt-stage.in { opacity: 1; }
+.tt-imgwrap { position: absolute; inset: 0; overflow: hidden; }
+.tt-img { width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 55%; will-change: transform; display: block; }
+.tt-panel { position: absolute; z-index: 2; top: 7%; right: 3.5%; width: 34%; display: flex; flex-direction: column; gap: .75em; padding: 1.1em; font-size: clamp(8px, 1.32vw, 13px); background: rgb(15 42 61 / .88); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid rgb(243 237 233 / .18); border-radius: 1.1em; box-shadow: 0 14px 40px -12px rgba(0, 0, 0, .55); color: #f3ede9; }
+.tt-pt { margin: 0; font-size: 1.08em; font-weight: 400; }
+.tt-ph { margin: .35em 0 0; font-size: .78em; letter-spacing: .14em; text-transform: uppercase; color: #b2cbe9; }
+.tt-row { display: flex; flex-wrap: wrap; gap: .45em; }
+.tt-chip { border: 1px solid rgb(243 237 233 / .28); border-radius: 9999px; padding: .4em .95em; color: rgb(243 237 233 / .88); transition: background .35s, color .35s, border-color .35s; }
+.tt-chip.on { background: #b2cbe9; color: #0f2a3d; border-color: #b2cbe9; }
+.tt-sw { width: 2.2em; height: 2.2em; border-radius: .55em; border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgb(243 237 233 / .22); transition: box-shadow .35s, border-color .35s; }
+.tt-sw.on { border-color: #b2cbe9; box-shadow: 0 0 0 .22em rgb(178 203 233 / .32); }
+.tt-tog { display: flex; align-items: center; justify-content: space-between; gap: 1em; padding: .65em .85em; border-radius: .85em; border: 1px solid rgb(243 237 233 / .2); }
+.tt-tog i { position: relative; flex: 0 0 auto; width: 2.5em; height: 1.35em; border-radius: 9999px; background: rgb(243 237 233 / .25); transition: background .35s; }
+.tt-tog i::after { content: ''; position: absolute; top: .15em; left: .15em; width: 1.05em; height: 1.05em; border-radius: 50%; background: #fff; transition: transform .35s; }
+.tt-tog.on i { background: #b2cbe9; }
+.tt-tog.on i::after { transform: translateX(1.15em); }
+.tt-sl-h { display: flex; justify-content: space-between; font-size: .92em; }
+.tt-sl-h b { font-weight: 400; color: #b2cbe9; }
+.tt-sl-t { position: relative; height: .38em; margin: .8em 0 .5em; border-radius: 9999px; background: rgb(243 237 233 / .22); }
+.tt-sl-t u { position: absolute; left: 0; top: 0; bottom: 0; width: var(--p); border-radius: inherit; background: #b2cbe9; text-decoration: none; transition: width .9s cubic-bezier(.3, .1, .2, 1); }
+.tt-sl-t s { position: absolute; left: var(--p); top: 50%; width: 1.15em; height: 1.15em; margin: -.58em 0 0 -.58em; border-radius: 50%; background: #fff; text-decoration: none; box-shadow: 0 2px 6px rgba(0, 0, 0, .4); transition: left .9s cubic-bezier(.3, .1, .2, 1); }
+.tt-btn { display: block; text-align: center; border: 1px solid rgb(243 237 233 / .3); border-radius: 9999px; padding: .75em 1em; transition: transform .25s, box-shadow .25s; }
+.tt-btn.p { background: #b2cbe9; color: #0f2a3d; border-color: #b2cbe9; font-weight: 500; }
+.tt-btn.hit { transform: scale(.97); box-shadow: 0 0 0 .3em rgb(178 203 233 / .35); }
+.tt-cur { position: absolute; left: 0; top: 0; z-index: 6; opacity: 0; pointer-events: none; transition: transform .8s cubic-bezier(.45, .05, .2, 1), opacity .3s; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .5)); }
+.tt-cur.on { opacity: 1; }
+.tt-cur.grab path { fill: #7cc4ea; }
+.tt-rip { position: absolute; z-index: 5; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; border: 2px solid #b2cbe9; opacity: 0; pointer-events: none; }
+.tt-rip.go { animation: ttRip .75s ease-out; }
+@keyframes ttRip { 0% { opacity: .95; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.9); } }
+/* pantallas hechas con piezas (catálogo de spas) */
+.tt-mock { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1em; padding: 5% 6%; font-size: clamp(9px, 1.5vw, 14px); color: #f3ede9; background: radial-gradient(120% 90% at 30% 20%, #16384f 0%, #0a1f2e 70%); }
+.tt-two { display: flex; gap: 4%; width: 100%; justify-content: center; }
+.tt-tile { flex: 1; max-width: 42%; text-align: center; padding: 1em; border-radius: 1.2em; background: rgb(22 56 79 / .7); border: 1px solid rgb(243 237 233 / .14); transition: border-color .4s, box-shadow .4s; }
+.tt-tile.on { border-color: #b2cbe9; box-shadow: 0 0 0 .25em rgb(178 203 233 / .25); }
+.tt-tile img { width: 100%; height: 11.5em; object-fit: contain; }
+.tt-tile b { display: block; font-weight: 400; font-size: 1.3em; margin-top: .3em; }
+.tt-tile small { color: rgb(243 237 233 / .6); }
+.tt-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8em; width: 58%; }
+.tt-mini { height: 9.5em; padding: .6em; border-radius: .9em; background: rgb(22 56 79 / .7); transition: opacity .7s, filter .7s; }
+.tt-mini img { width: 100%; height: 100%; object-fit: contain; }
+.tt-mock.filtered .tt-mini:not(.keep) { opacity: .14; filter: grayscale(1); }
+.tt-split { display: flex; align-items: center; gap: 5%; width: 100%; }
+.tt-big { flex: 1.2; }
+.tt-big img { width: 100%; height: 19em; object-fit: contain; }
+.tt-cols { flex: 1; display: flex; gap: 10%; }
+.tt-ch { margin: 0 0 .8em; font-size: .8em; letter-spacing: .18em; text-transform: uppercase; color: #b2cbe9; }
+.tt-item { display: flex; align-items: center; gap: .8em; padding: .4em .5em; margin-bottom: .35em; border-radius: .85em; transition: background .35s; }
+.tt-item.on { background: rgb(243 237 233 / .09); }
+.tt-q { flex: 0 0 auto; width: 2.7em; height: 2.7em; border-radius: .65em; border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgb(243 237 233 / .2); }
+.tt-item.on .tt-q { border-color: #b2cbe9; }
+.tt-table { width: 80%; display: flex; flex-direction: column; gap: .35em; }
+.tt-table > div { display: grid; grid-template-columns: .9fr 1.2fr 1.2fr; gap: 1em; padding: .45em .9em; border-radius: .7em; background: rgb(22 56 79 / .6); opacity: 0; transform: translateY(8px); transition: opacity .5s, transform .5s; }
+.tt-table > div.show { opacity: 1; transform: none; }
+.tt-table span { color: rgb(243 237 233 / .6); }
+.tt-table b { font-weight: 400; }
+.tt-table b.d { color: #b2cbe9; }
+.tt-doc { flex: 1; text-align: center; }
+.tt-doc p { margin: 0; font-size: 1.3em; }
+.tt-doc small { display: block; color: rgb(243 237 233 / .6); margin: .3em 0 1.2em; }
+.tt-pdf { width: 6.2em; height: 7.8em; margin: 0 auto 1em; border-radius: .8em; background: rgb(243 237 233 / .08); border: 1px solid rgb(243 237 233 / .25); display: flex; align-items: center; justify-content: center; }
+.tt-pdf b { color: #b2cbe9; letter-spacing: .2em; font-weight: 500; }
+.tt-search { width: 74%; }
+.tt-bar { display: flex; align-items: center; gap: .9em; padding: .95em 1.2em; border-radius: 1em; background: #0f2a3d; border: 1px solid rgb(243 237 233 / .22); }
+.tt-mag { flex: 0 0 auto; width: 1.05em; height: 1.05em; border: 2px solid #b2cbe9; border-radius: 50%; position: relative; }
+.tt-mag::after { content: ''; position: absolute; width: 2px; height: .55em; background: #b2cbe9; right: -.28em; bottom: -.38em; transform: rotate(-45deg); }
+.tt-type { flex: 1; font-style: normal; min-height: 1.2em; }
+.tt-type::after { content: ''; display: inline-block; width: 1px; height: 1.05em; margin-left: 2px; vertical-align: -.15em; background: #b2cbe9; animation: ttCaret 1s steps(1) infinite; }
+@keyframes ttCaret { 50% { opacity: 0; } }
+.tt-bar kbd { font: inherit; font-size: .75em; border: 1px solid rgb(243 237 233 / .25); border-radius: .4em; padding: .15em .5em; color: rgb(243 237 233 / .6); }
+.tt-res { margin-top: .7em; display: flex; flex-direction: column; gap: .5em; }
+.tt-r { display: flex; align-items: center; gap: 1em; padding: .6em .9em; border-radius: 1em; background: rgb(22 56 79 / .65); }
+.tt-r img { width: 5.2em; height: 3.8em; object-fit: contain; }
+.tt-r b { display: block; font-weight: 400; }
+.tt-r small { color: rgb(243 237 233 / .65); }
+.tt-r mark { background: rgb(178 203 233 / .3); color: inherit; border-radius: .2em; padding: 0 .15em; }
+/* texto, controles y pie */
+.tt-info { padding: 1.1rem 1.4rem 1rem; }
+.tt-cap { display: flex; gap: 1rem; align-items: flex-start; }
+.tt-n { flex: 0 0 auto; margin-top: .15rem; padding: .25rem .65rem; border-radius: 9999px; border: 1px solid rgb(178 203 233 / .6); color: #b2cbe9; font-size: 11px; letter-spacing: .12em; }
+.tt-t { margin: 0 0 .25rem; font-size: 1.2rem; font-weight: 400; color: #f3ede9; }
+.tt-d { margin: 0; font-size: .92rem; font-weight: 300; line-height: 1.55; color: rgb(243 237 233 / .75); }
+.tt-ctrl { display: flex; align-items: center; gap: .8rem; margin-top: 1rem; }
+.tt-pp, .tt-nav { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 9999px; border: 1px solid rgb(243 237 233 / .3); color: #f3ede9; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 18px; line-height: 1; transition: background .25s, color .25s; }
+.tt-pp:hover, .tt-nav:hover { background: #b2cbe9; color: #0f2a3d; border-color: #b2cbe9; }
+.tt-segs { flex: 1; display: flex; gap: 6px; }
+.tt-seg { position: relative; flex: 1; height: 4px; padding: 0; border: 0; border-radius: 9999px; background: rgb(243 237 233 / .22); cursor: pointer; }
+.tt-seg::after { content: ''; position: absolute; inset: -12px 0; }
+.tt-seg i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: inherit; background: #b2cbe9; }
+#aq-tuto.paused .tt-seg i { transition: none !important; }
+.tt-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .9rem; font-size: .8rem; color: rgb(243 237 233 / .6); }
+.tt-chk { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; }
+.tt-chk input { accent-color: #b2cbe9; }
+.tt-skip { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: #b2cbe9; cursor: pointer; background: none; border: 0; }
+.tt-skip:hover { text-decoration: underline; }
+/* botón «?» de ayuda */
+.tt-help { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 9999px; border: 1px solid rgb(243 237 233 / .35); color: inherit; font-size: 15px; line-height: 1; cursor: pointer; transition: background .25s, color .25s; }
+.tt-help:hover { background: #b2cbe9; color: #0f2a3d; border-color: #b2cbe9; }
+@media (max-width: 560px) { #aq-tuto { padding: 0; align-items: flex-end; } .tt-box { border-radius: 1.2rem 1.2rem 0 0; } .tt-stage { border-radius: 1.2rem 1.2rem 0 0; } .tt-panel { display: none; } .tt-info { padding: 1rem; } .tt-t { font-size: 1.05rem; } .tt-d { font-size: .86rem; } }
+@media (prefers-reduced-motion: reduce) { .tt-img { transition: none !important; } .tt-back, .tt-box { animation: none; } }

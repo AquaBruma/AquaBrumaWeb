@@ -386,6 +386,7 @@ def build(pg):
 <script src="/advisors.js?v={VER}"></script>
 <script src="/page.js?v={VER}"></script>
 <script src="/buscador.js?v={VER}" defer></script>
+<script src="/tutorial.js?v={VER}" defer></script>
 </body>
 </html>
 '''

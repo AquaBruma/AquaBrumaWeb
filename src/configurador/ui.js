@@ -69,7 +69,7 @@ export class Configurator {
         <div class="cfg-top">
           <button type="button" class="cfg-btn cfg-back" data-act="close">${I.back}<span data-lbl="close">Volver</span></button>
           <p class="cfg-title"><span data-lbl="title">Diseña tu piscina</span></p>
-          <div class="cfg-top-r"><button type="button" class="cfg-ico" data-act="full" data-lbl-t="full">${I.full}</button><button type="button" class="cfg-ico" data-act="theme" aria-label="Fondo claro / oscuro" title="Fondo claro / oscuro">${I.bulb}</button><button type="button" class="cfg-ico" data-act="close" aria-label="Cerrar">${I.close}</button></div>
+          <div class="cfg-top-r"><button type="button" class="cfg-ico" data-act="tuto" aria-label="Tutorial" title="Tutorial"><span style="font-size:15px;line-height:1;font-weight:500">?</span></button><button type="button" class="cfg-ico" data-act="full" data-lbl-t="full">${I.full}</button><button type="button" class="cfg-ico" data-act="theme" aria-label="Fondo claro / oscuro" title="Fondo claro / oscuro">${I.bulb}</button><button type="button" class="cfg-ico" data-act="close" aria-label="Cerrar">${I.close}</button></div>
         </div>
         <div class="cfg-envs" data-envs role="group"></div>
         <div class="cfg-tools" data-tools role="toolbar"></div>
@@ -102,7 +102,7 @@ export class Configurator {
     document.documentElement.classList.add('modal-open', 'cfg-open');
     this.wide = false; this.noPanel = false; this.syncWide();
     this.renderAll();
-    const done = () => { this.q('[data-loading]').classList.add('off'); this.showHint(); };
+    const done = () => { this.q('[data-loading]').classList.add('off'); this.showHint(); setTimeout(() => { if (this.openState && window.AQTuto) window.AQTuto.maybeShow('pool'); }, 500); };
     if (!this.scene) {
       setTimeout(() => {
         try {
@@ -189,6 +189,7 @@ export class Configurator {
     switch (a) {
       case 'close': this.close(); break;
       case 'full': this.toggleFull(); break;
+      case 'tuto': if (window.AQTuto) window.AQTuto.open('pool'); break;
       case 'theme': { const b = document.getElementById('theme-toggle'); if (b) b.click(); break; }
       case 'step': this.step = +v; this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
       case 'next': this.step = Math.min(STEPS.length - 1, this.step + 1); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
