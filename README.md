@@ -320,3 +320,8 @@ Agregado al catálogo de Spas PW: 7 personas, 220 × 220 × 90 cm, 1.400 L, 37 c
 
 - **Imágenes de los simuladores** (`src/watermark.js`, usado por `capture()` de `src/configurador/ui.js` y `src/sauna/ui.js`): el logo de AquaBruma (versión clara y oscura, `aquabruma-logo.png` y `aquabruma-logo-dark.png`) se repite en diagonal sobre toda la imagen y hay un logo firme abajo a la derecha, encima de la franja con los datos del diseño. Si el logo no carga, se usan las letras «aquabruma».
 - **Fichas técnicas en PDF**: se publican sin marca de agua (decisión del cliente); solo se les baja el peso de las fotos.
+
+## Comparador de spas: PW y las dos marcas
+
+- Los spas PW tienen botón «+ Comparar» en la tarjeta y en el detalle, igual que los Jacuzzi. Se pueden comparar dos PW, dos Jacuzzi o uno de cada marca. La selección se conserva al pasar del catálogo de Jacuzzi al de PW (`open()` solo la borra al abrir otras categorías) y la barra inferior muestra la foto y el nombre de cada uno.
+- La vista de comparación (`compareHTML` en `index.html`) usa los datos de las fichas (`stats`): marca, colección o referencia, año (Jacuzzi), capacidad, medidas, agua, chorros, pesos, colores de carcasa, gabinete y cómo se ve (visor 3D o fotos). Las diferencias salen resaltadas. Cada columna trae «Ver ficha» (también de la otra marca) y la ficha técnica en PDF; «Personalizar en 3D» solo para Jacuzzi.

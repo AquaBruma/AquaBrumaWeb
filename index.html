@@ -168,9 +168,9 @@
 
 
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="tailwind.css?v=20261201t">
+<link rel="stylesheet" href="tailwind.css?v=20261201u">
 
-<link rel="stylesheet" href="site.css?v=20261201t">
+<link rel="stylesheet" href="site.css?v=20261201u">
 </head>
 
 <body class="bg-ink text-cream antialiased font-light overflow-hidden">
@@ -1015,8 +1015,8 @@
       if (window.AQCfg) return Promise.resolve();
       if (p) return p;
       p = new Promise((res, rej) => {
-        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'configurador.css?v=20261201t'; document.head.appendChild(l);
-        const s = document.createElement('script'); s.src = 'configurador.js?v=20261201t'; s.onload = res; s.onerror = () => { p = null; rej(); }; document.head.appendChild(s);
+        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'configurador.css?v=20261201u'; document.head.appendChild(l);
+        const s = document.createElement('script'); s.src = 'configurador.js?v=20261201u'; s.onload = res; s.onerror = () => { p = null; rej(); }; document.head.appendChild(s);
       });
       return p;
     }
@@ -1032,8 +1032,8 @@
       if (window.AQSauna) return Promise.resolve();
       if (ps) return ps;
       ps = new Promise((res, rej) => {
-        if (!document.querySelector('link[href^="configurador.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'configurador.css?v=20261201t'; document.head.appendChild(l); }
-        const sc = document.createElement('script'); sc.src = 'sauna.js?v=20261201t'; sc.onload = res; sc.onerror = () => { ps = null; rej(); }; document.head.appendChild(sc);
+        if (!document.querySelector('link[href^="configurador.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'configurador.css?v=20261201u'; document.head.appendChild(l); }
+        const sc = document.createElement('script'); sc.src = 'sauna.js?v=20261201u'; sc.onload = res; sc.onerror = () => { ps = null; rej(); }; document.head.appendChild(sc);
       });
       return ps;
     }
@@ -1061,16 +1061,16 @@
     } catch (err) {}
   })();
 </script>
-<script src="i18n-en.js?v=20261201t"></script>
-<script src="i18n-pages-en.js?v=20261201t"></script>
-<script src="i18n-pw-en.js?v=20261201t"></script>
-<script src="i18n.js?v=20261201t"></script>
-<script src="cookies.js?v=20261201t"></script>
-<script src="advisors.js?v=20261201t"></script>
-<script src="spas-data.js?v=20261201t"></script>
-<script src="spaspw-data.js?v=20261201t"></script>
-<script src="fichas-data.js?v=20261201t"></script>
-<script src="catalogo-data.js?v=20261201t"></script>
+<script src="i18n-en.js?v=20261201u"></script>
+<script src="i18n-pages-en.js?v=20261201u"></script>
+<script src="i18n-pw-en.js?v=20261201u"></script>
+<script src="i18n.js?v=20261201u"></script>
+<script src="cookies.js?v=20261201u"></script>
+<script src="advisors.js?v=20261201u"></script>
+<script src="spas-data.js?v=20261201u"></script>
+<script src="spaspw-data.js?v=20261201u"></script>
+<script src="fichas-data.js?v=20261201u"></script>
+<script src="catalogo-data.js?v=20261201u"></script>
 <script>
   // Inicio siempre arriba (también al volver con los botones atrás/adelante del navegador)
   window.scrollTo(0, 0);
@@ -1652,7 +1652,7 @@
         </button>`;
       }).join('');
       const cards = prods.map((p) => {
-        if (p.colors) return cardPW(p);
+        if (p.colors) return `<div class="relative">${cardPW(p)}<button type="button" data-compare="${p.id}" aria-pressed="false" class="cat-cmp absolute top-4 right-4 z-10 rounded-full bg-ink/70 backdrop-blur-sm border border-white/25 px-3 py-1.5 text-[10px] tracking-widest2 uppercase text-cream/90 hover:border-sky hover:text-sky"><span class="cat-cmp-t">+ Comparar</span></button></div>`;
         const a = photoOf(p, 0), b = photoOf(p, 1);
         const card = `<button type="button" data-product="${p.id}" class="cat-card group text-left rounded-3xl overflow-hidden bg-ink3/50 border border-white/5 card-fx ${p.embed ? 'w-full h-full block' : ''}">
           <div class="relative aspect-[4/3] overflow-hidden ${p.img ? '' : 'bg-ink2'}">
@@ -1717,35 +1717,46 @@ ${overview ? '<div class="pt-4"></div>' : subs.length ? (collectionIntro() || `<
       </section>`;
     }
 
-    // Comparar dos spas: fotos a la par y tabla de características (las filas con datos reales salen de spas-data.js)
-    const findProduct = (id) => cat().products.find((x) => x.id === id);
+    // Comparar dos spas (Jacuzzi, PW o uno de cada marca): fotos a la par y tabla de características
+    const spaProducts = () => ['spas', 'spaspw'].flatMap((k) => (window.AQ_CATALOG[k] || {}).products || []);
+    const findProduct = (id) => spaProducts().find((x) => x.id === id);
+    const imgOf = (p) => p.img || ((p.cover || [])[0] || {}).s || '';
+    const brandOf = (p) => (p.embed ? 'Jacuzzi®' : 'PW');
+    const shortName = (p) => (p.embed ? p.name.replace('Jacuzzi® ', '') : 'PW ' + p.name);
     function compareHTML() {
       const c = cat();
       const pair = cmp.map(findProduct);
-      const labels = window.AQ_SPA_SPEC_LABELS || [];
+      const labels = [['capacidad', 'Capacidad'], ['medidas', 'Medidas'], ['volumen', 'Volumen de agua'], ['chorros', 'Chorros'], ['peso_vacio', 'Peso vacío'], ['peso_lleno', 'Peso lleno']];
+      const statOf = (k) => (p) => (p.stats || p.info || {})[k] || '—';
+      const brands = [...new Set(pair.map(brandOf))], anyJz = pair.some((p) => p.embed), bothJz = pair.every((p) => p.embed);
       const rows = [
-        ['Colección', (p) => p.sub.replace('Colección ', 'Jacuzzi ')],
-        ['Año del modelo', (p) => p.specs[0][1]],
-        ...labels.filter(([k]) => pair.some((p) => (p.info || {})[k])).map(([k, label]) => [label, (p) => (p.info || {})[k] || '—'])
+        ['Marca', (p) => (p.embed ? 'Jacuzzi®' : 'PW (Premier Wellness)'), true],
+        ['Colección / referencia', (p) => (p.embed ? p.sub.replace('Colección ', 'Jacuzzi ') : 'Ref. ' + p.ref), true],
+        ...(anyJz ? [['Año del modelo', (p) => (p.embed ? p.specs[0][1] : '—')]] : []),
+        ...labels.filter(([k]) => pair.some((p) => (p.stats || p.info || {})[k])).map(([k, label]) => [label, statOf(k)]),
+        ['Colores de carcasa', (p) => (p.embed ? (p.shell || []).map((x) => x.name).join(', ') : (p.colors || []).map((x) => x.name).join(', ')) || '—'],
+        ['Gabinete', (p) => (p.embed ? (p.cabinet || []).map((x) => x.name).join(', ') : 'Negro') || '—'],
+        ['Cómo verlo', (p) => (p.embed ? 'Visor 3D y realidad aumentada' : 'Fotos en cada color'), true]
       ];
-      const hasData = labels.some(([k]) => pair.some((p) => (p.info || {})[k]));
+      const hasData = labels.some(([k]) => pair.some((p) => (p.stats || p.info || {})[k]));
       const column = (p) => `<article class="rounded-3xl overflow-hidden bg-ink3/50 border border-white/5 flex flex-col">
-          <div class="cat-cmp-media relative" data-id="${p.id}" style="aspect-ratio:4/3"><img src="${esc(p.img)}" alt="${esc(p.name)}" class="absolute inset-0 w-full h-full object-cover"></div>
+          <div class="cat-cmp-media relative bg-ink2" data-id="${p.id}" style="aspect-ratio:4/3"><img src="${esc(imgOf(p))}" alt="${esc(p.name)}" class="absolute inset-0 w-full h-full ${p.embed ? 'object-cover' : 'object-contain'}"${p.embed ? '' : ' style="padding:2.5rem 1rem 1rem"'}></div>
           <div class="p-6 md:p-8 flex flex-col gap-5 flex-1">
             <div>
-              <p class="text-sky text-[11px] tracking-widest2 uppercase mb-2">${esc(p.sub.replace('Colección ', 'Jacuzzi '))}</p>
+              <p class="text-sky text-[11px] tracking-widest2 uppercase mb-2">${p.embed ? esc(p.sub.replace('Colección ', 'Jacuzzi ')) : 'Spas PW · ' + esc(p.ref)}</p>
               <h3 class="text-2xl md:text-3xl font-light tracking-tight">${esc(p.name)}</h3>
             </div>
             <div class="mt-auto flex flex-wrap gap-3">
-              <button type="button" data-cmp3d="${p.id}" class="inline-flex items-center gap-2 rounded-full bg-sky hover:bg-mist text-ink transition-colors duration-300 text-[10px] tracking-widest2 uppercase px-5 py-3 font-medium">Personalizar en 3D</button>
+              ${p.embed ? `<button type="button" data-cmp3d="${p.id}" class="inline-flex items-center gap-2 rounded-full bg-sky hover:bg-mist text-ink transition-colors duration-300 text-[10px] tracking-widest2 uppercase px-5 py-3 font-medium">Personalizar en 3D</button>` : ''}
               <button type="button" data-product="${p.id}" class="inline-flex items-center gap-2 rounded-full border border-sky/60 text-sky hover:bg-sky hover:text-ink transition-colors duration-300 text-[10px] tracking-widest2 uppercase px-5 py-3">Ver ficha ${ARROW}</button>
+              ${p.ficha ? `<a href="${esc(p.ficha.url)}" download="${esc(p.ficha.name)}" class="inline-flex items-center rounded-full border border-white/25 hover:border-sky hover:text-sky transition-colors duration-300 text-[10px] tracking-widest2 uppercase px-5 py-3">Ficha técnica (PDF)</a>` : ''}
               <button type="button" data-cmp-rm="${p.id}" class="inline-flex items-center rounded-full border border-white/25 hover:border-sky hover:text-sky transition-colors duration-300 text-[10px] tracking-widest2 uppercase px-5 py-3">Quitar</button>
             </div>
           </div>
         </article>`;
-      const table = rows.map(([label, get]) => {
+      const table = rows.map(([label, get, plain]) => {
         const [x, y] = pair.map(get);
-        const diff = x !== y;
+        const diff = !plain && x !== y;
         return `<div class="cat-cmp-row px-5 md:px-8 py-4">
           <p class="text-[10px] tracking-widest2 uppercase text-cream/55 mb-2">${esc(label)}</p>
           <div class="grid grid-cols-2 gap-6"><p class="${diff ? 'text-sky' : 'text-cream/85'}">${esc(x)}</p><p class="${diff ? 'text-sky' : 'text-cream/85'}">${esc(y)}</p></div>
@@ -1758,18 +1769,18 @@ ${overview ? '<div class="pt-4"></div>' : subs.length ? (collectionIntro() || `<
           <span class="text-cream/80">Comparar</span>
         </nav>
         <header class="mb-10">
-          <p class="text-sky text-[11px] tracking-widest2 uppercase mb-3">Spas Jacuzzi&reg;</p>
+          <p class="text-sky text-[11px] tracking-widest2 uppercase mb-3">${brands.length > 1 ? 'Jacuzzi&reg; y PW' : brands[0] === 'PW' ? 'Spas PW' : 'Spas Jacuzzi&reg;'}</p>
           <h2 id="cat-title" class="text-4xl md:text-5xl font-light tracking-tight">Comparar dos spas</h2>
         </header>
-        <div class="flex flex-wrap items-center gap-x-6 gap-y-3 mb-6">
+        ${bothJz ? `<div class="flex flex-wrap items-center gap-x-6 gap-y-3 mb-6">
           <button type="button" data-cmp3d-both class="inline-flex items-center gap-3 rounded-full bg-sky hover:bg-mist text-ink transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5 font-medium">Ver los dos en 3D y personalizar</button>
           <p class="text-cream/60 text-xs font-light max-w-xl">Cada visor se personaliza por separado: elige los mismos acabados en los dos para compararlos de igual a igual.</p>
-        </div>
+        </div>` : ''}
         <div class="grid md:grid-cols-2 gap-5 md:gap-6">${pair.map(column).join('')}</div>
         <section class="mt-8 rounded-3xl border border-white/10 overflow-hidden" aria-label="Comparación de características">${table}</section>
-        ${hasData ? '' : `<p class="text-cream/60 text-sm font-light mt-6 max-w-2xl">¿Quieres la comparación completa con capacidad, medidas, volumen de agua y chorros? Un asesor te la envía con las fichas técnicas de Jacuzzi&reg;.</p>`}
+        ${hasData ? '' : `<p class="text-cream/60 text-sm font-light mt-6 max-w-2xl">¿Quieres la comparación completa con capacidad, medidas, volumen de agua y chorros? Un asesor te la envía con las fichas técnicas.</p>`}
         <div class="flex flex-wrap items-center gap-3 mt-8">
-          <a href="${waLink('Hola, estoy comparando los spas ' + pair.map((p) => p.name).join(' y ') + '. ¿Me pueden asesorar?')}" target="_blank" rel="noopener" class="inline-flex items-center gap-3 rounded-full bg-sky hover:bg-mist text-ink transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5 font-medium">Pedir asesoría sobre estos dos</a>
+          <a href="${waLink('Hola, estoy comparando los spas ' + pair.map((p) => p.embed ? p.name : 'PW ' + p.name).join(' y ') + '. ¿Me pueden asesorar?')}" target="_blank" rel="noopener" class="inline-flex items-center gap-3 rounded-full bg-sky hover:bg-mist text-ink transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5 font-medium">Pedir asesoría sobre estos dos</a>
           <button type="button" data-act="list" class="inline-flex items-center gap-3 rounded-full border border-white/25 hover:border-sky hover:text-sky transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5">Elegir otros</button>
         </div>
         ${formHTML(' y la comparación de «' + esc(pair[0].name) + '» con «' + esc(pair[1].name) + '»')}`;
@@ -1827,7 +1838,7 @@ ${overview ? '<div class="pt-4"></div>' : subs.length ? (collectionIntro() || `<
       const slot = (id) => {
         const p = id && findProduct(id);
         return p
-          ? `<div class="flex items-center gap-3 rounded-2xl bg-cream/10 pl-2 pr-2 py-2 min-w-0 flex-1"><img src="${esc(p.img)}" alt="" class="w-12 h-9 rounded-lg object-cover flex-shrink-0"><span class="text-sm truncate">${esc(p.name.replace('Jacuzzi® ', ''))}</span><button type="button" data-cmp-rm="${p.id}" aria-label="Quitar ${esc(p.name)}" class="ml-auto w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-cream/70 hover:text-ink hover:bg-sky transition-colors"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`
+          ? `<div class="flex items-center gap-3 rounded-2xl bg-cream/10 pl-2 pr-2 py-2 min-w-0 flex-1"><img src="${esc(imgOf(p))}" alt="" class="w-12 h-9 rounded-lg ${p.embed ? 'object-cover' : 'object-contain'} flex-shrink-0"><span class="text-sm truncate">${esc(shortName(p))}</span><button type="button" data-cmp-rm="${p.id}" aria-label="Quitar ${esc(p.name)}" class="ml-auto w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-cream/70 hover:text-ink hover:bg-sky transition-colors"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`
           : `<div class="flex items-center rounded-2xl border border-dashed border-cream/25 px-4 py-3 text-xs text-cream/60 flex-1">Elige otro spa</div>`;
       };
       bar.innerHTML = `<div class="pointer-events-auto max-w-3xl mx-auto rounded-3xl bg-ink/95 backdrop-blur-md border border-cream/20 shadow-2xl shadow-black/50 p-3 flex flex-wrap items-center gap-3">
@@ -2182,6 +2193,7 @@ ${overview ? '<div class="pt-4"></div>' : subs.length ? (collectionIntro() || `<
             <div class="flex flex-wrap items-center gap-3">
               <a id="pw-wa" href="${waLink('Hola, me interesa el spa «' + p.name + '» (Spas PW) en color ' + col.name + '. ¿Me pueden dar más información?')}" target="_blank" rel="noopener" class="inline-flex items-center gap-3 rounded-full bg-sky hover:bg-mist text-ink transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-7 py-3.5 font-medium">Cotizar este spa</a>
               ${p.ficha ? `<a href="${esc(p.ficha.url)}" download="${esc(p.ficha.name)}" class="inline-flex items-center gap-3 rounded-full border border-white/25 hover:border-sky hover:text-sky transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 20h14"/></svg>Descargar ficha técnica (PDF)</a>` : ''}
+              <button type="button" data-compare="${p.id}" aria-pressed="false" class="cat-cmp inline-flex items-center gap-3 rounded-full border border-white/25 hover:border-sky hover:text-sky text-[11px] tracking-widest2 uppercase px-6 py-3.5"><span class="cat-cmp-t">+ Comparar</span></button>
               <button type="button" data-act="list" class="inline-flex items-center gap-3 rounded-full border border-white/25 hover:border-sky hover:text-sky transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5">Ver más productos</button>
             </div>
             <div class="flex items-center justify-between gap-4 mt-10 pt-5 border-t border-white/10 text-[11px] tracking-widest2 uppercase text-cream/70">
@@ -2292,7 +2304,7 @@ ${overview ? '<div class="pt-4"></div>' : subs.length ? (collectionIntro() || `<
     }
 
     function open(k) {
-      key = k; family = cat().families[0]; sub = 'all'; product = null; pwColor = null; pwF = { cap: '', agua: '', jets: '' }; listScroll = 0; cmp = []; comparing = false;
+      key = k; family = cat().families[0]; sub = 'all'; product = null; pwColor = null; pwF = { cap: '', agua: '', jets: '' }; listScroll = 0; if (!['spas', 'spaspw'].includes(k)) cmp = []; comparing = false; renderBar();
       lastFocus = document.activeElement;
       if (window.AQModal) window.AQModal.close(true);
       render();
@@ -2436,7 +2448,12 @@ ${overview ? '<div class="pt-4"></div>' : subs.length ? (collectionIntro() || `<
       const pr = e.target.closest('[data-product]');
       if (pr) {
         if (!product) listScroll = root.scrollTop;
-        const found = cat().products.find((x) => x.id === pr.dataset.product);
+        let found = cat().products.find((x) => x.id === pr.dataset.product);
+        if (!found) {
+          // un spa de la otra marca (viene de la comparación): se pasa a su catálogo
+          const k2 = ['spas', 'spaspw'].find((k) => CAT[k] && CAT[k].products.some((x) => x.id === pr.dataset.product));
+          if (k2) { key = k2; family = cat().families[0]; sub = 'all'; found = cat().products.find((x) => x.id === pr.dataset.product); }
+        }
         if (found) swap(() => { product = found; pwColor = null; render(); });
         return;
       }
