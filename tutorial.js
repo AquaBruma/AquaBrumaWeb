@@ -69,6 +69,80 @@
     }
   };
 
+  // ---------- música ambiental generada en el navegador (sin archivos de audio ni derechos de terceros) ----------
+  var MKEY = 'aq-tuto-music';
+  var musicWanted = function () { try { return localStorage.getItem(MKEY) !== '0'; } catch (e) { return true; } };
+  var Music = (function () {
+    var ctx = null, master = null, bus = null, timers = [], voices = [], step = 0, vol = 0.2;
+    var CH = [[48, 55, 59, 64], [45, 52, 59, 64], [41, 48, 57, 64], [43, 50, 59, 62]];   // Do mayor 7 · La menor 7 · Fa mayor 7 · Sol 6
+    var BELLS = [72, 74, 76, 79, 81, 84];
+    var hz = function (n) { return 440 * Math.pow(2, (n - 69) / 12); };
+    function reverb(c) {
+      var len = Math.floor(c.sampleRate * 3.2), buf = c.createBuffer(2, len, c.sampleRate);
+      for (var ch = 0; ch < 2; ch++) { var d = buf.getChannelData(ch); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+      var cv = c.createConvolver(); cv.buffer = buf; return cv;
+    }
+    function chord() {
+      var c = ctx, t = c.currentTime, notes = CH[step++ % CH.length], grp = [];
+      notes.forEach(function (n, k) {
+        [[-5, 'sine'], [5, 'triangle']].forEach(function (d) {
+          var o = c.createOscillator(), g = c.createGain();
+          o.type = d[1]; o.frequency.value = hz(n); o.detune.value = d[0] + k;
+          g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(d[1] === 'sine' ? 0.1 : 0.035, t + 2.4);
+          g.gain.setValueAtTime(d[1] === 'sine' ? 0.1 : 0.035, t + 5.2); g.gain.linearRampToValueAtTime(0.0001, t + 9);
+          o.connect(g); g.connect(bus); o.start(t); o.stop(t + 9.2); grp.push(o);
+        });
+      });
+      voices = grp;
+    }
+    function bell() {
+      var c = ctx, t = c.currentTime + 0.05, n = BELLS[Math.floor(Math.random() * BELLS.length)], o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.value = hz(n);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 3.4);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(t + 3.6);
+    }
+    function build() {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+      ctx = new AC(); master = ctx.createGain(); master.gain.value = 0;
+      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 0.4;
+      var rv = reverb(ctx), wet = ctx.createGain(); wet.gain.value = 0.55; bus = ctx.createGain(); bus.gain.value = 1;
+      bus.connect(lp); lp.connect(master); lp.connect(rv); rv.connect(wet); wet.connect(master); master.connect(ctx.destination);
+      chord(); timers.push(setInterval(chord, 6500));
+      var loop = function () { bell(); timers.push(setTimeout(loop, 2200 + Math.random() * 3200)); }; timers.push(setTimeout(loop, 2500));
+      return true;
+    }
+    return {
+      on: function () {
+        try {
+          if (!ctx && !build()) return false;
+          var go = function () { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(master.gain.value, ctx.currentTime); master.gain.linearRampToValueAtTime(vol, ctx.currentTime + 2.2); };
+          if (ctx.state === 'suspended') { var p = ctx.resume(); if (p && p.then) p.then(go, function () {}); } else go();
+          return true;
+        } catch (e) { return false; }
+      },
+      pause: function () { try { if (ctx && ctx.state === 'running') ctx.suspend(); } catch (e) {} },
+      running: function () { return !!ctx && ctx.state === 'running'; },
+      fade: function () { try { if (ctx) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(master.gain.value, ctx.currentTime); master.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.5); } } catch (e) {} },
+      stop: function () {
+        timers.forEach(function (t) { clearInterval(t); clearTimeout(t); }); timers = [];
+        var c = ctx; ctx = null; master = null; bus = null; voices = [];
+        if (c) setTimeout(function () { try { c.close(); } catch (e) {} }, 700);
+      }
+    };
+  })();
+  var MUTE_ON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a8 8 0 010 11"/></svg>';
+  var MUTE_OFF = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+  function musicIcon() {
+    if (!root) return; var b = root.querySelector('[data-tt-mu]'); if (!b) return;
+    var on = st.music; b.innerHTML = on ? MUTE_ON : MUTE_OFF; b.classList.toggle('off', !on);
+    var l = lang() === 'en' ? (on ? 'Mute music' : 'Play music') : (on ? 'Silenciar la música' : 'Activar la música'); b.setAttribute('aria-label', l); b.title = l;
+  }
+  function setMusic(on, remember) {
+    st.music = on; musicIcon();
+    if (on) Music.on(); else Music.fade();
+    if (remember) { try { if (on) localStorage.removeItem(MKEY); else localStorage.setItem(MKEY, '0'); } catch (e) {} }
+  }
+
   // ---------- el reproductor ----------
   var root = null, st = null, shownThisPage = {};
   var KEY = function (id) { return 'aq-tuto-off-' + id; };
@@ -82,12 +156,12 @@
   function open(id, auto) {
     var T = TUTOS[id]; if (!T) return;
     close(true);
-    st = { id: id, T: T, i: 0, t: 0, playing: true, timers: [], iv: null };
+    st = { id: id, T: T, i: 0, t: 0, playing: true, timers: [], iv: null, music: musicWanted() };
     root = document.createElement('div'); root.id = 'aq-tuto'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', L(T.name));
     root.innerHTML = '<div class="tt-back" data-tt-close></div><div class="tt-box"><button type="button" class="tt-x" data-tt-close aria-label="' + (lang() === 'en' ? 'Close' : 'Cerrar') + '"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
       '<div class="tt-stage" data-stage></div>' +
       '<div class="tt-info"><div class="tt-cap"><span class="tt-n" data-n></span><div><p class="tt-t" data-t></p><p class="tt-d" data-d></p></div></div>' +
-      '<div class="tt-ctrl"><button type="button" class="tt-pp" data-tt-pp aria-label="Pausa"></button><div class="tt-segs" data-segs></div><button type="button" class="tt-nav" data-tt-prev aria-label="‹">‹</button><button type="button" class="tt-nav" data-tt-next aria-label="›">›</button></div>' +
+      '<div class="tt-ctrl"><button type="button" class="tt-pp" data-tt-pp aria-label="Pausa"></button><div class="tt-segs" data-segs></div><button type="button" class="tt-pp" data-tt-mu></button><button type="button" class="tt-nav" data-tt-prev aria-label="‹">‹</button><button type="button" class="tt-nav" data-tt-next aria-label="›">›</button></div>' +
       '<div class="tt-foot"><label class="tt-chk"><input type="checkbox" data-tt-off> <span>' + (lang() === 'en' ? 'Don’t show this again' : 'No volver a mostrar') + '</span></label><button type="button" class="tt-skip" data-tt-close>' + (lang() === 'en' ? 'Skip' : 'Saltar') + '</button></div></div></div>';
     document.body.appendChild(root); document.documentElement.classList.add('tt-open');
     st.last = document.activeElement;
@@ -97,10 +171,13 @@
     root.querySelector('[data-tt-off]').addEventListener('change', function (e) { try { if (e.target.checked) localStorage.setItem(KEY(id), '1'); else localStorage.removeItem(KEY(id)); } catch (er) {} });
     show(0);
     st.iv = setInterval(tick, 50);
+    musicIcon(); if (st.music) Music.on();
     setTimeout(function () { var b = root && root.querySelector('.tt-x'); if (b) b.focus({ preventScroll: true }); }, 60);
   }
   function onClick(e) {
     if (e.target.closest('[data-tt-close]')) { close(); return; }
+    if (e.target.closest('[data-tt-mu]')) { setMusic(!st.music, true); return; }
+    if (st.music && !Music.running()) Music.on();   // si el navegador esperaba un clic para permitir el sonido
     if (e.target.closest('[data-tt-pp]')) { toggle(); return; }
     if (e.target.closest('[data-tt-prev]')) { show(Math.max(0, st.i - 1)); return; }
     if (e.target.closest('[data-tt-next]')) { next(); return; }
@@ -160,9 +237,11 @@
   function close(silent) {
     if (!root) return;
     if (st) { clearInterval(st.iv); st.timers.forEach(clearInterval); }
+    Music.fade(); Music.stop();
     var last = st && st.last; root.remove(); root = null; st = null; document.documentElement.classList.remove('tt-open');
     if (!silent && last && last.focus) try { last.focus({ preventScroll: true }); } catch (e) {}
   }
+  document.addEventListener('visibilitychange', function () { if (!root || !st) return; if (document.hidden) Music.pause(); else if (st.music) Music.on(); });
   // Esc cierra solo el tutorial (en captura, antes que el simulador o el catálogo)
   window.addEventListener('keydown', function (e) {
     if (!root) return;

@@ -657,3 +657,5 @@ html.tt-open body { overflow: hidden; }
 .tt-help:hover { background: #b2cbe9; color: #0f2a3d; border-color: #b2cbe9; }
 @media (max-width: 560px) { #aq-tuto { padding: 0; align-items: flex-end; } .tt-box { border-radius: 1.2rem 1.2rem 0 0; } .tt-stage { border-radius: 1.2rem 1.2rem 0 0; } .tt-panel { display: none; } .tt-info { padding: 1rem; } .tt-t { font-size: 1.05rem; } .tt-d { font-size: .86rem; } }
 @media (prefers-reduced-motion: reduce) { .tt-img { transition: none !important; } .tt-back, .tt-box { animation: none; } }
+
+.tt-pp.off { color: rgb(243 237 233 / .55); }
