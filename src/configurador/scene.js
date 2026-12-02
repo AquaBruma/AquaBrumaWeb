@@ -91,7 +91,7 @@ void main(){
 // Agua simple (spa): reflejo del cielo calculado, sin espejo
 const WATER_SIMPLE_FRAG = `
 varying vec3 vW; varying vec4 vUv;
-uniform float uTime, uNight, uLightAmt, uOpacity;
+uniform float uTime, uNight, uLightAmt, uOpacity, uGlow;
 uniform vec3 uTint, uDeep, uSkyTop, uSkyHor, uSunDir, uSunCol, uLight;
 vec3 skyCol(vec3 d){ float t = clamp(d.y*1.6+0.05, 0.0, 1.0); return mix(uSkyHor, uSkyTop, pow(t, 0.7)); }
 void main(){
@@ -102,6 +102,7 @@ void main(){
   float fres = pow(1.0 - max(dot(n, V), 0.0), 3.0) * 0.7 + 0.03;
   vec3 R = reflect(-V, n);
   vec3 body = mix(uTint, uDeep, 0.55) + uLight * uLightAmt; body *= mix(1.0, 0.5, uNight*(1.0-uLightAmt));
+  body = mix(body, uLight * 0.95, uGlow);
   vec3 c = mix(body, skyCol(R), fres) + uSunCol * pow(max(dot(R, normalize(uSunDir)), 0.0), 260.0) * 2.0 * (1.0 - uNight*0.75);
   gl_FragColor = vec4(c, clamp(mix(uOpacity*0.8, 0.96, fres), 0.0, 0.98));
   #include <tonemapping_fragment>
@@ -285,7 +286,7 @@ export class PoolScene {
     const amt = this.lightsOn ? Math.max(this.night, this.sunset * 0.5) : 0;
     this.lightAmt = amt;
     if (this.waterMat) this.waterMat.uniforms.uLightAmt.value = amt * 0.2;
-    (this.spaMats || []).forEach((m) => { m.uniforms.uLightAmt.value = amt * 0.3; });
+    (this.spaMats || []).forEach((m) => { const k = m.userData.light || 'pool'; m.uniforms.uLightAmt.value = this.spaLightAmt(k, amt); m.uniforms.uGlow.value = this.spaGlow(k); });
     this.paintLamps();
   }
 
@@ -375,7 +376,7 @@ if (uLampAmt > 0.001) {
     }
     this.pts = pts;
     const bb = this.bb = bounds(pts);
-    const floorM = this.partMaterial(state, 'floor'), wallM = this.partMaterial(state, 'walls'), stairM = this.partMaterial(state, 'stairs');
+    const floorM = this.partMaterial(state, 'floor'), wallM = this.partMaterial(state, 'walls'), stairM = this.partMaterial(state, 'stairs'), spaM = this.partMaterial(state, 'spa');
     const g = this.poolGroup;
     const infinity = isInfinity(state);
     const grate = !!state.grate;
@@ -470,7 +471,7 @@ if (uLampAmt > 0.001) {
 
     // elementos que se pueden arrastrar
     this.spaMats = [];
-    this.parts = { floorM, wallM, stairM, wt, cp, wy, infinity };
+    this.parts = { floorM, wallM, stairM, spaM, wt, cp, wy, infinity };
     this.buildAnnexes(floorM, wallM, wy);
     this.buildWallItems();
     ['cisne', 'cascada'].forEach((id) => this.buildItem(id));
@@ -1042,8 +1043,12 @@ if (uLampAmt > 0.001) {
     group.add(made.group);
     return { group, rank: 0, y: 0, anchor: [at.x, at.z], value: { x: +at.x.toFixed(2), z: +at.z.toFixed(2) } };
   }
-  spaStone() {
-    const { cp } = this.parts, stone = cp.c ? cp : DECKS[2], key = `spa:${stone.id}`;
+  // enchape del cuerpo y del borde del spa: igual que la terraza (por defecto), igual que el borde de la piscina, o uno a elección
+  spaStone(p) {
+    const st = this.state, { cp } = this.parts, deck = byId(DECKS, st.deck);
+    const id = (p && p.skin) || (p && this.mountOf(p) === 'inside' ? 'borde' : 'terraza');
+    const stone = id === 'terraza' ? deck : id === 'borde' ? (cp.c ? cp : deck) : [...COPINGS, ...DECKS].find((x) => x.id === id && x.c) || deck;
+    const key = `spa:${stone.id}`;
     if (!this.cache.has(key)) this.cache.set(key, this.matFrom(this.tex(`c:${stone.id}`, () => surfaceTexture({ ...stone, pattern: stone.pattern || 'plain' }, this.aniso))));
     return this.cache.get(key);
   }
@@ -1088,12 +1093,23 @@ if (uLampAmt > 0.001) {
       base: (a, b, y, material) => { const m = add(flatGeometry(outline(a, b), null, y), material); m.userData.lampSurface = true; return m; }
     };
   }
-  spaWaterMaterial(opacity) {
+  // luz del spa: como la piscina (por defecto), apagada, o un color propio
+  spaLightAmt(mode, amt) {
+    return mode === 'off' ? 0 : mode === 'pool' ? amt * 0.3 : Math.max(this.night, this.sunset * 0.5) * 0.3;
+  }
+  // con un color propio el agua toma ese color (no solo se aclara)
+  spaGlow(mode) {
+    return mode === 'off' || mode === 'pool' ? 0 : Math.max(this.night, this.sunset * 0.5) * 0.7;
+  }
+  spaWaterMaterial(opacity, p) {
     const { wt } = this.parts;
+    const mode = (p && p.light) || 'pool', lt = LIGHTS.find((l) => l.id === mode);
+    const light = mode === 'pool' ? this.lampU.uLampColor.value : new THREE.Color(...(lt && lt.rgb ? lt.rgb : [1, 0.4, 0.4]));
     const material = new THREE.ShaderMaterial({
       vertexShader: SIMPLE_VERT, fragmentShader: WATER_SIMPLE_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      uniforms: { uTime: this.uni.uTime, uNight: { value: Math.max(this.night, this.sunset * 0.25) }, uLightAmt: { value: (this.lightAmt || 0) * 0.3 }, uOpacity: { value: opacity }, uTint: { value: col(wt.shallow) }, uDeep: { value: col(wt.deep) }, uSkyTop: this.spaSky.top, uSkyHor: this.spaSky.hor, uSunDir: this.skyU.uSunDir, uSunCol: this.skyU.uSunCol, uLight: { value: this.lampU.uLampColor.value } }
+      uniforms: { uTime: this.uni.uTime, uNight: { value: Math.max(this.night, this.sunset * 0.25) }, uLightAmt: { value: this.spaLightAmt(mode, this.lightAmt || 0) }, uGlow: { value: this.spaGlow(mode) }, uOpacity: { value: opacity }, uTint: { value: col(wt.shallow) }, uDeep: { value: col(wt.deep) }, uSkyTop: this.spaSky.top, uSkyHor: this.spaSky.hor, uSunDir: this.skyU.uSunDir, uSunCol: this.skyU.uSunCol, uLight: { value: light } }
     });
+    material.userData.light = mode;
     this.spaMats.push(material);
     return material;
   }
@@ -1106,7 +1122,7 @@ if (uLampAmt > 0.001) {
     });
   }
   makeInsideSpa(index) {
-    const st = this.state, k = this.spaInside(index), D = k.side.D, { floorM, wallM, wy } = this.parts, square = k.p.shape === 'square';
+    const st = this.state, k = this.spaInside(index), D = k.side.D, { wallM, spaM, wy } = this.parts, square = k.p.shape === 'square';
     const along = k.size / 2, inward = k.depth / 2, alongX = k.side.axis === 'x';
     const a = alongX ? along : inward, b = alongX ? inward : along;
     const [x, z] = sidePoint(k.side, k.center, inward + k.margin);
@@ -1116,11 +1132,11 @@ if (uLampAmt > 0.001) {
     const top = wy - 0.01, floorY = Math.max(-D + 0.06, wy - 0.86), benchY = Math.min(top - 0.12, Math.max(floorY + 0.2, wy - 0.45));
     const ia = a - 0.16, ib = b - 0.16, ba = ia - 0.32, bb = ib - 0.32;
     kit.wall(a, b, -D, top, wallM);
-    kit.rim(a, b, ia, ib, top, this.spaStone());
-    kit.wall(ia, ib, floorY, top, wallM);
-    kit.rim(ia, ib, ba, bb, benchY, floorM);
-    kit.wall(ba, bb, floorY, benchY, wallM);
-    kit.base(ba, bb, floorY, floorM);
+    kit.rim(a, b, ia, ib, top, this.spaStone(k.p));
+    kit.wall(ia, ib, floorY, top, spaM);
+    kit.rim(ia, ib, ba, bb, benchY, spaM);
+    kit.wall(ba, bb, floorY, benchY, spaM);
+    kit.base(ba, bb, floorY, spaM);
     const bubbles = this.spaBubbles(group, ia, ib, wy + 0.012);
     return { group, flows: bubbles, rank: 0, y: top, anchor: [x, z], value: k.v };
   }
@@ -1130,10 +1146,10 @@ if (uLampAmt > 0.001) {
     if (this.mountOf(p) === 'inside') return this.spaInside(index) ? this.makeInsideSpa(index) : null;
     const at = this.externals().find((o) => o.kind === 'spa' && o.i === index);
     if (!at) return null;
-    const { floorM, wallM } = this.parts, builtin = at.builtin, square = p.shape === 'square';
+    const { spaM } = this.parts, builtin = at.builtin, square = p.shape === 'square';
     const { a, b } = at;
     const group = new THREE.Group(); group.position.set(at.x, 0, at.z);
-    const kit = this.spaKit(group, square), stone = this.spaStone();
+    const kit = this.spaKit(group, square), stone = this.spaStone(p);
     const ia = a - 0.2, ib = b - 0.2;
     let waterY;
     if (builtin) {
@@ -1141,20 +1157,20 @@ if (uLampAmt > 0.001) {
       const ja = a - 0.18, jb = b - 0.18, ba = ja - 0.36, bb = jb - 0.36;
       kit.rim(a, b, ja, jb, 0.016, stone);
       kit.wall(a, b, 0, 0.016, stone);
-      kit.wall(ja, jb, -0.86, 0, wallM);
-      kit.rim(ja, jb, ba, bb, -0.46, floorM);
-      kit.wall(ba, bb, -0.86, -0.46, wallM);
-      kit.base(ba, bb, -0.86, floorM);
+      kit.wall(ja, jb, -0.86, 0, spaM);
+      kit.rim(ja, jb, ba, bb, -0.46, spaM);
+      kit.wall(ba, bb, -0.86, -0.46, spaM);
+      kit.base(ba, bb, -0.86, spaM);
       waterY = -0.07;
     } else {
       const hgt = 0.5;
       kit.wall(a, b, 0, hgt, stone).castShadow = true;
       kit.rim(a + 0.02, b + 0.02, a - 0.22, b - 0.22, hgt + 0.001, stone);
-      kit.base(ia, ib, hgt - 0.62, floorM);
-      kit.wall(ia, ib, hgt - 0.62, hgt, wallM);
+      kit.base(ia, ib, hgt - 0.62, spaM);
+      kit.wall(ia, ib, hgt - 0.62, hgt, spaM);
       waterY = hgt - 0.1;
     }
-    const water = kit.add(flatGeometry(square ? [[-ia, -ib], [ia, -ib], [ia, ib], [-ia, ib]] : Array.from({ length: 64 }, (_, i) => { const t = (i / 64) * Math.PI * 2; return [Math.cos(t) * ia, Math.sin(t) * ia]; }), null, waterY), this.spaWaterMaterial(0.9));
+    const water = kit.add(flatGeometry(square ? [[-ia, -ib], [ia, -ib], [ia, ib], [-ia, ib]] : Array.from({ length: 64 }, (_, i) => { const t = (i / 64) * Math.PI * 2; return [Math.cos(t) * ia, Math.sin(t) * ia]; }), null, waterY), this.spaWaterMaterial(0.9, p));
     water.renderOrder = 6; water.visible = this.waterOn;
     const bubbles = this.spaBubbles(group, ia, ib, waterY + 0.008);
     return { group, flows: [water, ...bubbles], rank: 0, y: builtin ? 0 : 0.5, anchor: [at.x, at.z], value: { x: at.x, z: at.z } };
@@ -1418,6 +1434,12 @@ if (uLampAmt > 0.001) {
     if (this.shift && this.lightsOn) {
       const h = (this.time * 0.08) % 1; const c = new THREE.Color().setHSL(h, 0.9, 0.55); this.setLightColor([c.r, c.g, c.b]);
       if (this.cached && Math.max(this.night, this.sunset) > 0.01 && now - (this.lastShift || 0) > 700) { this.lastShift = now; this.changed = true; this.reflDirty = true; }
+    }
+    // spas con luz de color cambiante
+    const shifting = (this.spaMats || []).filter((m) => m.userData.light === 'color');
+    if (shifting.length && Math.max(this.night, this.sunset) > 0.01) {
+      shifting.forEach((m, k) => m.uniforms.uLight.value.setHSL(((this.time * 0.08) + k * 0.33) % 1, 0.9, 0.55));
+      if (now - (this.lastSpaShift || 0) > 700) { this.lastSpaShift = now; this.changed = true; this.reflDirty = true; }
     }
     if (this.tween) { const k = Math.min(1, (now - this.tween.t0) / this.tween.dur), e = ease(k); this.camera.position.lerpVectors(this.tween.p0, this.tween.p1, e); this.controls.target.lerpVectors(this.tween.t0v, this.tween.t1, e); if (k >= 1) this.tween = null; }
     this.controls.update();

@@ -152,7 +152,7 @@ export const hasStraightSides = (s) => s.shape !== 'organic';
 
 export const DEFAULTS = () => {
   const p = PRESETS[0].s;
-  return { preset: PRESETS[0].id, night: false, dusk: false, env: 'casa', pos: {}, playaLen: 16, playaAlto: 0, spaL: 2.3, spaW: 2.3, playas: null, annex: [], grateColor: 'petra-beige', spas: null, saunas: [], lamps: null, ...p, finish: [...p.finish], finishWalls: [...p.finish], finishStairs: [...p.finish] };
+  return { preset: PRESETS[0].id, night: false, dusk: false, env: 'casa', pos: {}, playaLen: 16, playaAlto: 0, spaL: 2.3, spaW: 2.3, playas: null, annex: [], grateColor: 'petra-beige', spas: null, saunas: [], lamps: null, ...p, finish: [...p.finish], finishWalls: [...p.finish], finishStairs: [...p.finish], finishSpa: [...p.finish] };
 };
 
 // Normaliza un estado (por ejemplo, de un enlace antiguo) para que tenga todos los campos
@@ -162,6 +162,7 @@ export function normalize(st) {
   delete o.mirror; // el borde espejo ya no existe (enlaces antiguos)
   o.finishWalls = [...(o.finishWalls || o.finish)];
   o.finishStairs = [...(o.finishStairs || o.finish)];
+  o.finishSpa = [...(o.finishSpa || o.finishWalls || o.finish)];
   o.pos = { ...(o.pos || {}) };
   o.playas = Array.isArray(o.playas) && o.playas.length ? o.playas.slice(0, 4).map((p) => ({ ...p })) : null;
   o.annex = Array.isArray(o.annex) ? o.annex.slice(0, 3).map((a) => ({ ...a })) : [];
@@ -173,7 +174,7 @@ export function normalize(st) {
 }
 
 export function findFinish(state, part = 'floor') {
-  const pair = part === 'walls' ? state.finishWalls : part === 'stairs' ? state.finishStairs : state.finish;
+  const pair = part === 'walls' ? state.finishWalls : part === 'stairs' ? state.finishStairs : part === 'spa' ? state.finishSpa : state.finish;
   const f = pair || state.finish;
   const type = FINISH_TYPES.find((t) => t.id === f[0]) || FINISH_TYPES[0];
   const color = type.colors.find((c) => c.id === f[1]) || type.colors[0];

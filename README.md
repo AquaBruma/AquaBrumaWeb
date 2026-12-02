@@ -275,3 +275,11 @@ Cada spa del catálogo (20 Jacuzzi y 16 PW) tiene el botón «Descargar ficha t�
   - `pw/fabricante/`: fichas, manuales y guía de preinstalación de Premier Wellness. Solo archivo interno en este equipo: **no se suben a GitHub ni al sitio** (están en `.gitignore`).
 - `tools/build_fichas.py importar` copia, renombra y comprime (de ~5 MB a ~0,8 MB) las fichas desde Descargas; `tools/build_fichas.py datos` lee los PDF de `fichas-tecnicas/` y escribe `fichas-data.js` (`window.AQ_FICHAS`, que `catalogo-data.js` mezcla con los datos de cada producto). Para agregar o cambiar una ficha: reemplazar el PDF con el nombre correcto y correr `datos`; luego `python tools/build_pages.py`.
 - Notas: la ficha J-275 es de 2025 (las demás, 2026). La ficha J509 no indica la capacidad de personas. En LIO el peso lleno (2.219 kg) viene igual en la ficha del fabricante y en la de AquaBruma, pero no cuadra con 350 kg + 1.300 L.
+
+## Enchape, acabado y luces de cada spa (simulador)
+
+Cada spa tiene, en su panel de «Extras»:
+- **Enchape exterior** (`spas[i].skin`): igual que la terraza (por defecto en los spas elevados y empotrados), igual que el borde de la piscina (por defecto en los spas dentro de la piscina) o uno de los bordes y pisos del catálogo. Antes el spa tomaba siempre la piedra del borde (o travertino si no había borde) y no combinaba con la terraza.
+- **Acabado interior** (`finishSpa`): piso, banca y paredes del spa, con la misma lista de materiales que la piscina («Revestimiento» → aplicar a «Spa»). Con «Todo» se aplica también al spa.
+- **Luces** (`spas[i].light`): como la piscina, apagadas, blanco cálido, azul o color cambiante; se ven al atardecer y de noche. En los spas dentro de la piscina las luces siguen siendo los puntos de luz de «Agua y luz».
+- El resumen y el mensaje de cotización incluyen el enchape y la luz de cada spa.
