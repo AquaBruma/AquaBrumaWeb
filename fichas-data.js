@@ -24,6 +24,10 @@ window.AQ_FICHAS = {
     "Midnight",
     "Canyon",
     "Monaco"
+   ],
+   "gabinete": [
+    "Horizon Gray",
+    "Pecan"
    ]
   }
  },
@@ -45,6 +49,10 @@ window.AQ_FICHAS = {
     "Midnight",
     "Canyon",
     "Monaco"
+   ],
+   "gabinete": [
+    "Horizon Gray",
+    "Pecan"
    ]
   }
  },
@@ -66,6 +74,10 @@ window.AQ_FICHAS = {
     "Midnight",
     "Canyon",
     "Monaco"
+   ],
+   "gabinete": [
+    "Horizon Gray",
+    "Pecan"
    ]
   }
  },
@@ -87,6 +99,10 @@ window.AQ_FICHAS = {
     "Midnight",
     "Canyon",
     "Monaco"
+   ],
+   "gabinete": [
+    "Horizon Gray",
+    "Pecan"
    ]
   }
  },
@@ -107,6 +123,10 @@ window.AQ_FICHAS = {
     "Monaco",
     "Midnight",
     "Porcelain"
+   ],
+   "gabinete": [
+    "Smoked",
+    "Charcoal"
    ]
   }
  },
@@ -128,6 +148,10 @@ window.AQ_FICHAS = {
     "Midnight",
     "Canyon",
     "Monaco"
+   ],
+   "gabinete": [
+    "Horizon Gray",
+    "Pecan"
    ]
   }
  },
@@ -149,6 +173,11 @@ window.AQ_FICHAS = {
     "Midnight",
     "Canyon",
     "Monaco"
+   ],
+   "gabinete": [
+    "Modern Hardwood",
+    "Brushed Gray",
+    "Smoked Ebony"
    ]
   }
  },
@@ -170,6 +199,11 @@ window.AQ_FICHAS = {
     "Midnight",
     "Canyon",
     "Monaco"
+   ],
+   "gabinete": [
+    "Modern Hardwood",
+    "Brushed Gray",
+    "Smoked Ebony"
    ]
   }
  },
@@ -191,6 +225,11 @@ window.AQ_FICHAS = {
     "Midnight",
     "Canyon",
     "Monaco"
+   ],
+   "gabinete": [
+    "Modern Hardwood",
+    "Brushed Gray",
+    "Smoked Ebony"
    ]
   }
  },
@@ -212,6 +251,11 @@ window.AQ_FICHAS = {
     "Midnight",
     "Canyon",
     "Monaco"
+   ],
+   "gabinete": [
+    "Modern Hardwood",
+    "Brushed Gray",
+    "Smoked Ebony"
    ]
   }
  },
@@ -233,6 +277,11 @@ window.AQ_FICHAS = {
     "Midnight",
     "Canyon",
     "Monaco"
+   ],
+   "gabinete": [
+    "Modern Hardwood",
+    "Brushed Gray",
+    "Smoked Ebony"
    ]
   }
  },
@@ -254,6 +303,11 @@ window.AQ_FICHAS = {
     "Midnight",
     "Canyon",
     "Monaco"
+   ],
+   "gabinete": [
+    "Modern Hardwood",
+    "Brushed Gray",
+    "Smoked Ebony"
    ]
   }
  },
@@ -275,6 +329,11 @@ window.AQ_FICHAS = {
     "Midnight",
     "Canyon",
     "Monaco"
+   ],
+   "gabinete": [
+    "Modern Hardwood",
+    "Brushed Gray",
+    "Smoked Ebony"
    ]
   }
  },
@@ -296,6 +355,11 @@ window.AQ_FICHAS = {
     "Midnight",
     "Canyon",
     "Monaco"
+   ],
+   "gabinete": [
+    "Modern Hardwood",
+    "Brushed Gray",
+    "Smoked Ebony"
    ]
   }
  },
@@ -313,6 +377,11 @@ window.AQ_FICHAS = {
    "acrilico": [
     "Platinum",
     "Porcelain"
+   ],
+   "gabinete": [
+    "Modern Hardwood",
+    "Brushed Gray",
+    "Smoked Ebony"
    ]
   }
  },
@@ -330,6 +399,11 @@ window.AQ_FICHAS = {
    "acrilico": [
     "Platinum",
     "Porcelain"
+   ],
+   "gabinete": [
+    "Modern Hardwood",
+    "Brushed Gray",
+    "Smoked Ebony"
    ]
   }
  },
@@ -347,6 +421,11 @@ window.AQ_FICHAS = {
    "acrilico": [
     "Platinum",
     "Porcelain"
+   ],
+   "gabinete": [
+    "Modern Hardwood",
+    "Brushed Gray",
+    "Smoked Ebony"
    ]
   }
  },
@@ -368,6 +447,10 @@ window.AQ_FICHAS = {
     "Morning Mist",
     "Canyon",
     "Monaco"
+   ],
+   "gabinete": [
+    "Flax",
+    "Noir"
    ]
   }
  },
@@ -389,6 +472,10 @@ window.AQ_FICHAS = {
     "Morning Mist",
     "Canyon",
     "Monaco"
+   ],
+   "gabinete": [
+    "Flax",
+    "Noir"
    ]
   }
  },
@@ -409,6 +496,10 @@ window.AQ_FICHAS = {
     "Morning Mist",
     "Canyon",
     "Monaco"
+   ],
+   "gabinete": [
+    "Flax",
+    "Noir"
    ]
   }
  },

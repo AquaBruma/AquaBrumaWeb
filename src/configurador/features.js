@@ -107,19 +107,19 @@ export function flowMaterial(kind, uni, night, tint) {
   float streak = smoothstep(0.5, 0.92, s1*0.6 + s2*0.4);
   float lip = exp(-d*26.0);
   float low = smoothstep(0.72, 1.12, d);
-  float foam = smoothstep(0.42, 0.78, vn(vec2(x*28.0, d*26.0 - uTime*8.0))*0.65 + vn(vec2(x*61.0, d*55.0 - uTime*13.0))*0.35) * low;
-  float a = clamp(0.04 + s3*0.09 + streak*0.46 + lip*0.5 + foam*0.55, 0.0, 0.93);
-  vec3 c = mix(uTint*1.05, vec3(0.92, 0.98, 1.0), clamp(s3*0.35 + streak*0.8 + lip*0.75 + foam, 0.0, 1.0));`,
+  // lámina de agua cristalina: casi transparente, con hilos finos de luz y un borde brillante (sin espuma)
+  float a = clamp(0.035 + s3*0.05 + streak*0.2 + lip*0.34, 0.0, 0.62);
+  vec3 c = mix(uTint*1.08, vec3(0.9, 0.98, 1.0), clamp(s3*0.15 + streak*0.55 + lip*0.6, 0.0, 1.0));`,
     sheet: `float fall = sqrt(vUv.y + 0.02)*4.0 - uTime*3.4;
   float s = vn(vec2(vUv.x*16.0, fall*1.6)); float s2 = vn(vec2(vUv.x*48.0, fall*4.2));
-  float a = 0.34 + s*0.28 + smoothstep(0.55, 0.9, s2)*0.34 + smoothstep(0.72, 1.0, vUv.y)*0.25;
-  vec3 c = mix(uTint, vec3(1.0), 0.55 + s2*0.45);`,
+  float a = 0.14 + s*0.1 + smoothstep(0.55, 0.9, s2)*0.16 + smoothstep(0.72, 1.0, vUv.y)*0.1;
+  vec3 c = mix(uTint, vec3(0.95, 0.99, 1.0), 0.3 + s2*0.35);`,
     film: `float edge = smoothstep(0.86, 0.98, vUv.y);
   float s = vn(vW.xz*9.0 + uTime*1.3)*0.6 + vn(vW.xz*23.0 - uTime*2.1)*0.4;
   float a = 0.2 + smoothstep(0.58, 0.86, s)*0.26 + edge*0.5;
   vec3 c = mix(uTint*0.9, vec3(0.94, 0.99, 1.0), clamp(smoothstep(0.55, 0.9, s)*0.65 + edge*0.85, 0.0, 1.0));`,
     jet: `float s = vn(vec2(vUv.x*30.0 - uTime*15.0, vUv.y*7.0)); float s2 = vn(vec2(vUv.x*80.0 - uTime*26.0, vUv.y*15.0));
-  float a = 0.45 + s*0.32 + step(0.66, s2)*0.2; vec3 c = mix(uTint, vec3(1.0), 0.65 + s*0.35);`,
+  float a = 0.24 + s*0.2 + step(0.7, s2)*0.1; vec3 c = mix(uTint, vec3(0.95, 0.99, 1.0), 0.35 + s*0.3);`,
     foam: `vec2 q = vUv - 0.5; float r = length(q)*2.0;
   float s = vn(vW.xz*17.0 + uTime*3.8)*0.6 + vn(vW.xz*41.0 - uTime*5.6)*0.4;
   float ring = smoothstep(0.55, 1.0, sin(r*19.0 - uTime*8.0)) * (1.0 - r) * 0.5;
@@ -160,9 +160,7 @@ export function swanSpout({ x, z, wy, chrome, uni, night, tint, reach = 1.32 }) 
   const start = V(x, 1.07, z - 0.67), land = V(x, wy, z - reach);
   const jet = new THREE.QuadraticBezierCurve3(start, V(x, 0.96 + Math.max(0, reach - 1.32) * 0.3, z - 0.67 - (reach - 0.67) * 0.69), land);
   const water = new THREE.Mesh(new THREE.TubeGeometry(jet, 32, 0.034, 10), flowMaterial('jet', uni, night, tint));
-  const foam = new THREE.Mesh(new THREE.CircleGeometry(0.42, 32), flowMaterial('foam', uni, night, tint));
-  foam.rotation.x = -Math.PI / 2; foam.position.set(x, wy + 0.012, land.z);
-  [water, foam].forEach((m) => { m.renderOrder = 7; m.userData.noAO = true; g.add(m); flows.push(m); });
+  [water].forEach((m) => { m.renderOrder = 7; m.userData.noAO = true; g.add(m); flows.push(m); });
   return { group: g, flows };
 }
 
@@ -183,8 +181,6 @@ export function bladeCascade({ x, z, wy, chrome, uni, night, tint, reach = 0.56 
   }
   sheet.computeVertexNormals();
   const water = new THREE.Mesh(sheet, flowMaterial('sheet', uni, night, tint));
-  const foam = new THREE.Mesh(new THREE.PlaneGeometry(0.55, w + 0.35), flowMaterial('foam', uni, night, tint));
-  foam.rotation.x = -Math.PI / 2; foam.position.set(x + reach + 0.02, wy + 0.012, z);
-  [water, foam].forEach((m) => { m.renderOrder = 7; m.userData.noAO = true; g.add(m); flows.push(m); });
+  [water].forEach((m) => { m.renderOrder = 7; m.userData.noAO = true; g.add(m); flows.push(m); });
   return { group: g, flows };
 }

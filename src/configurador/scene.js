@@ -56,18 +56,18 @@ void main(){
   // la corriente va hacia los bordes que se desbordan
   vec2 f = p - uFlow * t * 0.42;
   vec2 g = vec2(0.0);
-  g += vec2(cos((p.x+p.y)*1.15 + t*1.9), cos((p.x-p.y)*1.35 - t*1.6))*0.020;
-  g += vec2(cos(p.x*1.7+t*1.5), sin(p.y*1.9+t*1.35))*0.022;
-  g += vec2(cos(p.x*3.9-t*2.3+p.y*1.1), sin(p.y*4.3+t*2.0-p.x*0.7))*0.017;
-  g += vec2(cos(p.x*9.0+t*3.4+p.y*2.0), sin(p.y*8.0-t*3.1))*0.007;
-  g += (vec2(wn(f*2.6 + t*0.8), wn(f*2.6 + 19.0 - t*0.72)) - 0.5) * 0.062;
-  g += (vec2(wn(f*7.0 - t*1.5), wn(f*7.0 + 7.0 + t*1.3)) - 0.5) * 0.030;
+  g += vec2(cos((p.x+p.y)*1.15 + t*1.9), cos((p.x-p.y)*1.35 - t*1.6))*0.015;
+  g += vec2(cos(p.x*1.7+t*1.5), sin(p.y*1.9+t*1.35))*0.016;
+  g += vec2(cos(p.x*3.9-t*2.3+p.y*1.1), sin(p.y*4.3+t*2.0-p.x*0.7))*0.011;
+  g += vec2(cos(p.x*9.0+t*3.4+p.y*2.0), sin(p.y*8.0-t*3.1))*0.0045;
+  g += (vec2(wn(f*2.6 + t*0.8), wn(f*2.6 + 19.0 - t*0.72)) - 0.5) * 0.026;
+  g += (vec2(wn(f*7.0 - t*1.5), wn(f*7.0 + 7.0 + t*1.3)) - 0.5) * 0.011;
   g += ripple(p, uHitA, t) + ripple(p, uHitB, t);
   vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
   vec3 V = normalize(cameraPosition - vW);
   float ndv = max(dot(n, V), 0.0);
   float fres = clamp(uReflect + pow(1.0 - ndv, 4.0) * (1.0 - uReflect), 0.0, 1.0);
-  vec4 uv = vUv; uv.xy += g * uv.w * 1.8;
+  vec4 uv = vUv; uv.xy += g * uv.w * 1.1;
   vec3 refl = texture2DProj(tDiffuse, uv).rgb;
   vec3 R = reflect(-V, n);
   float spec = pow(max(dot(R, normalize(uSunDir)), 0.0), 420.0);
@@ -78,10 +78,11 @@ void main(){
   float day = 1.0 - uNight*0.8;
   float glint = web(p + g*2.5, t);
   vec3 shine = mix(vec3(0.75, 0.95, 1.0), uLight, clamp(uLightAmt*2.0, 0.0, 1.0));
-  c += shine * glint * (0.2*day + uLightAmt*0.35) * (1.0 - fres);
+  c += shine * glint * (0.09*day + uLightAmt*0.3) * (1.0 - fres);
   // chispas del sol en las crestas
   c += uSunCol * smoothstep(0.91, 0.99, wn(f*17.0 + g*30.0 + t*2.2)) * pow(max(dot(R, normalize(uSunDir)), 0.0), 18.0) * 1.6 * day;
-  float a = clamp(mix(uOpacity*0.72, 0.96, fres) + uLightAmt*0.04 + glint*0.12, 0.0, 0.985);
+  // agua cristalina: de frente se ve el fondo con claridad; la superficie solo se vuelve espejo al mirarla de lado
+  float a = clamp(mix(uOpacity*0.36, 0.94, fres) + uLightAmt*0.04 + glint*0.05, 0.0, 0.97);
   // de noche el agua se deja atravesar para que se vean las lámparas y el piso iluminado
   a *= 1.0 - uNight * 0.42 * (1.0 - fres);
   gl_FragColor = vec4(c, a);
@@ -96,7 +97,7 @@ uniform vec3 uTint, uDeep, uSkyTop, uSkyHor, uSunDir, uSunCol, uLight;
 vec3 skyCol(vec3 d){ float t = clamp(d.y*1.6+0.05, 0.0, 1.0); return mix(uSkyHor, uSkyTop, pow(t, 0.7)); }
 void main(){
   vec2 p = vW.xz; float t = uTime;
-  vec2 g = vec2(cos(p.x*3.9-t*1.3+p.y*1.1), sin(p.y*4.3+t*1.1-p.x*0.7))*0.02 + vec2(cos(p.x*9.0+t*2.0), sin(p.y*8.0-t*1.8))*0.006;
+  vec2 g = vec2(cos(p.x*3.9-t*1.3+p.y*1.1), sin(p.y*4.3+t*1.1-p.x*0.7))*0.013 + vec2(cos(p.x*9.0+t*2.0), sin(p.y*8.0-t*1.8))*0.004;
   vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
   vec3 V = normalize(cameraPosition - vW);
   float fres = pow(1.0 - max(dot(n, V), 0.0), 3.0) * 0.7 + 0.03;
@@ -104,7 +105,7 @@ void main(){
   vec3 body = mix(uTint, uDeep, 0.55) + uLight * uLightAmt; body *= mix(1.0, 0.5, uNight*(1.0-uLightAmt));
   body = mix(body, uLight * 0.95, uGlow);
   vec3 c = mix(body, skyCol(R), fres) + uSunCol * pow(max(dot(R, normalize(uSunDir)), 0.0), 260.0) * 2.0 * (1.0 - uNight*0.75);
-  gl_FragColor = vec4(c, clamp(mix(uOpacity*0.8, 0.96, fres), 0.0, 0.98));
+  gl_FragColor = vec4(c, clamp(mix(uOpacity*0.36, 0.94, fres), 0.0, 0.97));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -115,7 +116,7 @@ export class PoolScene {
     this.host = host;
     this.time = 0; this.night = 0; this.nightTarget = 0; this.sunset = 0; this.sunsetTarget = 0; this.running = false; this.disposed = false;
     this.cache = new Map(); this.waterOn = true; this.lightsOn = false; this.shift = false; this.waterY = -0.12;
-    this.uni = { uTime: { value: 0 }, uCaus: { value: 0.7 }, uWY: { value: -0.12 } };
+    this.uni = { uTime: { value: 0 }, uCaus: { value: 0.9 }, uWY: { value: -0.12 } };
     // lámparas de la piscina: se calculan en el material, así se pueden agregar sin recompilar nada
     this.lampU = {
       uLampPos: { value: Array.from({ length: MAX_LAMPS }, () => new THREE.Vector3()) }, uLampDir: { value: Array.from({ length: MAX_LAMPS }, () => new THREE.Vector3(0, 0, 1)) },
@@ -325,7 +326,7 @@ float cz = caus(vWP.xz*0.9 + vec2(vWP.y*0.4, -vWP.y*0.3), uTime);
 diffuseColor.rgb *= 1.0 + cz * uCaus * 0.85 * below;
 diffuseColor.rgb *= mix(1.0, 0.9, below);
 float deepK = clamp((uWY - vWP.y) / 2.0, 0.0, 1.0);
-diffuseColor.rgb *= mix(vec3(1.0), vec3(0.58, 0.84, 0.95), deepK);`)
+diffuseColor.rgb *= mix(vec3(1.0), vec3(0.68, 0.88, 0.97), deepK);`)
         // dentro de la piscina no se ven reflejos duros de las lámparas ni del sol
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 reflectedLight.directSpecular *= 0.08;
@@ -1113,14 +1114,8 @@ if (uLampAmt > 0.001) {
     this.spaMats.push(material);
     return material;
   }
-  spaBubbles(group, a, b, y) {
-    const { wt } = this.parts;
-    return [[-0.36, -0.3], [0.38, 0.22], [-0.05, 0.42]].map(([fx, fz]) => {
-      const m = new THREE.Mesh(new THREE.CircleGeometry(Math.min(a, b) * 0.22, 24), flowMaterial('foam', this.uni, Math.max(this.night, this.sunset * 0.25) * 0.15, wt.shallow));
-      m.rotation.x = -Math.PI / 2; m.position.set(fx * a, y, fz * b); m.renderOrder = 7; m.userData.noAO = true; m.visible = this.waterOn;
-      m.userData.nightScale = 0.15; group.add(m); return m;
-    });
-  }
+  // agua cristalina: sin burbujas ni espuma
+  spaBubbles() { return []; }
   makeInsideSpa(index) {
     const st = this.state, k = this.spaInside(index), D = k.side.D, { wallM, spaM, wy } = this.parts, square = k.p.shape === 'square';
     const along = k.size / 2, inward = k.depth / 2, alongX = k.side.axis === 'x';
@@ -1351,9 +1346,7 @@ if (uLampAmt > 0.001) {
     const flow = (kind) => flowMaterial(kind, this.uni, this.night, wt.shallow);
     [
       [openRibbon(over, 0.2, 0.83, -1.13, -1.13), 'channel', 6],
-      [sheetGeometry(over, 0.204, 0.29, -0.028, -1.13), 'fall', 7],
-      [openRibbon(over, 0.21, 0.54, -1.118, -1.118), 'splash', 8],
-      [sheetGeometry(over, 0.31, 0.35, -0.9, -1.125, 3), 'mist', 9]
+      [sheetGeometry(over, 0.204, 0.29, -0.028, -1.13), 'fall', 7]
     ].forEach(([geometry, kind, order]) => {
       const m = add(geometry, flow(kind), false);
       m.userData.noAO = true; m.renderOrder = order; this.flows.push(m);

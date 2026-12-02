@@ -20,9 +20,11 @@
   // Fichas técnicas (fichas-data.js, generado por tools/build_fichas.py): ruta del PDF y datos leídos de la ficha
   const F = (id) => (window.AQ_FICHAS || {})[id] || {};
   const FD = (f) => f.specs || {};
-  // colores del acrílico (los nombres salen de cada ficha; el tono de la muestra es aproximado)
+  // colores de la carcasa (acrílico) y del gabinete: los nombres salen de cada ficha; los tonos son de referencia
   const JZ_HEX = { Platinum: '#d4d7d9', 'Silver Pearl': '#b4bbc1', 'Morning Mist': '#a7bbc2', Midnight: '#1f2c40', Canyon: '#a8714f', Monaco: '#2f7db0', Porcelain: '#f0eee8' };
+  const JZ_CAB = { 'Modern Hardwood': { c: '#6e4f3a', t: 'wood' }, 'Brushed Gray': { c: '#b7babd', t: 'metal' }, 'Smoked Ebony': { c: '#2c2724', t: 'wood' }, Flax: { c: '#cbbfa9', t: 'linen' }, Noir: { c: '#26282b', t: 'wood' }, 'Horizon Gray': { c: '#8c9092', t: 'wood' }, Pecan: { c: '#8d6b49', t: 'wood' }, Smoked: { c: '#4a4440', t: 'wood' }, Charcoal: { c: '#4b5156', t: 'plain' } };
   const dotsOf = (f) => ((f.specs || {}).acrilico || []).map((n) => ({ name: n, hex: JZ_HEX[n] || '#999999' }));
+  const cabOf = (f) => ((f.specs || {}).gabinete || []).map((n) => ({ name: n, c: (JZ_CAB[n] || {}).c || '#777777', t: (JZ_CAB[n] || {}).t || 'plain' }));
   const ficha = (f) => (f.pdf ? { url: encodeURI(f.pdf), name: f.name + '.pdf' } : null);
 
   window.AQ_CATALOG = {
@@ -68,7 +70,7 @@
         ...(window.AQ_SPAS || []).map((s) => {
           const col = ((window.AQ_SPA_COLLECTIONS || []).find((c) => c.key === s.c) || {}).name || s.c;
           return {
-            id: 'jz-' + s.img, family: 'Spas Jacuzzi', sub: col, embed: s.id, img: 'img/spas/' + s.img + '.webp', photos: [], info: Object.assign({}, s.specs || {}, FD(F('jz-' + s.img))), stats: FD(F('jz-' + s.img)), dots: dotsOf(F('jz-' + s.img)), ficha: ficha(F('jz-' + s.img)),
+            id: 'jz-' + s.img, family: 'Spas Jacuzzi', sub: col, embed: s.id, img: 'img/spas/' + s.img + '.webp', photos: [], info: Object.assign({}, s.specs || {}, FD(F('jz-' + s.img))), stats: FD(F('jz-' + s.img)), dots: dotsOf(F('jz-' + s.img)), shell: dotsOf(F('jz-' + s.img)), cabinet: cabOf(F('jz-' + s.img)), ficha: ficha(F('jz-' + s.img)),
             name: 'Jacuzzi® ' + s.name, tagline: 'Míralo y personalízalo en 3D',
             text: 'Explora el Jacuzzi® ' + s.name + ' en 3D desde todos los ángulos, cambia sus acabados y míralo en tu propio espacio con realidad aumentada. Nuestro equipo te asesora con medidas, instalación y disponibilidad.',
             specs: [['Modelo', String(s.year)], ['Experiencia', '3D y realidad aumentada'], ['Marca', 'Jacuzzi®'], ['Colección', col],

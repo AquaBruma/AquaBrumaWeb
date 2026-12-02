@@ -21,6 +21,7 @@ Object.assign(window.AQ_EN = window.AQ_EN || {}, {
   'Hasta 700 L': 'Up to 700 L', '700 a 1.000 L': '700 to 1,000 L', 'Más de 1.000 L': 'Over 1,000 L',
   'Hasta 20': 'Up to 20', '21 a 35': '21 to 35', '36 o más': '36 or more',
   'Quitar filtros': 'Clear filters',
+  'Gabinete': 'Cabinet', 'Carcasa': 'Shell', 'Negro': 'Black', 'Tonos de referencia: los acabados reales los confirma un asesor.': 'Reference tones: an advisor confirms the real finishes.',
   'Consumo de agua: Hasta 1.000 L': 'Water use: up to 1,000 L', 'Consumo de agua: 1.000 a 1.500 L': 'Water use: 1,000 to 1,500 L', 'Consumo de agua: Más de 1.500 L': 'Water use: over 1,500 L',
   'Chorros: Hasta 30': 'Jets: up to 30', 'Chorros: 31 a 45': 'Jets: 31 to 45', 'Chorros: 46 o más': 'Jets: 46 or more',
   'Hasta 1.000 L': 'Up to 1,000 L', '1.000 a 1.500 L': '1,000 to 1,500 L', 'Más de 1.500 L': 'Over 1,500 L',

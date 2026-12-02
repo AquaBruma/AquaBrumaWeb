@@ -101,6 +101,10 @@ def jacuzzi_specs(path):
     if m: s['peso_lleno'] = fmt_int(re.sub(r'[,.]', '', m.group(1))) + ' kg'
     m = re.search(r'Colores del acrílico\s+(.+?)\s+(?:Reposacabezas|Calentador|Selectores|Iluminaci|Opciones|Sistema|Colores del gabinete|Garant)', t)
     if m: s['acrilico'] = [c.strip() for c in re.sub(r'\(.*?\)', '', m.group(1)).split(',') if c.strip()]
+    m = re.search(r'(?:Colores del gabinete|Gabinete)\s+(.+?)\s+(?:Colores del acrílico|Reposacabezas|Calentador|Selectores|Iluminaci|Opciones|Sistema|Garant)', t)
+    if m and 'años' not in m.group(1):
+        names = re.sub(r'ProFinish™\s*', '', re.sub(r'\(.*?\)', '', m.group(1)))
+        s['gabinete'] = [c.strip() for c in re.split(r',|\sy\s', names) if c.strip()]
     y = re.search(r'FICHA TÉCNICA · (\d{4})', t)
     return s, (y.group(1) if y else '')
 

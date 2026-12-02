@@ -168,9 +168,9 @@
 
 
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="tailwind.css?v=20261201m">
+<link rel="stylesheet" href="tailwind.css?v=20261201q">
 
-<link rel="stylesheet" href="site.css?v=20261201m">
+<link rel="stylesheet" href="site.css?v=20261201q">
 </head>
 
 <body class="bg-ink text-cream antialiased font-light overflow-hidden">
@@ -1015,8 +1015,8 @@
       if (window.AQCfg) return Promise.resolve();
       if (p) return p;
       p = new Promise((res, rej) => {
-        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'configurador.css?v=20261201m'; document.head.appendChild(l);
-        const s = document.createElement('script'); s.src = 'configurador.js?v=20261201m'; s.onload = res; s.onerror = () => { p = null; rej(); }; document.head.appendChild(s);
+        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'configurador.css?v=20261201q'; document.head.appendChild(l);
+        const s = document.createElement('script'); s.src = 'configurador.js?v=20261201q'; s.onload = res; s.onerror = () => { p = null; rej(); }; document.head.appendChild(s);
       });
       return p;
     }
@@ -1032,8 +1032,8 @@
       if (window.AQSauna) return Promise.resolve();
       if (ps) return ps;
       ps = new Promise((res, rej) => {
-        if (!document.querySelector('link[href^="configurador.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'configurador.css?v=20261201m'; document.head.appendChild(l); }
-        const sc = document.createElement('script'); sc.src = 'sauna.js?v=20261201m'; sc.onload = res; sc.onerror = () => { ps = null; rej(); }; document.head.appendChild(sc);
+        if (!document.querySelector('link[href^="configurador.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'configurador.css?v=20261201q'; document.head.appendChild(l); }
+        const sc = document.createElement('script'); sc.src = 'sauna.js?v=20261201q'; sc.onload = res; sc.onerror = () => { ps = null; rej(); }; document.head.appendChild(sc);
       });
       return ps;
     }
@@ -1061,16 +1061,16 @@
     } catch (err) {}
   })();
 </script>
-<script src="i18n-en.js?v=20261201m"></script>
-<script src="i18n-pages-en.js?v=20261201m"></script>
-<script src="i18n-pw-en.js?v=20261201m"></script>
-<script src="i18n.js?v=20261201m"></script>
-<script src="cookies.js?v=20261201m"></script>
-<script src="advisors.js?v=20261201m"></script>
-<script src="spas-data.js?v=20261201m"></script>
-<script src="spaspw-data.js?v=20261201m"></script>
-<script src="fichas-data.js?v=20261201m"></script>
-<script src="catalogo-data.js?v=20261201m"></script>
+<script src="i18n-en.js?v=20261201q"></script>
+<script src="i18n-pages-en.js?v=20261201q"></script>
+<script src="i18n-pw-en.js?v=20261201q"></script>
+<script src="i18n.js?v=20261201q"></script>
+<script src="cookies.js?v=20261201q"></script>
+<script src="advisors.js?v=20261201q"></script>
+<script src="spas-data.js?v=20261201q"></script>
+<script src="spaspw-data.js?v=20261201q"></script>
+<script src="fichas-data.js?v=20261201q"></script>
+<script src="catalogo-data.js?v=20261201q"></script>
 <script>
   // Inicio siempre arriba (también al volver con los botones atrás/adelante del navegador)
   window.scrollTo(0, 0);
@@ -1977,7 +1977,7 @@ ${overview ? '<div class="pt-4"></div>' : subs.length ? (collectionIntro() || `<
             <h2 id="cat-title" class="text-4xl md:text-5xl font-light tracking-tight leading-tight">${esc(p.name)}</h2>
           </div>
           <div class="flex flex-wrap items-center gap-3">
-            <a href="${waLink('Hola, me interesa «' + p.name + '» (' + c.title + '). ¿Me pueden dar más información?')}" target="_blank" rel="noopener" class="inline-flex items-center gap-3 rounded-full bg-sky hover:bg-mist text-ink transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5 font-medium">Cotizar este producto</a>
+            <a id="jz-wa" href="${waLink('Hola, me interesa «' + p.name + '» (' + c.title + '). ¿Me pueden dar más información?')}" target="_blank" rel="noopener" class="inline-flex items-center gap-3 rounded-full bg-sky hover:bg-mist text-ink transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5 font-medium">Cotizar este producto</a>
             <a href="${esc(embedUrl(p.embed))}" target="_blank" rel="noopener" class="inline-flex items-center gap-3 rounded-full border border-sky/60 text-sky hover:bg-sky hover:text-ink transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5">Pantalla completa</a>
             <button type="button" data-compare="${p.id}" aria-pressed="false" class="cat-cmp inline-flex items-center gap-3 rounded-full border border-white/25 hover:border-sky hover:text-sky text-[11px] tracking-widest2 uppercase px-6 py-3.5"><span class="cat-cmp-t">+ Comparar</span></button>
             ${p.ficha ? `<a href="${esc(p.ficha.url)}" download="${esc(p.ficha.name)}" class="inline-flex items-center gap-3 rounded-full border border-white/25 hover:border-sky hover:text-sky transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 20h14"/></svg>Descargar ficha técnica (PDF)</a>` : ''}
@@ -2004,7 +2004,7 @@ ${overview ? '<div class="pt-4"></div>' : subs.length ? (collectionIntro() || `<
           <div>
             <p class="text-cream/75 font-light leading-relaxed mb-8">${esc(p.text)}</p>
             ${pwStats(p, true)}
-            ${p.dots && p.dots.length ? `<div class="mb-8"><p class="text-[11px] tracking-widest2 uppercase text-cream/60 mb-3">Colores del acrílico</p><div class="flex flex-wrap items-center gap-x-8 gap-y-3">${p.dots.map((c) => `<span class="inline-flex items-center gap-2 text-xs font-light text-cream/80"><i class="pw-dot" style="background:${esc(c.hex)}"></i>${esc(c.name)}</span>`).join('')}</div></div>` : ''}
+            ${jzPicker(p)}
             <dl class="modal-meta grid grid-cols-2 gap-x-6 gap-y-5 py-6 border-y border-white/10">${p.specs.slice(0, 4).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
           </div>
           <div>
@@ -2100,6 +2100,22 @@ ${overview ? '<div class="pt-4"></div>' : subs.length ? (collectionIntro() || `<
       pot: '<path d="M13 3L5.5 14H11l-1 7 8-11h-5.5l.5-7z"/>',
       col: '<circle cx="8.5" cy="9" r="1.6"/><circle cx="14.5" cy="8" r="1.6"/><circle cx="17" cy="13" r="1.6"/><path d="M12 21a9 9 0 1 1 9-9c0 2.2-1.8 2.6-3 2.6h-2a2 2 0 0 0-1 3.8c.6.9.3 2.6-3 2.6z"/>'
     };
+    // Selector de colores: gabinete y carcasa (la elección viaja en el mensaje de cotización)
+    const jzSel = {};
+    const jzCur = (p) => { const s = jzSel[p.id] || {}; return { cab: s.cab || ((p.cabinet || [])[0] || {}).name, shell: s.shell || ((p.shell || [])[0] || {}).name, touched: !!(s.cab || s.shell) }; };
+    const cabCss = (c) => {
+      const g = { wood: `background:repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 1px, rgba(255,255,255,.07) 1px 3px), linear-gradient(180deg, ${c.c}, ${c.c})`, metal: `background:repeating-linear-gradient(0deg, rgba(255,255,255,.55) 0 1px, rgba(0,0,0,.08) 1px 2px), ${c.c}`, linen: `background:radial-gradient(rgba(0,0,0,.18) 1px, transparent 1.4px) 0 0/4px 4px, ${c.c}`, plain: `background:linear-gradient(160deg, rgba(255,255,255,.14), rgba(0,0,0,.2)), ${c.c}` };
+      return g[c.t] || g.plain;
+    };
+    function colorCol(title, list, kind, sel, css, fixed) {
+      if (!list || !list.length) return '';
+      return `<div class="cp-col"><h4>${title}</h4><div class="cp-list${list.length > 5 ? ' cp-2' : ''}">${list.map((c) => `<button type="button" class="cp-item" ${fixed ? 'aria-disabled="true"' : `data-${kind}="${esc(c.id || c.name)}"`} aria-pressed="${(c.id || c.name) === sel}"><i class="cp-sw" style="${css(c)}"></i><span>${esc(c.name)}</span></button>`).join('')}</div></div>`;
+    }
+    function jzPicker(p) {
+      if (!(p.shell || []).length && !(p.cabinet || []).length) return '';
+      const cur = jzCur(p);
+      return `<div class="mb-9"><div class="cp-grid">${colorCol('Gabinete', p.cabinet, 'jz-cab', cur.cab, cabCss)}${colorCol('Carcasa', p.shell, 'jz-shell', cur.shell, (c) => `background:linear-gradient(160deg, rgba(255,255,255,.18), rgba(0,0,0,.12)), ${c.hex}`)}</div><p class="text-cream/45 text-xs font-light mt-4">Tonos de referencia: los acabados reales los confirma un asesor.</p></div>`;
+    }
     function pwStats(p, big) {
       const sp = p.stats || {};
       const items = [];
@@ -2144,7 +2160,7 @@ ${overview ? '<div class="pt-4"></div>' : subs.length ? (collectionIntro() || `<
       const idx = c.products.indexOf(p);
       const prev = c.products[(idx - 1 + c.products.length) % c.products.length];
       const next = c.products[(idx + 1) % c.products.length];
-      const sw = p.colors.map((x) => `<button type="button" data-pw-color="${esc(x.id)}" aria-label="${esc(x.name)}" aria-pressed="${x.id === col.id}" title="${esc(x.name)}" class="pw-sw ${x.id === col.id ? 'on' : ''}" style="background:${esc(x.hex)}"></button>`).join('');
+      const sw = `<div class="cp-grid">${colorCol('Carcasa', p.colors.map((x) => ({ ...x, id: x.id })), 'pw-color', col.id, (c) => `background:linear-gradient(160deg, rgba(255,255,255,.18), rgba(0,0,0,.12)), ${c.hex}`)}${colorCol('Gabinete', [{ name: 'Negro', c: '#1c1d20', t: 'wood', id: 'negro' }], 'pw-cab', 'negro', cabCss, true)}</div>`;
       return `
         <nav class="pt-8 pb-6 text-[11px] tracking-widest2 uppercase text-cream/50 flex flex-wrap items-center gap-2" aria-label="Ubicación">
           <button type="button" data-act="list" class="hover:text-sky transition-colors">Catálogo</button><span>/</span>
@@ -2158,9 +2174,8 @@ ${overview ? '<div class="pt-4"></div>' : subs.length ? (collectionIntro() || `<
             <h2 id="cat-title" class="text-4xl md:text-5xl font-light tracking-tight leading-tight mb-3">${esc(p.name)}</h2>
             ${pwStats(p, true)}
             <div class="mb-8">
-              <p class="text-[11px] tracking-widest2 uppercase text-cream/60 mb-3">Color: <span id="pw-cname" class="text-cream">${esc(col.name)}</span></p>
-              <div class="flex flex-wrap gap-3" role="group" aria-label="Elige el color">${sw}</div>
-              <p class="text-cream/45 text-xs font-light mt-3">Gabinete negro en todos los colores.</p>
+              <div role="group" aria-label="Elige el color">${sw}</div>
+              <p class="text-cream/55 text-xs font-light mt-4">Carcasa elegida: <span id="pw-cname" class="text-cream">${esc(col.name)}</span> · gabinete negro en todos los colores.</p>
             </div>
             <p class="text-cream/75 font-light leading-relaxed mb-8">${esc(p.text)}</p>
             ${p.features.length ? `<ul class="space-y-2.5 text-sm text-cream/80 font-light mb-9">${p.features.map((f) => `<li class="flex items-start gap-3"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-sky flex-shrink-0"></span>${esc(f)}</li>`).join('')}</ul>` : ''}
@@ -2431,13 +2446,23 @@ ${overview ? '<div class="pt-4"></div>' : subs.length ? (collectionIntro() || `<
         const y = root.scrollTop; render(); root.scrollTop = y;
         return;
       }
+      const jpk = e.target.closest('[data-jz-cab], [data-jz-shell]');
+      if (jpk && product && product.embed) {
+        const kind = jpk.hasAttribute('data-jz-cab') ? 'cab' : 'shell', val = jpk.getAttribute(kind === 'cab' ? 'data-jz-cab' : 'data-jz-shell');
+        (jzSel[product.id] = jzSel[product.id] || {})[kind] = val;
+        jpk.closest('.cp-list').querySelectorAll('.cp-item').forEach((x) => x.setAttribute('aria-pressed', x === jpk));
+        const cur = jzCur(product), wal = document.getElementById('jz-wa');
+        const parts = [cur.cab ? 'gabinete ' + cur.cab : '', cur.shell ? 'carcasa ' + cur.shell : ''].filter(Boolean).join(' y ');
+        if (wal) wal.href = waLink('Hola, me interesa «' + product.name + '» (' + cat().title + ')' + (parts ? ' con ' + parts : '') + '. ¿Me pueden dar más información?');
+        return;
+      }
       const pcb = e.target.closest('[data-pw-color]');
       if (pcb && product && product.colors) {
         pwColor = pcb.dataset.pwColor;
         const col = pwCol();
         document.getElementById('pw-gal').innerHTML = pwGallery();
         document.getElementById('pw-cname').textContent = col.name;
-        view.querySelectorAll('.pw-sw').forEach((x) => { const on = x === pcb; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+        view.querySelectorAll('[data-pw-color]').forEach((x) => { const on = x === pcb; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
         const wal = document.getElementById('pw-wa'); if (wal) wal.href = waLink('Hola, me interesa el spa «' + product.name + '» (Spas PW) en color ' + col.name + '. ¿Me pueden dar más información?');
         syncUrl();
         return;
