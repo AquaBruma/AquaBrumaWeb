@@ -659,3 +659,6 @@ html.tt-open body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .tt-img { transition: none !important; } .tt-back, .tt-box { animation: none; } }
 
 .tt-pp.off { color: rgb(243 237 233 / .55); }
+.tt-imgwrap { background: #0a1f2e; }
+.tt-img.tt-lay { position: absolute; inset: 0; opacity: 0; }
+.tt-img.tt-lay.on { opacity: 1; }
