@@ -24,10 +24,42 @@ OUT = 'fichas-tecnicas'
 SAFE = lambda s: re.sub(r'\s+', ' ', s).strip()
 
 
-def compress(src, dst, dpi=200):
-    """Baja el peso de las fotos del PDF (de ~5 MB a ~1 MB) sin tocar el texto."""
+_MARK = {}
+
+
+def mark_png():
+    """Marca de agua: el logo de AquaBruma (claro y oscuro, para que se lea sobre cualquier fondo), inclinado y translúcido."""
+    if 'png' not in _MARK:
+        import io
+        from PIL import Image
+        def fade(im, a):
+            r, g, b, al = im.convert('RGBA').split()
+            return Image.merge('RGBA', (r, g, b, al.point(lambda v: int(v * a))))
+        light, dark = Image.open('aquabruma-logo.png'), Image.open('aquabruma-logo-dark.png')
+        base = Image.new('RGBA', (light.width + 10, light.height + 10), (0, 0, 0, 0))
+        base.alpha_composite(fade(dark, 0.17), (8, 8)); base.alpha_composite(fade(light, 0.26), (0, 0))
+        buf = io.BytesIO(); base.rotate(30, expand=True, resample=Image.BICUBIC).save(buf, 'PNG'); _MARK['png'] = buf.getvalue()
+        _MARK['ratio'] = Image.open(io.BytesIO(_MARK['png'])).size
+    return _MARK['png'], _MARK['ratio']
+
+
+def watermark(doc):
+    """Tres logos inclinados en cada página (se ven en la ficha impresa o descargada y no se pueden recortar fácilmente)."""
+    png, (iw, ih) = mark_png()
+    xref = 0
+    for page in doc:
+        W, H = page.rect.width, page.rect.height
+        w = W * 0.78; h = w * ih / iw
+        for k in (0.2, 0.5, 0.8):
+            r = fitz.Rect((W - w) / 2, H * k - h / 2, (W + w) / 2, H * k + h / 2)
+            xref = page.insert_image(r, stream=png, overlay=True, xref=xref) if not xref else page.insert_image(r, xref=xref, overlay=True)
+
+
+def compress(src, dst, dpi=200, mark=False):
+    """Baja el peso de las fotos del PDF (de ~5 MB a ~1 MB) sin tocar el texto; con mark=True le pone la marca de agua de AquaBruma."""
     d = fitz.open(src)
     d.rewrite_images(dpi_threshold=dpi + 30, dpi_target=dpi, quality=86, lossy=True, lossless=True, bitonal=False, color=True, gray=True)
+    if mark: watermark(d)
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     d.save(dst, garbage=4, deflate=True, clean=True)
     return os.path.getsize(src), os.path.getsize(dst)
@@ -51,7 +83,7 @@ def importar():
         for f in sorted(glob.glob(os.path.join(root, '**', '*.pdf'), recursive=True)):
             m = re.match(r'Jacuzzi_(.+?)_Ficha_Tecnica', os.path.basename(f))
             if not m: print('  (omitido)', f); continue
-            a, b = compress(f, os.path.join(OUT, 'jacuzzi', f'Ficha técnica Jacuzzi {m.group(1)}.pdf'))
+            a, b = compress(f, os.path.join(OUT, 'jacuzzi', f'Ficha técnica Jacuzzi {m.group(1)}.pdf'), mark=True)
             print(f'Jacuzzi {m.group(1):6s} {a // 1024:5d} KB -> {b // 1024:5d} KB'); n += 1
     done = set()
     for root in SRC_PW:
@@ -71,7 +103,7 @@ def importar():
             if not dst: print('  (sin clasificar)', f); continue
             if dst in done: print('  (repetido)', f); continue
             done.add(dst)
-            a, b = compress(f, dst)
+            a, b = compress(f, dst, mark=(k == 'aquabruma'))
             print(f'{k:10s} {os.path.basename(dst)[:58]:58s} {a // 1024:5d} KB -> {b // 1024:5d} KB'); n += 1
     print(n, 'fichas importadas')
 

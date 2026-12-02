@@ -1,4 +1,5 @@
 import { SaunaScene } from './scene.js';
+import { applyWatermark } from '../watermark.js';
 import { computeLayout } from './layout.js';
 import { WOODS, FLOORS, LAYOUTS, DOORS, DOOR_POS, HEATERS, IR_TYPES, IR_COUNTS, LIGHTS, LED_COLORS, EXTRAS, SERVICES, PRESETS, DEFAULTS, normalize, T, byId } from './catalog.js';
 
@@ -354,7 +355,7 @@ export class SaunaConfigurator {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => { prompt(tr('Copia este enlace:', 'Copy this link:'), url); });
     else prompt(tr('Copia este enlace:', 'Copy this link:'), url);
   }
-  capture() {
+  async capture() {
     if (!this.scene) return;
     const src = this.scene.snapshot(), w = src.width, h = src.height, c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d'); g.drawImage(src, 0, 0);
@@ -362,6 +363,7 @@ export class SaunaConfigurator {
     const fs = Math.max(14, Math.round(h * 0.03)); g.fillStyle = '#fff'; g.font = `300 ${fs * 1.3}px Figtree, sans-serif`; g.textBaseline = 'alphabetic'; g.fillText('aquabruma', fs, h - bar * 0.62);
     g.font = `400 ${fs * 0.72}px Figtree, sans-serif`; g.fillStyle = 'rgba(255,255,255,0.85)';
     const L = this.L(); g.fillText(`${nf(this.state.width, 2)} × ${nf(this.state.depth, 2)} × ${nf(this.state.height, 2)} m · ≈ ${L.people} ${tr('personas', 'people')}  —  ${tr('Diseñada en el configurador de AquaBruma', 'Designed with the AquaBruma configurator')}`, fs, h - bar * 0.22);
+    try { await applyWatermark(g, w, h); } catch (e) { /* si falla la marca, la imagen igual se descarga con el pie de AquaBruma */ }
     c.toBlob((blob) => { if (!blob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mi-sauna-aquabruma.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }, 'image/png');
   }
 }

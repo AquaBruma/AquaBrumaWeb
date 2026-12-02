@@ -1,6 +1,7 @@
 import { PoolScene, MAX_LAMPS, MAX_SHELVES, MAX_ANNEX, MAX_SPAS, MAX_SAUNAS } from './scene.js';
 import { savedSaunas } from '../sauna/ui.js';
 import { outline, polyArea, polyPerimeter } from './geometry.js';
+import { applyWatermark } from '../watermark.js';
 import { SHAPES, FINISH_TYPES, COPINGS, DECKS, GRATE_COLORS, WATERS, LIGHTS, STAIR_ENDS, STAIR_POS, SPA_SHAPES, SPA_MOUNTS, ENVS, PRESETS, DEFAULTS, normalize, T, byId, findFinish, isInfinity, hasStraightSides } from './catalog.js';
 
 const lang = () => (window.AQ_LANG === 'en' ? 'en' : 'es');
@@ -608,7 +609,7 @@ export class Configurator {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, () => { prompt(tr('Copia este enlace:', 'Copy this link:'), url); });
     else prompt(tr('Copia este enlace:', 'Copy this link:'), url);
   }
-  capture() {
+  async capture() {
     if (!this.scene) return;
     const src = this.scene.snapshot(), w = src.width, h = src.height, c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d'); g.drawImage(src, 0, 0);
@@ -616,6 +617,7 @@ export class Configurator {
     const fs = Math.max(14, Math.round(h * 0.03)); g.fillStyle = '#fff'; g.font = `300 ${fs * 1.3}px Figtree, sans-serif`; g.textBaseline = 'alphabetic'; g.fillText('aquabruma', fs, h - bar * 0.62);
     g.font = `400 ${fs * 0.72}px Figtree, sans-serif`; g.fillStyle = 'rgba(255,255,255,0.85)';
     const m = this.metrics(); g.fillText(`${nf(this.state.length, 1)} × ${nf(this.state.width, 1)} m · ${nf(this.state.depth, 1)} m · ≈ ${nf(m.area, 1)} m²  —  ${tr('Diseñado en el configurador de AquaBruma', 'Designed with the AquaBruma configurator')}`, fs, h - bar * 0.22);
+    try { await applyWatermark(g, w, h); } catch (e) { /* si falla la marca, la imagen igual se descarga con el pie de AquaBruma */ }
     c.toBlob((blob) => { if (!blob) return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mi-piscina-aquabruma.png'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }, 'image/png');
   }
 }
