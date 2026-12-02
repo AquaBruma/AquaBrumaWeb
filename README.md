@@ -297,3 +297,10 @@ Agregado al catálogo de Spas PW: 7 personas, 220 × 220 × 90 cm, 1.400 L, 37 c
 - **Detalles** (`src/sauna/scene.js`): bancas y tarimas de tablillas con juntas y estructura, zócalo oscuro, esquineros, cubierta con volado, puerta con manija larga de acero, bisagras y umbral, estufas con ranuras, cesta y piedras de roca, focos con aro, termo-higrómetro de dos esferas, cubo con cucharón, toalla, vidrio con reflejos.
 - **Luz**: oclusión ambiental en las esquinas (GTAO) y brillo (bloom) suaves, sombra de contacto bajo la cabina, fondo degradado. Si el equipo va lento (más de 70 ms por imagen de forma sostenida) se apagan solos.
 - **Fotos de las secciones**: `img/configurador-promo-v2.jpg` (piscina al atardecer, hecha en el simulador) y `img/sauna-promo-v2.jpg` (sauna de noche). Llevan `-v2` para saltarse la caché de 30 días de las imágenes; para cambiarlas otra vez, usar un nombre nuevo.
+
+## Spas Jacuzzi con datos y filtros, como los PW
+
+- Las tarjetas de los Jacuzzi muestran capacidad, medidas, agua y chorros con íconos y los puntos de color del acrílico (los nombres salen de cada ficha; el tono de cada punto es aproximado: `JZ_HEX` en `catalogo-data.js`). El detalle trae los mismos datos en grande, con pesos y los colores del acrílico por nombre.
+- Los datos salen de `fichas-data.js` (`stats`, `dots`): `python tools/build_fichas.py datos` los lee de los PDF (capacidad siempre como «N personas»).
+- Filtros de personas, consumo de agua y chorros en el catálogo de Spas Jacuzzi (`pwBar`, con rangos propios `FTH`/`JZ_SYM_GROUPS`: agua ≤ 1.000 / 1.000–1.500 / > 1.500 L y chorros ≤ 30 / 31–45 / 46+). Con un filtro activo se ven los modelos de todas las colecciones; sin filtros vuelve la vista por colecciones. Los modelos sin el dato (el J509 no trae capacidad) no salen al filtrar por ese dato.
+- El CSS de Tailwind se compila: tras usar clases nuevas, `npm run build:css` (el script ahora usa `npx`).

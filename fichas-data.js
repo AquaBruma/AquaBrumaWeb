@@ -11,12 +11,20 @@ window.AQ_FICHAS = {
   "name": "Ficha técnica Jacuzzi J-215",
   "year": "2026",
   "specs": {
-   "capacidad": "2-3 adultos",
+   "capacidad": "2-3 personas",
    "medidas": "176 × 204 × 84 cm",
    "volumen": "833 L",
    "chorros": "21",
    "peso_vacio": "235 kg",
-   "peso_lleno": "1.067 kg"
+   "peso_lleno": "1.067 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Morning Mist",
+    "Midnight",
+    "Canyon",
+    "Monaco"
+   ]
   }
  },
  "jz-j225": {
@@ -24,12 +32,20 @@ window.AQ_FICHAS = {
   "name": "Ficha técnica Jacuzzi J-225",
   "year": "2026",
   "specs": {
-   "capacidad": "6-7 adultos",
+   "capacidad": "6-7 personas",
    "medidas": "204 × 204 × 84 cm",
    "volumen": "1.341 L",
    "chorros": "26",
    "peso_vacio": "281 kg",
-   "peso_lleno": "1.620 kg"
+   "peso_lleno": "1.620 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Morning Mist",
+    "Midnight",
+    "Canyon",
+    "Monaco"
+   ]
   }
  },
  "jz-j235": {
@@ -37,12 +53,20 @@ window.AQ_FICHAS = {
   "name": "Ficha técnica Jacuzzi J-235",
   "year": "2026",
   "specs": {
-   "capacidad": "5-6 adultos",
+   "capacidad": "5-6 personas",
    "medidas": "214 × 214 × 92 cm",
    "volumen": "1.363 L",
    "chorros": "34",
    "peso_vacio": "330 kg",
-   "peso_lleno": "1.692 kg"
+   "peso_lleno": "1.692 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Morning Mist",
+    "Midnight",
+    "Canyon",
+    "Monaco"
+   ]
   }
  },
  "jz-j245": {
@@ -50,12 +74,20 @@ window.AQ_FICHAS = {
   "name": "Ficha técnica Jacuzzi J-245",
   "year": "2026",
   "specs": {
-   "capacidad": "6-7 adultos",
+   "capacidad": "6-7 personas",
    "medidas": "214 × 214 × 92 cm",
    "volumen": "1.363 L",
    "chorros": "37",
    "peso_vacio": "326 kg",
-   "peso_lleno": "1.687 kg"
+   "peso_lleno": "1.687 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Morning Mist",
+    "Midnight",
+    "Canyon",
+    "Monaco"
+   ]
   }
  },
  "jz-j275": {
@@ -63,12 +95,19 @@ window.AQ_FICHAS = {
   "name": "Ficha técnica Jacuzzi J-275",
   "year": "2025",
   "specs": {
-   "capacidad": "6 adultos",
+   "capacidad": "6 personas",
    "medidas": "226 × 226 × 91 cm",
    "volumen": "1.855 L",
    "chorros": "38",
    "peso_vacio": "351 kg",
-   "peso_lleno": "1.713 kg"
+   "peso_lleno": "1.713 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Monaco",
+    "Midnight",
+    "Porcelain"
+   ]
   }
  },
  "jz-j285": {
@@ -76,12 +115,20 @@ window.AQ_FICHAS = {
   "name": "Ficha técnica Jacuzzi J-285",
   "year": "2026",
   "specs": {
-   "capacidad": "6-7 adultos",
+   "capacidad": "6-7 personas",
    "medidas": "227 × 227 × 92 cm",
    "volumen": "1.742 L",
    "chorros": "42",
    "peso_vacio": "353 kg",
-   "peso_lleno": "2.093 kg"
+   "peso_lleno": "2.093 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Morning Mist",
+    "Midnight",
+    "Canyon",
+    "Monaco"
+   ]
   }
  },
  "jz-j315": {
@@ -89,12 +136,20 @@ window.AQ_FICHAS = {
   "name": "Ficha técnica Jacuzzi J-315",
   "year": "2026",
   "specs": {
-   "capacidad": "2-3 adultos",
+   "capacidad": "2-3 personas",
    "medidas": "168 × 194 × 81 cm",
    "volumen": "795 L",
    "chorros": "23",
    "peso_vacio": "241 kg",
-   "peso_lleno": "1.036 kg"
+   "peso_lleno": "1.036 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Morning Mist",
+    "Midnight",
+    "Canyon",
+    "Monaco"
+   ]
   }
  },
  "jz-j325": {
@@ -102,12 +157,20 @@ window.AQ_FICHAS = {
   "name": "Ficha técnica Jacuzzi J-325",
   "year": "2026",
   "specs": {
-   "capacidad": "4-5 adultos",
+   "capacidad": "4-5 personas",
    "medidas": "214 × 194 × 86 cm",
    "volumen": "1.268 L",
    "chorros": "23",
    "peso_vacio": "281 kg",
-   "peso_lleno": "1.548 kg"
+   "peso_lleno": "1.548 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Morning Mist",
+    "Midnight",
+    "Canyon",
+    "Monaco"
+   ]
   }
  },
  "jz-j335": {
@@ -115,12 +178,20 @@ window.AQ_FICHAS = {
   "name": "Ficha técnica Jacuzzi J-335",
   "year": "2026",
   "specs": {
-   "capacidad": "5-6 adultos",
+   "capacidad": "5-6 personas",
    "medidas": "214 × 214 × 92 cm",
    "volumen": "1.325 L",
    "chorros": "42",
    "peso_vacio": "347 kg",
-   "peso_lleno": "1.671 kg"
+   "peso_lleno": "1.671 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Morning Mist",
+    "Midnight",
+    "Canyon",
+    "Monaco"
+   ]
   }
  },
  "jz-j345": {
@@ -128,12 +199,20 @@ window.AQ_FICHAS = {
   "name": "Ficha técnica Jacuzzi J-345",
   "year": "2026",
   "specs": {
-   "capacidad": "6-7 adultos",
+   "capacidad": "6-7 personas",
    "medidas": "214 × 214 × 92 cm",
    "volumen": "1.306 L",
    "chorros": "41",
    "peso_vacio": "352 kg",
-   "peso_lleno": "1.657 kg"
+   "peso_lleno": "1.657 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Morning Mist",
+    "Midnight",
+    "Canyon",
+    "Monaco"
+   ]
   }
  },
  "jz-j355": {
@@ -141,12 +220,20 @@ window.AQ_FICHAS = {
   "name": "Ficha técnica Jacuzzi J-355",
   "year": "2026",
   "specs": {
-   "capacidad": "5-6 adultos",
+   "capacidad": "5-6 personas",
    "medidas": "214 × 232 × 96 cm",
    "volumen": "1.363 L",
    "chorros": "44",
    "peso_vacio": "369 kg",
-   "peso_lleno": "1.730 kg"
+   "peso_lleno": "1.730 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Morning Mist",
+    "Midnight",
+    "Canyon",
+    "Monaco"
+   ]
   }
  },
  "jz-j365": {
@@ -154,12 +241,20 @@ window.AQ_FICHAS = {
   "name": "Ficha técnica Jacuzzi J-365",
   "year": "2026",
   "specs": {
-   "capacidad": "6-7 adultos",
+   "capacidad": "6-7 personas",
    "medidas": "214 × 232 × 96 cm",
    "volumen": "1.495 L",
    "chorros": "46",
    "peso_vacio": "365 kg",
-   "peso_lleno": "1.859 kg"
+   "peso_lleno": "1.859 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Morning Mist",
+    "Midnight",
+    "Canyon",
+    "Monaco"
+   ]
   }
  },
  "jz-j375": {
@@ -167,12 +262,20 @@ window.AQ_FICHAS = {
   "name": "Ficha técnica Jacuzzi J-375",
   "year": "2026",
   "specs": {
-   "capacidad": "5-6 adultos",
+   "capacidad": "5-6 personas",
    "medidas": "232 × 232 × 96 cm",
    "volumen": "1.685 L",
    "chorros": "52",
    "peso_vacio": "376 kg",
-   "peso_lleno": "2.060 kg"
+   "peso_lleno": "2.060 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Morning Mist",
+    "Midnight",
+    "Canyon",
+    "Monaco"
+   ]
   }
  },
  "jz-j385": {
@@ -185,7 +288,15 @@ window.AQ_FICHAS = {
    "volumen": "1.741 L",
    "chorros": "51",
    "peso_vacio": "386 kg",
-   "peso_lleno": "2.126 kg"
+   "peso_lleno": "2.126 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Morning Mist",
+    "Midnight",
+    "Canyon",
+    "Monaco"
+   ]
   }
  },
  "jz-j404l": {
@@ -198,7 +309,11 @@ window.AQ_FICHAS = {
    "volumen": "909 L",
    "chorros": "32",
    "peso_vacio": "313 kg",
-   "peso_lleno": "1.222 kg"
+   "peso_lleno": "1.222 kg",
+   "acrilico": [
+    "Platinum",
+    "Porcelain"
+   ]
   }
  },
  "jz-j408": {
@@ -211,7 +326,11 @@ window.AQ_FICHAS = {
    "volumen": "1.231 L",
    "chorros": "41",
    "peso_vacio": "388 kg",
-   "peso_lleno": "1.618 kg"
+   "peso_lleno": "1.618 kg",
+   "acrilico": [
+    "Platinum",
+    "Porcelain"
+   ]
   }
  },
  "jz-j408l": {
@@ -224,7 +343,11 @@ window.AQ_FICHAS = {
    "volumen": "1.231 L",
    "chorros": "39",
    "peso_vacio": "415 kg",
-   "peso_lleno": "1.645 kg"
+   "peso_lleno": "1.645 kg",
+   "acrilico": [
+    "Platinum",
+    "Porcelain"
+   ]
   }
  },
  "jz-j508": {
@@ -232,12 +355,20 @@ window.AQ_FICHAS = {
   "name": "Ficha técnica Jacuzzi J508",
   "year": "2026",
   "specs": {
-   "capacidad": "7-8 adultos",
+   "capacidad": "7-8 personas",
    "medidas": "239 × 239 × 94 cm",
    "volumen": "1.609 L",
    "chorros": "56",
    "peso_vacio": "474 kg",
-   "peso_lleno": "2.082 kg"
+   "peso_lleno": "2.082 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Midnight",
+    "Morning Mist",
+    "Canyon",
+    "Monaco"
+   ]
   }
  },
  "jz-j508l": {
@@ -245,12 +376,20 @@ window.AQ_FICHAS = {
   "name": "Ficha técnica Jacuzzi J508L",
   "year": "2026",
   "specs": {
-   "capacidad": "6-7 adultos",
+   "capacidad": "6-7 personas",
    "medidas": "239 × 239 × 94 cm",
    "volumen": "1.590 L",
    "chorros": "60",
    "peso_vacio": "483 kg",
-   "peso_lleno": "2.072 kg"
+   "peso_lleno": "2.072 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Midnight",
+    "Morning Mist",
+    "Canyon",
+    "Monaco"
+   ]
   }
  },
  "jz-j509": {
@@ -262,7 +401,15 @@ window.AQ_FICHAS = {
    "volumen": "1.912 L",
    "chorros": "76",
    "peso_vacio": "578 kg",
-   "peso_lleno": "2.489 kg"
+   "peso_lleno": "2.489 kg",
+   "acrilico": [
+    "Platinum",
+    "Silver Pearl",
+    "Midnight",
+    "Morning Mist",
+    "Canyon",
+    "Monaco"
+   ]
   }
  },
  "pw-bd-001": {

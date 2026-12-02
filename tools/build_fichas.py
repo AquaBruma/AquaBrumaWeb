@@ -88,7 +88,7 @@ def jacuzzi_specs(path):
     m = re.search(r'Capacidad de personas:\s*([\d–\-]+(?:\s*adultos?)?)', t)
     if m:
         c = re.sub(r'\s*-\s*', '-', m.group(1)).replace('adulto ', 'adultos ').strip()
-        s['capacidad'] = c if 'adulto' in c else c + ' personas'
+        s['capacidad'] = re.sub(r'\s*adultos?', '', c).strip() + ' personas'
     m = re.search(r'\(\s*(\d+)\s*cm\s*x\s*(\d+)\s*cm\s*x\s*(\d+)\s*cm\s*\)', t)
     if m: s['medidas'] = f'{m.group(1)} × {m.group(2)} × {m.group(3)} cm'
     m = re.search(r'Agua[^()]*?\(\s*([\d,.]+)\s*litros\s*\)', t)
@@ -99,6 +99,8 @@ def jacuzzi_specs(path):
     if m: s['peso_vacio'] = fmt_int(re.sub(r'[,.]', '', m.group(1))) + ' kg'
     m = re.search(r'Peso con llenado promedio[^()]*?\(\s*([\d,.]+)\s*kg\s*\)', t)
     if m: s['peso_lleno'] = fmt_int(re.sub(r'[,.]', '', m.group(1))) + ' kg'
+    m = re.search(r'Colores del acrílico\s+(.+?)\s+(?:Reposacabezas|Calentador|Selectores|Iluminaci|Opciones|Sistema|Colores del gabinete|Garant)', t)
+    if m: s['acrilico'] = [c.strip() for c in re.sub(r'\(.*?\)', '', m.group(1)).split(',') if c.strip()]
     y = re.search(r'FICHA TÉCNICA · (\d{4})', t)
     return s, (y.group(1) if y else '')
 
