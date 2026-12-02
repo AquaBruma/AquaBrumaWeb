@@ -907,7 +907,7 @@ if (uLampAmt > 0.001) {
     if (!straight) return out;
     const shelves = this.shelfList().map((p) => {
       const side = sides[p.s] || sides.near;
-      return { ...p, s: side.id, pool: side.pool, depth: Math.min(1.5, side.cross * 0.32), top: this.shelfTop(p.alto, side.D) };
+      return { ...p, s: side.id, pool: side.pool, depth: Math.min(3, side.cross * 0.32), top: this.shelfTop(p.alto, side.D) };
     });
     // escalera: se mide contra la playa o el spa que tenga al lado (altura y ancho)
     if (st.stairs) {
@@ -931,7 +931,7 @@ if (uLampAmt > 0.001) {
     }
     // playas: cada una evita a las anteriores
     shelves.forEach((p, i) => {
-      const spot = place(sides, p.s, p.c || 0, (side) => ({ len: p.len || 99, depth: Math.min(1.5, side.cross * 0.32) }), 0.6, taken);
+      const spot = place(sides, p.s, p.c || 0, (side) => ({ len: p.len || 99, depth: Math.min(3, side.cross * 0.32) }), 0.6, taken);
       if (!spot) return;
       out.playas.push({ i, side: spot.side, v: p, depth: spot.depth, len: spot.len, center: spot.center, top: p.top });
       taken.push(spot.rect);
@@ -1005,8 +1005,8 @@ if (uLampAmt > 0.001) {
   mountOf(p) { return p.mount === 'inside' && this.state.shape === 'organic' ? 'builtin' : p.mount || 'raised'; }
   // mitades del spa en x y en z (el redondo usa solo el diámetro)
   spaHalf(p) {
-    const a = clamp(p.l || 2.3, 1.6, 3.6) / 2;
-    return { a, b: p.shape === 'square' ? clamp(p.w || 2.3, 1.6, 3.6) / 2 : a };
+    const a = clamp(p.l || 2.3, 1.2, 6) / 2;
+    return { a, b: p.shape === 'square' ? clamp(p.w || 2.3, 1.2, 6) / 2 : a };
   }
   // saunas traídas del diseñador
   saunaList() { return ((this.live && this.live.saunas) || this.state.saunas || []).slice(0, MAX_SAUNAS); }

@@ -43,7 +43,7 @@ const STEPS = [
   { id: 'extras', es: 'Opciones', en: 'Options' },
   { id: 'resumen', es: 'Resumen', en: 'Summary' }
 ];
-export const RANGES = { width: { min: 1.2, max: 4, step: 0.05 }, depth: { min: 1.2, max: 4, step: 0.05 }, height: { min: 2, max: 2.6, step: 0.05 } };
+export const RANGES = { width: { min: 1.2, max: 8, step: 0.05 }, depth: { min: 1.2, max: 8, step: 0.05 }, height: { min: 2, max: 3.2, step: 0.05 } };
 
 export class SaunaConfigurator {
   constructor() {

@@ -329,3 +329,7 @@ Agregado al catálogo de Spas PW: 7 personas, 220 × 220 × 90 cm, 1.400 L, 37 c
 ## Escaleras y spa dentro de la piscina
 
 Con un spa dentro de la piscina, la escalera se mide contra el spa igual que con una playa: el primer peldaño queda a la altura del spa y el recorrido de los peldaños no pasa de la profundidad del spa. En piscinas rectangulares y en L esto ya funcionaba (`layouts()`, `refFor`); ahora también en las curvas, donde la escalera va en un saliente (`makeNicheStairs`, `nicheSpa`/`nicheTread`).
+
+## Medidas más amplias
+
+Se ampliaron los topes de los controles (`RANGES` en `src/configurador/ui.js` y `src/sauna/ui.js`): piscina hasta 30 × 16 m y 4 m de profundidad; escalera hasta 16 m de ancho y 10 peldaños; playa hasta 30 m de largo, 3,8 m de alto y 3 m hacia el agua; spas de 1,2 a 6 m; uniones de piscinas hasta 12 m; saunas hasta 8 × 8 m y 3,2 m de alto. Probado con todos los ambientes. El tope de los spas también está en `spaHalf` (`scene.js`).

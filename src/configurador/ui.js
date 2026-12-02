@@ -622,4 +622,4 @@ export class Configurator {
   }
 }
 
-export const RANGES = { length: { min: 3, max: 16, step: 0.5 }, width: { min: 2, max: 8, step: 0.5 }, depth: { min: 0.9, max: 2.4, step: 0.1 }, stairsWidth: { min: 0.8, max: 8, step: 0.1 }, stairsSteps: { min: 1, max: 5, step: 1 }, playaLen: { min: 1.2, max: 16, step: 0.1 }, playaAlto: { min: 0.2, max: 2.2, step: 0.05 }, axW: { min: 1.2, max: 6, step: 0.1 }, axL: { min: 1, max: 6, step: 0.1 }, axD: { min: 0.3, max: 2.4, step: 0.05 }, spaL: { min: 1.6, max: 3.6, step: 0.1 }, spaW: { min: 1.6, max: 3.6, step: 0.1 } };
+export const RANGES = { length: { min: 3, max: 30, step: 0.5 }, width: { min: 2, max: 16, step: 0.5 }, depth: { min: 0.9, max: 4, step: 0.1 }, stairsWidth: { min: 0.8, max: 16, step: 0.1 }, stairsSteps: { min: 1, max: 10, step: 1 }, playaLen: { min: 1.2, max: 30, step: 0.1 }, playaAlto: { min: 0.2, max: 3.8, step: 0.05 }, axW: { min: 1.2, max: 12, step: 0.1 }, axL: { min: 1, max: 12, step: 0.1 }, axD: { min: 0.3, max: 4, step: 0.05 }, spaL: { min: 1.2, max: 6, step: 0.1 }, spaW: { min: 1.2, max: 6, step: 0.1 } };
