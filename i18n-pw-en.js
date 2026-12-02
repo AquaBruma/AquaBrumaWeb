@@ -6,6 +6,9 @@ Object.assign(window.AQ_EN = window.AQ_EN || {}, {
   'Gabinete negro en todos los colores.': 'Black cabinet in every color.',
   'Cotizar este spa': 'Quote this spa',
   'Volumen de agua': 'Water volume',
+  'Descargar ficha técnica (PDF)': 'Download technical sheet (PDF, Spanish)',
+  'Peso en seco': 'Dry weight',
+  'Peso con agua': 'Weight with water',
   'Chorros': 'Jets',
   'Agua': 'Water',
   'La capacidad, los litros y los chorros de este modelo te los confirma un asesor.': 'An advisor will confirm the capacity, liters and jets of this model.',
@@ -40,6 +43,7 @@ Object.assign(window.AQ_EN = window.AQ_EN || {}, {
   [/^(\d+) colores disponibles$/, (m, n) => n + ' colors available'],
   [/^(\d+) colores$/, (m, n) => n + ' colors'],
   [/^(\d+(?:\s*-\s*\d+)?) personas( · .+)?$/, (m, n, rest) => n + ' people' + (rest || '')],
+  [/^(\d+(?:\s*-\s*\d+)?) adultos?$/, (m, n) => n + ' adults'],
   [/^Spa (.+) de la línea PW, disponible en (\d+) colores\. Un asesor te da las medidas, la capacidad y las condiciones de instalación\.$/, (m, a, n) => 'Spa ' + a + ' from the PW line, available in ' + n + ' colors. An advisor gives you the dimensions, capacity and installation requirements.'],
   [/^Spa (.+?) para (\d+(?:-\d+)?) personas(?:, de (.+?))?(?: y (.+?) de agua)?(?:, con (\d+) chorros de hidromasaje)?, cromoterapia y generador de ozono\. Disponible en (\d+) colores\.$/, (m, a, cap, dims, vol, jets, n) =>
     'Spa ' + a + ' for ' + cap + ' people' + (dims ? ', ' + dims : '') + (vol ? ' and ' + vol + ' of water' : '') + (jets ? ', with ' + jets + ' hydromassage jets' : '') + ', chromotherapy and an ozone generator. Available in ' + n + ' colors.']

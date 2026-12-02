@@ -264,3 +264,14 @@ Con el sistema desbordante activo (paso «Borde y terraza») se elige uno de 12 
 
 - Catálogo: `GRATE_COLORS` en `src/configurador/catalog.js` (estado `grateColor`, por defecto Petra Beige).
 - Texturas: `img/texturas/rejilla/<id>.jpg` (256 × 256, recortadas de la imagen de muestras; se pueden reemplazar por archivos de mayor resolución con el mismo nombre).
+
+## Fichas técnicas (PDF)
+
+Cada spa del catálogo (20 Jacuzzi y 16 PW) tiene el botón «Descargar ficha técnica (PDF)» en su vista de producto, y los datos de la ficha (capacidad, medidas, volumen de agua, chorros y pesos) salen del mismo PDF.
+
+- Carpeta `fichas-tecnicas/`, con archivos «Ficha técnica <Marca> <Referencia>.pdf»:
+  - `jacuzzi/`: fichas de Jacuzzi (traducción al español de la documentación del fabricante), p. ej. `Ficha técnica Jacuzzi J509.pdf`.
+  - `pw/`: ficha de AquaBruma de cada spa PW (2 páginas), p. ej. `Ficha técnica PW BD-001 JAZ.pdf`. Incluye BD-004 AZU, que aún no está en el catálogo.
+  - `pw/fabricante/`: fichas, manuales y guía de preinstalación de Premier Wellness. Solo archivo interno en este equipo: **no se suben a GitHub ni al sitio** (están en `.gitignore`).
+- `tools/build_fichas.py importar` copia, renombra y comprime (de ~5 MB a ~0,8 MB) las fichas desde Descargas; `tools/build_fichas.py datos` lee los PDF de `fichas-tecnicas/` y escribe `fichas-data.js` (`window.AQ_FICHAS`, que `catalogo-data.js` mezcla con los datos de cada producto). Para agregar o cambiar una ficha: reemplazar el PDF con el nombre correcto y correr `datos`; luego `python tools/build_pages.py`.
+- Notas: la ficha J-275 es de 2025 (las demás, 2026). La ficha J509 no indica la capacidad de personas. En LIO el peso lleno (2.219 kg) viene igual en la ficha del fabricante y en la de AquaBruma, pero no cuadra con 350 kg + 1.300 L.

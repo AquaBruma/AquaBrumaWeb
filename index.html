@@ -168,9 +168,9 @@
 
 
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="tailwind.css?v=20261128s">
+<link rel="stylesheet" href="tailwind.css?v=20261201a">
 
-<link rel="stylesheet" href="site.css?v=20261128s">
+<link rel="stylesheet" href="site.css?v=20261201a">
 </head>
 
 <body class="bg-ink text-cream antialiased font-light overflow-hidden">
@@ -1015,8 +1015,8 @@
       if (window.AQCfg) return Promise.resolve();
       if (p) return p;
       p = new Promise((res, rej) => {
-        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'configurador.css?v=20261128s'; document.head.appendChild(l);
-        const s = document.createElement('script'); s.src = 'configurador.js?v=20261128s'; s.onload = res; s.onerror = () => { p = null; rej(); }; document.head.appendChild(s);
+        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'configurador.css?v=20261201a'; document.head.appendChild(l);
+        const s = document.createElement('script'); s.src = 'configurador.js?v=20261201a'; s.onload = res; s.onerror = () => { p = null; rej(); }; document.head.appendChild(s);
       });
       return p;
     }
@@ -1032,8 +1032,8 @@
       if (window.AQSauna) return Promise.resolve();
       if (ps) return ps;
       ps = new Promise((res, rej) => {
-        if (!document.querySelector('link[href^="configurador.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'configurador.css?v=20261128s'; document.head.appendChild(l); }
-        const sc = document.createElement('script'); sc.src = 'sauna.js?v=20261128s'; sc.onload = res; sc.onerror = () => { ps = null; rej(); }; document.head.appendChild(sc);
+        if (!document.querySelector('link[href^="configurador.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'configurador.css?v=20261201a'; document.head.appendChild(l); }
+        const sc = document.createElement('script'); sc.src = 'sauna.js?v=20261201a'; sc.onload = res; sc.onerror = () => { ps = null; rej(); }; document.head.appendChild(sc);
       });
       return ps;
     }
@@ -1061,15 +1061,16 @@
     } catch (err) {}
   })();
 </script>
-<script src="i18n-en.js?v=20261128s"></script>
-<script src="i18n-pages-en.js?v=20261128s"></script>
-<script src="i18n-pw-en.js?v=20261128s"></script>
-<script src="i18n.js?v=20261128s"></script>
-<script src="cookies.js?v=20261128s"></script>
-<script src="advisors.js?v=20261128s"></script>
-<script src="spas-data.js?v=20261128s"></script>
-<script src="spaspw-data.js?v=20261128s"></script>
-<script src="catalogo-data.js?v=20261128s"></script>
+<script src="i18n-en.js?v=20261201a"></script>
+<script src="i18n-pages-en.js?v=20261201a"></script>
+<script src="i18n-pw-en.js?v=20261201a"></script>
+<script src="i18n.js?v=20261201a"></script>
+<script src="cookies.js?v=20261201a"></script>
+<script src="advisors.js?v=20261201a"></script>
+<script src="spas-data.js?v=20261201a"></script>
+<script src="spaspw-data.js?v=20261201a"></script>
+<script src="fichas-data.js?v=20261201a"></script>
+<script src="catalogo-data.js?v=20261201a"></script>
 <script>
   // Inicio siempre arriba (también al volver con los botones atrás/adelante del navegador)
   window.scrollTo(0, 0);
@@ -1977,6 +1978,7 @@ ${overview ? '<div class="pt-4"></div>' : subs.length ? (collectionIntro() || `<
             <a href="${waLink('Hola, me interesa «' + p.name + '» (' + c.title + '). ¿Me pueden dar más información?')}" target="_blank" rel="noopener" class="inline-flex items-center gap-3 rounded-full bg-sky hover:bg-mist text-ink transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5 font-medium">Cotizar este producto</a>
             <a href="${esc(embedUrl(p.embed))}" target="_blank" rel="noopener" class="inline-flex items-center gap-3 rounded-full border border-sky/60 text-sky hover:bg-sky hover:text-ink transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5">Pantalla completa</a>
             <button type="button" data-compare="${p.id}" aria-pressed="false" class="cat-cmp inline-flex items-center gap-3 rounded-full border border-white/25 hover:border-sky hover:text-sky text-[11px] tracking-widest2 uppercase px-6 py-3.5"><span class="cat-cmp-t">+ Comparar</span></button>
+            ${p.ficha ? `<a href="${esc(p.ficha.url)}" download="${esc(p.ficha.name)}" class="inline-flex items-center gap-3 rounded-full border border-white/25 hover:border-sky hover:text-sky transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 20h14"/></svg>Descargar ficha técnica (PDF)</a>` : ''}
           </div>
         </div>
         <div class="relative rounded-3xl overflow-hidden bg-ink border border-white/10 shadow-2xl shadow-black/30 w-full mx-auto viewer-box">
@@ -2150,6 +2152,7 @@ ${overview ? '<div class="pt-4"></div>' : subs.length ? (collectionIntro() || `<
             ${p.features.length ? `<ul class="space-y-2.5 text-sm text-cream/80 font-light mb-9">${p.features.map((f) => `<li class="flex items-start gap-3"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-sky flex-shrink-0"></span>${esc(f)}</li>`).join('')}</ul>` : ''}
             <div class="flex flex-wrap items-center gap-3">
               <a id="pw-wa" href="${waLink('Hola, me interesa el spa «' + p.name + '» (Spas PW) en color ' + col.name + '. ¿Me pueden dar más información?')}" target="_blank" rel="noopener" class="inline-flex items-center gap-3 rounded-full bg-sky hover:bg-mist text-ink transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-7 py-3.5 font-medium">Cotizar este spa</a>
+              ${p.ficha ? `<a href="${esc(p.ficha.url)}" download="${esc(p.ficha.name)}" class="inline-flex items-center gap-3 rounded-full border border-white/25 hover:border-sky hover:text-sky transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 20h14"/></svg>Descargar ficha técnica (PDF)</a>` : ''}
               <button type="button" data-act="list" class="inline-flex items-center gap-3 rounded-full border border-white/25 hover:border-sky hover:text-sky transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5">Ver más productos</button>
             </div>
             <div class="flex items-center justify-between gap-4 mt-10 pt-5 border-t border-white/10 text-[11px] tracking-widest2 uppercase text-cream/70">
@@ -2191,6 +2194,7 @@ ${overview ? '<div class="pt-4"></div>' : subs.length ? (collectionIntro() || `<
             <ul class="space-y-2.5 text-sm text-cream/80 font-light mb-9">${p.features.map((f) => `<li class="flex items-start gap-3"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-sky flex-shrink-0"></span>${esc(f)}</li>`).join('')}</ul>
             <div class="flex flex-wrap items-center gap-3">
               <a href="${waLink('Hola, me interesa «' + p.name + '» (' + c.title + '). ¿Me pueden dar más información?')}" target="_blank" rel="noopener" class="inline-flex items-center gap-3 rounded-full bg-sky hover:bg-mist text-ink transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5 font-medium">Cotizar este producto</a>
+              ${p.ficha ? `<a href="${esc(p.ficha.url)}" download="${esc(p.ficha.name)}" class="inline-flex items-center gap-3 rounded-full border border-white/25 hover:border-sky hover:text-sky transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 20h14"/></svg>Descargar ficha técnica (PDF)</a>` : ''}
               <button type="button" data-act="list" class="inline-flex items-center gap-3 rounded-full border border-white/25 hover:border-sky hover:text-sky transition-colors duration-300 text-[11px] tracking-widest2 uppercase px-6 py-3.5">Ver más productos</button>
             </div>
             <div class="flex items-center justify-between gap-4 mt-10 pt-5 border-t border-white/10 text-[11px] tracking-widest2 uppercase text-cream/70">

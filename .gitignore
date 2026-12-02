@@ -16,3 +16,6 @@ node_modules/
 
 # Texturas originales de los proveedores (pesadas); en el sitio se usan las versiones optimizadas de img/texturas/
 texturas-nuevas/
+
+# Documentos internos del fabricante (Premier Wellness): se guardan solo en este equipo, no se suben a GitHub ni al sitio
+fichas-tecnicas/pw/fabricante/

@@ -205,8 +205,9 @@ page('spas',
 # --- Spas PW (solo si ya existe spaspw-data.js, generado por tools/build_pw.py)
 if os.path.exists('spaspw-data.js'):
     pw = json.loads(open('spaspw-data.js', encoding='utf-8').read().split('window.AQ_SPAS_PW =', 1)[1].rstrip().rstrip(';'))
+    fichas = json.loads(open('fichas-data.js', encoding='utf-8').read().split('window.AQ_FICHAS =', 1)[1].rstrip().rstrip(';')) if os.path.exists('fichas-data.js') else {}
     def pw_text(m):
-        sp = m.get('specs') or {}
+        sp = {**(m.get('specs') or {}), **((fichas.get(m['id']) or {}).get('specs') or {})}
         return ' · '.join(x for x in [sp.get('capacidad'), sp.get('medidas')] if x) or (str(len(m['colors'])) + ' colores disponibles')
     t('colores disponibles', 'colors available')
     pw_cards = cards([dict(title=m['name'], text=pw_text(m), img='/' + m['cover'][0], alt='Spa PW ' + m['name'], href='/?catalogo=spaspw&producto=' + m['id'], cta=t('Ver colores', 'See colors'), contain=True) for m in pw if m['cover']], 'sm:grid-cols-2 lg:grid-cols-4')

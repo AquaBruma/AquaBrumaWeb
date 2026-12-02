@@ -17,6 +17,10 @@
 */
 (function () {
   const U = (id) => 'img/photo-' + id + '.jpg';
+  // Fichas técnicas (fichas-data.js, generado por tools/build_fichas.py): ruta del PDF y datos leídos de la ficha
+  const F = (id) => (window.AQ_FICHAS || {})[id] || {};
+  const FD = (f) => f.specs || {};
+  const ficha = (f) => (f.pdf ? { url: encodeURI(f.pdf), name: f.name + '.pdf' } : null);
 
   window.AQ_CATALOG = {
     piscinas: {
@@ -61,10 +65,11 @@
         ...(window.AQ_SPAS || []).map((s) => {
           const col = ((window.AQ_SPA_COLLECTIONS || []).find((c) => c.key === s.c) || {}).name || s.c;
           return {
-            id: 'jz-' + s.img, family: 'Spas Jacuzzi', sub: col, embed: s.id, img: 'img/spas/' + s.img + '.webp', photos: [], info: s.specs || {},
+            id: 'jz-' + s.img, family: 'Spas Jacuzzi', sub: col, embed: s.id, img: 'img/spas/' + s.img + '.webp', photos: [], info: Object.assign({}, s.specs || {}, FD(F('jz-' + s.img))), ficha: ficha(F('jz-' + s.img)),
             name: 'Jacuzzi® ' + s.name, tagline: 'Míralo y personalízalo en 3D',
             text: 'Explora el Jacuzzi® ' + s.name + ' en 3D desde todos los ángulos, cambia sus acabados y míralo en tu propio espacio con realidad aumentada. Nuestro equipo te asesora con medidas, instalación y disponibilidad.',
-            specs: [['Modelo', String(s.year)], ['Experiencia', '3D y realidad aumentada'], ['Marca', 'Jacuzzi®'], ['Colección', col]],
+            specs: [['Modelo', String(s.year)], ['Experiencia', '3D y realidad aumentada'], ['Marca', 'Jacuzzi®'], ['Colección', col],
+              ...[['Capacidad', 'capacidad'], ['Medidas', 'medidas'], ['Volumen de agua', 'volumen'], ['Chorros', 'chorros'], ['Peso en seco', 'peso_vacio'], ['Peso con agua', 'peso_lleno']].filter(([, k]) => FD(F('jz-' + s.img))[k]).map(([l, k]) => [l, FD(F('jz-' + s.img))[k]])],
             features: ['Visor 3D con opciones de gabinete y carcasa', 'Realidad aumentada desde el celular («Ver en tu espacio»)', 'Asesoría de instalación e hidráulica con AquaBruma', 'Cotización personalizada por WhatsApp']
           };
         })
@@ -78,7 +83,7 @@
       photos: [],
       families: ['Spas PW'],
       products: (window.AQ_SPAS_PW || []).map((s) => {
-        const sp = s.specs || {}, n = s.colors.length, has = !!sp.capacidad;
+        const sp = Object.assign({}, s.specs || {}, FD(F(s.id))), n = s.colors.length, has = !!sp.capacidad;
         const specs = [];
         if (sp.capacidad) specs.push(['Capacidad', sp.capacidad]);
         if (sp.medidas) specs.push(['Medidas', sp.medidas]);
@@ -87,7 +92,7 @@
         specs.push(['Colores', String(n)], ['Referencia', s.ref]);
         const cutOf = (u) => s.colors.some((c) => c.imgs.some((d) => d.s === u && d.cut));
         return {
-          id: s.id, family: 'Spas PW', ref: s.ref, name: s.name,
+          id: s.id, family: 'Spas PW', ref: s.ref, name: s.name, ficha: ficha(F(s.id)),
           tagline: has ? [sp.capacidad, sp.medidas].filter(Boolean).join(' · ') : (sp.medidas ? sp.medidas + ' · ' : '') + n + ' colores disponibles',
           text: has
             ? 'Spa ' + s.name + ' para ' + sp.capacidad + (sp.medidas ? ', de ' + sp.medidas : '') + (sp.volumen ? ' y ' + sp.volumen + ' de agua' : '') + (sp.chorros ? ', con ' + sp.chorros + ' chorros de hidromasaje' : '') + ', cromoterapia y generador de ozono. Disponible en ' + n + ' colores.'

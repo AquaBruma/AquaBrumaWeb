@@ -8,7 +8,7 @@ import os, subprocess, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
-SKIP_DIRS = ('src/', '.claude/', 'tools/')
+SKIP_DIRS = ('src/', '.claude/', 'tools/', 'fichas-tecnicas/pw/fabricante/')
 SKIP_FILES = {'README.md', 'tailwind.config.js', '.gitignore', '.gitattributes', 'package.json', 'package-lock.json'}
 OUT = os.path.join(os.path.dirname(ROOT), 'aquabruma-sitio.zip')
 
