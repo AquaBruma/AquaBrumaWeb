@@ -333,3 +333,9 @@ Con un spa dentro de la piscina, la escalera se mide contra el spa igual que con
 ## Medidas más amplias
 
 Se ampliaron los topes de los controles (`RANGES` en `src/configurador/ui.js` y `src/sauna/ui.js`): piscina hasta 30 × 16 m y 4 m de profundidad; escalera hasta 16 m de ancho y 10 peldaños; playa hasta 30 m de largo, 3,8 m de alto y 3 m hacia el agua; spas de 1,2 a 6 m; uniones de piscinas hasta 12 m; saunas hasta 8 × 8 m y 3,2 m de alto. Probado con todos los ambientes. El tope de los spas también está en `spaHalf` (`scene.js`).
+
+## Buscador del sitio
+
+- Una lupa en el encabezado (también `/` o `Ctrl+K`) abre un panel centrado con una sola barra (`buscador.js`, estilos `.aqs-*` en `site.css`). Busca en los spas Jacuzzi y PW (nombre, medidas, capacidad, litros, chorros), en el **texto de las fichas técnicas** (muestra el fragmento con lo buscado resaltado y el botón de la ficha en PDF) y en las secciones y herramientas del sitio. Entiende «6 personas», «más de 1000 litros», «40 chorros», tolera tildes y errores de tipeo («jacusi», «inflarojo») y, si no hay resultados, ofrece escribir a un asesor por WhatsApp con la búsqueda ya redactada.
+- Los datos están en `search-data.js` (generado por `python tools/build_search.py` a partir del catálogo y de los PDF de `fichas-tecnicas/`); se cargan solo la primera vez que se abre. **Después de cambiar el catálogo o las fichas hay que volver a correr `tools/build_search.py`** y luego `tools/build_pages.py`.
+- Abrir un spa desde el buscador usa `AQCatalog.openProduct(categoría, id)` (index.html); en las páginas internas lleva a `/?catalogo=…&producto=…`.
