@@ -319,5 +319,4 @@ Agregado al catálogo de Spas PW: 7 personas, 220 × 220 × 90 cm, 1.400 L, 37 c
 ## Marca de agua en lo que se descarga
 
 - **Imágenes de los simuladores** (`src/watermark.js`, usado por `capture()` de `src/configurador/ui.js` y `src/sauna/ui.js`): el logo de AquaBruma (versión clara y oscura, `aquabruma-logo.png` y `aquabruma-logo-dark.png`) se repite en diagonal sobre toda la imagen y hay un logo firme abajo a la derecha, encima de la franja con los datos del diseño. Si el logo no carga, se usan las letras «aquabruma».
-- **Fichas técnicas en PDF** (`tools/build_fichas.py`, `watermark()`): tres logos inclinados y translúcidos en cada página de las fichas de Jacuzzi y de las fichas de AquaBruma de los PW. Se aplican al importar (`python tools/build_fichas.py importar`); los documentos del fabricante, que no se publican, no la llevan.
-- Si en el futuro se publica otro archivo descargable, hay que pasarlo por la misma marca.
+- **Fichas técnicas en PDF**: se publican sin marca de agua (decisión del cliente); solo se les baja el peso de las fotos.
