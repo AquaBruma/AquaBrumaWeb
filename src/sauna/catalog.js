@@ -74,7 +74,7 @@ export const PRESETS = [
   { id: 'familiar', es: 'Familiar', en: 'Family', d: { es: 'Bancas en L, puerta con vidrio y estufa de pie.', en: 'L-shaped benches, glass-panel door and floor heater.' }, sw: ['#c48e5e', '#e6cf9f', '#ffe2b8'],
     s: { width: 2.3, depth: 2.0, height: 2.2, floor: 'tiles-boards', layout: 'l-left', tiers: 2, door: 'door-glass', doorPos: 'right', wallWood: 'aliso', ceilWood: 'aliso', extWood: 'alamo-t', benchWood: 'alamo', heater: 'floor', infrared: false, lights: 'both', ledColor: 'ambar', extras: ['bucket', 'thermo', 'backrest'], assembly: true, electrical: false, treatment: false } },
   { id: 'premium', es: 'Premium', en: 'Premium', d: { es: 'Madera termotratada, frente de vidrio y luz de colores.', en: 'Thermo-treated wood, glass front and colored light.' }, sw: ['#6b4a3a', '#8d6139', '#b078ff'],
-    s: { width: 2.8, depth: 2.2, height: 2.3, floor: 'rubber-boards', layout: 'u', tiers: 2, door: 'full-glass', doorPos: 'center', wallWood: 'magnolia-t', ceilWood: 'magnolia-t', extWood: 'fresno-t', benchWood: 'alamo-t', heater: 'floor', infrared: true, lights: 'both', ledColor: 'violeta', extras: ['bucket', 'thermo', 'backrest'], assembly: true, electrical: true, treatment: true } },
+    s: { width: 2.8, depth: 2.2, height: 2.3, floor: 'rubber-boards', layout: 'u', tiers: 2, door: 'full-glass', doorPos: 'right', wallWood: 'magnolia-t', ceilWood: 'magnolia-t', extWood: 'fresno-t', benchWood: 'alamo-t', heater: 'floor', infrared: true, lights: 'both', ledColor: 'violeta', extras: ['bucket', 'thermo', 'backrest'], assembly: true, electrical: true, treatment: true } },
   { id: 'infrarrojo', es: 'Infrarrojos', en: 'Infrared', d: { es: 'Calor suave con paneles, sin estufa de piedras.', en: 'Gentle heat from panels, no stone heater.' }, sw: ['#e6cf9f', '#e6cf9f', '#ff7a4d'],
     s: { width: 1.5, depth: 1.3, height: 2.1, floor: 'tiles', layout: 'back', tiers: 1, door: 'door-glass', doorPos: 'center', wallWood: 'alamo', ceilWood: 'alamo', extWood: 'alamo', benchWood: 'alamo', heater: 'none', infrared: true, lights: 'spots', ledColor: 'blanco', extras: ['thermo'], assembly: false, electrical: false, treatment: false } }
 ];
@@ -84,6 +84,7 @@ export const DEFAULTS = () => ({ preset: PRESETS[1].id, night: false, ...PRESETS
 export function normalize(st) {
   const o = { ...DEFAULTS(), ...(st || {}) };
   o.extras = Array.isArray(o.extras) ? [...o.extras] : [];
+  if (o.door === 'full-glass' && o.doorPos === 'center') o.doorPos = 'right';
   return o;
 }
 

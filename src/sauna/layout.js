@@ -34,26 +34,31 @@ export function computeLayout(st) {
   if (hasBack && (left || right)) seatLen -= (left ? bd : 0) + (right ? bd : 0); // las esquinas se cuentan una sola vez
   const people = lay === 'none' ? 0 : Math.max(0, Math.floor(seatLen / 0.6 + 0.001));
 
-  // frente: puerta y vidrios
-  const dw = 0.75, dh = Math.min(1.9, H - 0.15), margin = 0.22 + dw / 2;
-  const dcx = st.doorPos === 'left' ? -(W / 2 - margin) : st.doorPos === 'right' ? W / 2 - margin : 0;
-  const front = [{ kind: 'door', x0: dcx - dw / 2, x1: dcx + dw / 2, h: dh }];
+  // frente: puerta y vidrios. Todo el frente llega a la misma altura (queda un dintel fijo arriba), así al subir el alto de la sauna
+  // crecen juntos la puerta y el vidrio y no aparecen tramos de madera ni de vidrio sobrantes encima de la puerta.
+  const dw = 0.75, LINTEL = 0.12, fh = Math.max(1.6, H - WALL - LINTEL);
+  const full = st.door === 'full-glass';
+  // con el frente de vidrio la puerta va siempre en una esquina (pegada al marco), nunca en el centro
+  const side = full && st.doorPos === 'center' ? 'right' : st.doorPos;
+  const margin = full ? 0.05 + dw / 2 : 0.22 + dw / 2;
+  const dcx = side === 'left' ? -(W / 2 - margin) : side === 'right' ? W / 2 - margin : 0;
+  const front = [{ kind: 'door', x0: dcx - dw / 2, x1: dcx + dw / 2, h: fh, glass: full }];
   if (st.door === 'door-glass') {
     const gw = 0.6;
-    const toRight = st.doorPos !== 'right';
+    const toRight = side !== 'right';
     const gx0 = toRight ? dcx + dw / 2 : dcx - dw / 2 - gw, gx1 = toRight ? dcx + dw / 2 + gw : dcx - dw / 2;
-    if (gx0 > -W / 2 + 0.08 && gx1 < W / 2 - 0.08) front.push({ kind: 'glass', x0: gx0, x1: gx1, h: dh });
-  } else if (st.door === 'full-glass') {
-    const gh = H - 0.14;
-    front.length = 0;
-    front.push({ kind: 'glass', x0: -W / 2 + 0.05, x1: dcx - dw / 2, h: gh }, { kind: 'door', x0: dcx - dw / 2, x1: dcx + dw / 2, h: dh, glass: true }, { kind: 'glass', x0: dcx + dw / 2, x1: W / 2 - 0.05, h: gh });
-    for (let i = front.length - 1; i >= 0; i--) if (front[i].kind === 'glass' && front[i].x1 - front[i].x0 < 0.12) front.splice(i, 1);
+    if (gx0 > -W / 2 + 0.08 && gx1 < W / 2 - 0.08) front.push({ kind: 'glass', x0: gx0, x1: gx1, h: fh });
+  } else if (full) {
+    // un solo vidrio corrido (en paños iguales de hasta 1,2 m) desde el marco hasta la puerta
+    const gx0 = side === 'left' ? dcx + dw / 2 : -W / 2 + 0.05, gx1 = side === 'left' ? W / 2 - 0.05 : dcx - dw / 2;
+    const n = Math.max(1, Math.ceil((gx1 - gx0) / 1.2)), w = (gx1 - gx0) / n;
+    if (gx1 - gx0 > 0.12) for (let i = 0; i < n; i++) front.push({ kind: 'glass', x0: gx0 + i * w, x1: gx0 + (i + 1) * w, h: fh });
   }
 
   // estufa: en la esquina delantera opuesta a la puerta
-  const hx = (st.doorPos === 'left' ? 1 : -1) * (iw / 2 - 0.34), hz = id / 2 - 0.34;
+  const hx = (side === 'left' ? 1 : -1) * (iw / 2 - 0.34), hz = id / 2 - 0.34;
   const glassArea = front.filter((f) => f.kind === 'glass' || f.glass).reduce((a, f) => a + (f.x1 - f.x0) * f.h, 0);
   const vol = iw * id * ih;
   const kw = Math.max(2.0, Math.round((vol + glassArea * 0.9) * 2) / 2);
-  return { W, D, H, iw, id, ih, benches, people, front, hx, hz, vol, glassArea, kw, bd, ld, hasBack, left, right };
+  return { W, D, H, iw, id, ih, benches, people, front, hx, hz, vol, glassArea, kw, bd, ld, hasBack, left, right, fh, side, lintel: LINTEL };
 }

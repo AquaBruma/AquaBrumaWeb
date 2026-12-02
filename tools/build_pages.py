@@ -297,7 +297,7 @@ page('disena-tu-piscina',
      hero([(HOME_ES, '/'), (t('Diseña tu piscina', 'Design your pool'), None)], t('Configurador 3D', '3D configurator'), t('Diseña tu piscina en 3D', 'Design your pool in 3D'),
           t('Elige la forma, las medidas, el revestimiento, la terraza y las luces. Míralo de día y de noche, gíralo desde todos los ángulos y pide tu cotización con el diseño listo.', 'Choose the shape, size, finish, deck and lights. See it by day and by night, rotate it from every angle and request your quote with the design ready.'),
           btn(t('Empezar a diseñar', 'Start designing'), '/disena-tu-piscina/', 1, 'data-open-configurator'),
-          '/img/configurador-promo.jpg', t('Piscina diseñada en el configurador 3D de AquaBruma', 'Pool designed in the AquaBruma 3D configurator'))
+          '/img/configurador-promo-v2.jpg', t('Piscina diseñada en el configurador 3D de AquaBruma', 'Pool designed in the AquaBruma 3D configurator'))
      + section(t('Cómo funciona', 'How it works'), t('Siete pasos, a tu ritmo. En cualquier momento puedes volver atrás y cambiar lo que quieras.', 'Seven steps, at your own pace. You can go back and change anything at any time.'),
                steps([(t('Estilo', 'Style'), t('Parte de un diseño ya armado: Moderna, Sin Fin, Mediterránea, Resort o Natural.', 'Start from a ready-made design: Modern, Infinity, Mediterranean, Resort or Natural.')),
                       (t('Forma y medidas', 'Shape and size'), t('Rectangular, esquinas suaves, en L u orgánica, con largo, ancho y profundidad.', 'Rectangular, rounded, L-shaped or organic, with length, width and depth.')),
@@ -306,7 +306,7 @@ page('disena-tu-piscina',
      + section(t('Qué puedes hacer', 'What you can do'), None,
                checks([t('Escalera con ancho, peldaños y material propios', 'Steps with their own width, number of steps and material'), t('Quitar el agua para ver el fondo y los contornos', 'Hide the water to see the floor and edges'), t('Spa adosado, tumbonas y sombrilla', 'Attached spa, loungers and parasol'), t('Vista aérea, frontal, planta y a ras del agua', 'Aerial, front, top and water-level views'), t('Descargar una imagen de tu diseño', 'Download an image of your design'), t('Pedir cotización a un asesor por WhatsApp', 'Request a quote from an advisor on WhatsApp')]), alt=True)
      + related(['piscinas', 'disena-tu-sauna', 'contacto']) + cta_band('Hola, quisiera diseñar una piscina con AquaBruma.'),
-     'WebApplication', og_image='img/configurador-promo.jpg')
+     'WebApplication', og_image='img/configurador-promo-v2.jpg')
 
 # --- Diseña tu sauna
 page('disena-tu-sauna',
@@ -315,7 +315,7 @@ page('disena-tu-sauna',
      hero([(HOME_ES, '/'), (t('Diseña tu sauna', 'Design your sauna'), None)], t('Configurador 3D', '3D configurator'), t('Diseña tu sauna en 3D', 'Design your sauna in 3D'),
           t('Define las medidas, las bancas, la puerta y las maderas. Elige la estufa y la iluminación, míralas por dentro y por fuera, y pide tu cotización con el diseño listo.', 'Set the size, benches, door and woods. Choose the heater and lighting, view them inside and out, and request your quote with the design ready.'),
           btn(t('Diseñar mi sauna', 'Design my sauna'), '/disena-tu-sauna/', 1, 'data-open-sauna'),
-          '/img/sauna-promo.jpg', t('Sauna diseñada en el configurador 3D de AquaBruma', 'Sauna designed in the AquaBruma 3D configurator'))
+          '/img/sauna-promo-v2.jpg', t('Sauna diseñada en el configurador 3D de AquaBruma', 'Sauna designed in the AquaBruma 3D configurator'))
      + section(t('Cómo funciona', 'How it works'), t('Siete pasos, a tu ritmo. Puedes volver atrás cuando quieras.', 'Seven steps, at your own pace. You can go back whenever you like.'),
                steps([(t('Estilo y espacio', 'Style and space'), t('Elige un diseño de partida y las medidas exteriores de la cabina.', 'Pick a starting design and the cabin’s outside size.')),
                       (t('Distribución', 'Layout'), t('Bancas al fondo, en L, en U o laterales; una o dos alturas; puerta con vidrio y su posición.', 'Benches at the back, L-shaped, U-shaped or on the sides; one or two levels; glass door and its position.')),
@@ -324,7 +324,7 @@ page('disena-tu-sauna',
      + section(t('Qué puedes hacer', 'What you can do'), None,
                checks([t('Ver la capacidad en personas y la potencia sugerida de la estufa', 'See the capacity in people and the suggested heater power'), t('Mirarla en corte interior, dentro de la sauna, por fuera y en planta', 'View it as an interior cutaway, inside, outside and from above'), t('Probar la luz de la habitación de día o de noche', 'Try the room light by day or night'), t('Descargar una imagen y compartir el enlace de tu diseño', 'Download an image and share your design link'), t('Agregar accesorios y servicios de instalación', 'Add accessories and installation services'), t('Pedir cotización a un asesor por WhatsApp', 'Request a quote from an advisor on WhatsApp')]), alt=True)
      + related(['saunas', 'disena-tu-piscina', 'contacto']) + cta_band('Hola, quisiera diseñar una sauna con AquaBruma.'),
-     'WebApplication', og_image='img/sauna-promo.jpg')
+     'WebApplication', og_image='img/sauna-promo-v2.jpg')
 
 # ---------------------------------------------------------------- ensamblado
 THEME_BOOT = '''<script>

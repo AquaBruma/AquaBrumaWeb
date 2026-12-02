@@ -289,3 +289,11 @@ Cada spa tiene, en su panel de «Extras»:
 Agregado al catálogo de Spas PW: 7 personas, 220 × 220 × 90 cm, 1.400 L, 37 chorros (datos de su ficha de AquaBruma, `fichas-tecnicas/pw/Ficha técnica PW BD-004 AZU.pdf`). Solo hay fotos en color White (6: 2 de producto con fondo transparente y 4 de detalle) y no tiene foto de ambiente. Las fotos fuente están en `texturas-nuevas/Spas PW/BD-004 AZU/BD-004 WHITE BLACK/`.
 - Para agregar o actualizar una sola referencia sin tocar las demás: `MERGE=1 ONLY=BD-004 python tools/build_pw.py` (usa el Python con numpy/PIL/scipy) y luego `python tools/build_pages.py`.
 - Con un solo color, el texto del modelo dice «Disponible en un solo color».
+
+## Diseña tu sauna: más realismo, frente uniforme y fotos nuevas
+
+- **Frente uniforme** (`src/sauna/layout.js`): la puerta y los vidrios llegan siempre a la misma altura, con un dintel fijo de 12 cm. Al subir el alto de la sauna crecen juntos y ya no queda un tramo de madera encima de la puerta. Con «Frente de vidrio completo» la puerta va siempre en una esquina (pegada al marco; «Centro» ya no se ofrece) y el resto es un vidrio corrido en paños iguales de hasta 1,2 m, sin franjas angostas. Los enlaces viejos con puerta al centro y frente de vidrio pasan a la derecha (`normalize`).
+- **Madera** (`src/sauna/materials.js`): tablas machihembradas dibujadas con veta, nudos, juntas de testa y ranuras, con mapa de relieve (normales). Se dibujan una vez por madera y se comparten entre escenas.
+- **Detalles** (`src/sauna/scene.js`): bancas y tarimas de tablillas con juntas y estructura, zócalo oscuro, esquineros, cubierta con volado, puerta con manija larga de acero, bisagras y umbral, estufas con ranuras, cesta y piedras de roca, focos con aro, termo-higrómetro de dos esferas, cubo con cucharón, toalla, vidrio con reflejos.
+- **Luz**: oclusión ambiental en las esquinas (GTAO) y brillo (bloom) suaves, sombra de contacto bajo la cabina, fondo degradado. Si el equipo va lento (más de 70 ms por imagen de forma sostenida) se apagan solos.
+- **Fotos de las secciones**: `img/configurador-promo-v2.jpg` (piscina al atardecer, hecha en el simulador) y `img/sauna-promo-v2.jpg` (sauna de noche). Llevan `-v2` para saltarse la caché de 30 días de las imágenes; para cambiarlas otra vez, usar un nombre nuevo.

@@ -175,7 +175,8 @@ export class SaunaConfigurator {
       case 'next': this.step = Math.min(STEPS.length - 1, this.step + 1); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
       case 'prev': this.step = Math.max(0, this.step - 1); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
       case 'preset': { const p = PRESETS.find((x) => x.id === v); if (p) this.set({ ...p.s, extras: [...p.s.extras], preset: p.id }); break; }
-      case 'floor': case 'layout': case 'door': case 'doorPos': case 'heater': case 'lights': case 'ledColor': this.set({ [a]: v }); break;
+      case 'door': this.set(v === 'full-glass' && s.doorPos === 'center' ? { door: v, doorPos: 'right' } : { door: v }); break;
+      case 'floor': case 'layout': case 'doorPos': case 'heater': case 'lights': case 'ledColor': this.set({ [a]: v }); break;
       case 'tiers': this.set({ tiers: +v }); break;
       case 'mtarget': this.matTarget = v; this.renderBody(); break;
       case 'wood': this.set(this.woodPatch(v)); break;
@@ -276,7 +277,7 @@ export class SaunaConfigurator {
         sub(tr('Distribución de las bancas', 'Bench layout')) + this.seg('layout', LAYOUTS, s.layout) +
         sub(tr('Niveles', 'Levels')) + this.seg('tiers', [{ id: 1, es: 'Un nivel', en: 'One level' }, { id: 2, es: 'Dos niveles', en: 'Two levels' }], s.tiers) +
         sub(tr('Puerta y vidrio', 'Door and glass')) + this.seg('door', DOORS, s.door) +
-        sub(tr('Posición de la puerta', 'Door position')) + this.seg('doorPos', DOOR_POS, s.doorPos) +
+        sub(tr('Posición de la puerta', 'Door position')) + this.seg('doorPos', s.door === 'full-glass' ? DOOR_POS.filter((x) => x.id !== 'center') : DOOR_POS, s.doorPos) + (s.door === 'full-glass' ? `<p class="cfg-note">${tr('Con el frente de vidrio la puerta va siempre en una esquina y el vidrio ocupa el resto, a la misma altura.', 'With the full glass front the door always sits in a corner and the glass fills the rest, at the same height.')}</p>` : '') +
         `<p class="cfg-note">${tr('Capacidad estimada', 'Estimated capacity')}: ${this.L().people} ${tr('personas', 'people')}</p>`;
     } else if (id === 'materiales') {
       const parts = [{ id: 'all', es: 'Interior', en: 'Interior' }, { id: 'wallWood', es: 'Paredes', en: 'Walls' }, { id: 'ceilWood', es: 'Techo', en: 'Ceiling' }, { id: 'benchWood', es: 'Bancas', en: 'Benches' }, { id: 'extWood', es: 'Exterior', en: 'Exterior' }];
