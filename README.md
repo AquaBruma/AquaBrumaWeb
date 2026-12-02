@@ -283,3 +283,9 @@ Cada spa tiene, en su panel de «Extras»:
 - **Acabado interior** (`finishSpa`): piso, banca y paredes del spa, con la misma lista de materiales que la piscina («Revestimiento» → aplicar a «Spa»). Con «Todo» se aplica también al spa.
 - **Luces** (`spas[i].light`): como la piscina, apagadas, blanco cálido, azul o color cambiante; se ven al atardecer y de noche. En los spas dentro de la piscina las luces siguen siendo los puntos de luz de «Agua y luz».
 - El resumen y el mensaje de cotización incluyen el enchape y la luz de cada spa.
+
+## Spa PW AZU (BD-004)
+
+Agregado al catálogo de Spas PW: 7 personas, 220 × 220 × 90 cm, 1.400 L, 37 chorros (datos de su ficha de AquaBruma, `fichas-tecnicas/pw/Ficha técnica PW BD-004 AZU.pdf`). Solo hay fotos en color White (6: 2 de producto con fondo transparente y 4 de detalle) y no tiene foto de ambiente. Las fotos fuente están en `texturas-nuevas/Spas PW/BD-004 AZU/BD-004 WHITE BLACK/`.
+- Para agregar o actualizar una sola referencia sin tocar las demás: `MERGE=1 ONLY=BD-004 python tools/build_pw.py` (usa el Python con numpy/PIL/scipy) y luego `python tools/build_pages.py`.
+- Con un solo color, el texto del modelo dice «Disponible en un solo color».

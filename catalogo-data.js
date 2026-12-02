@@ -95,7 +95,7 @@
           id: s.id, family: 'Spas PW', ref: s.ref, name: s.name, ficha: ficha(F(s.id)),
           tagline: has ? [sp.capacidad, sp.medidas].filter(Boolean).join(' · ') : (sp.medidas ? sp.medidas + ' · ' : '') + n + ' colores disponibles',
           text: has
-            ? 'Spa ' + s.name + ' para ' + sp.capacidad + (sp.medidas ? ', de ' + sp.medidas : '') + (sp.volumen ? ' y ' + sp.volumen + ' de agua' : '') + (sp.chorros ? ', con ' + sp.chorros + ' chorros de hidromasaje' : '') + ', cromoterapia y generador de ozono. Disponible en ' + n + ' colores.'
+            ? 'Spa ' + s.name + ' para ' + sp.capacidad + (sp.medidas ? ', de ' + sp.medidas : '') + (sp.volumen ? ' y ' + sp.volumen + ' de agua' : '') + (sp.chorros ? ', con ' + sp.chorros + ' chorros de hidromasaje' : '') + ', cromoterapia y generador de ozono. ' + (n === 1 ? 'Disponible en un solo color.' : 'Disponible en ' + n + ' colores.')
             : 'Spa ' + s.name + ' de la línea PW' + (sp.medidas ? ', de ' + sp.medidas : '') + ', disponible en ' + n + ' colores. Un asesor te confirma ' + (sp.medidas ? 'la capacidad, los litros y los chorros' : 'las medidas, la capacidad y las condiciones de instalación') + '.',
           stats: sp, specs, features: has ? ['Cromoterapia con luz LED multicolor', 'Generador de ozono', 'Panel de control Balboa', 'Acrílico termoformado', 'Gabinete en aluminio y estructura en acero galvanizado'] : [],
           photos: [], colors: s.colors, cover: s.cover.map((u) => ({ s: u, cut: cutOf(u) }))

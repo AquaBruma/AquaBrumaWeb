@@ -45,6 +45,6 @@ Object.assign(window.AQ_EN = window.AQ_EN || {}, {
   [/^(\d+(?:\s*-\s*\d+)?) personas( · .+)?$/, (m, n, rest) => n + ' people' + (rest || '')],
   [/^(\d+(?:\s*-\s*\d+)?) adultos?$/, (m, n) => n + ' adults'],
   [/^Spa (.+) de la línea PW, disponible en (\d+) colores\. Un asesor te da las medidas, la capacidad y las condiciones de instalación\.$/, (m, a, n) => 'Spa ' + a + ' from the PW line, available in ' + n + ' colors. An advisor gives you the dimensions, capacity and installation requirements.'],
-  [/^Spa (.+?) para (\d+(?:-\d+)?) personas(?:, de (.+?))?(?: y (.+?) de agua)?(?:, con (\d+) chorros de hidromasaje)?, cromoterapia y generador de ozono\. Disponible en (\d+) colores\.$/, (m, a, cap, dims, vol, jets, n) =>
-    'Spa ' + a + ' for ' + cap + ' people' + (dims ? ', ' + dims : '') + (vol ? ' and ' + vol + ' of water' : '') + (jets ? ', with ' + jets + ' hydromassage jets' : '') + ', chromotherapy and an ozone generator. Available in ' + n + ' colors.']
+  [/^Spa (.+?) para (\d+(?:-\d+)?) personas(?:, de (.+?))?(?: y (.+?) de agua)?(?:, con (\d+) chorros de hidromasaje)?, cromoterapia y generador de ozono\. (?:Disponible en (\d+) colores|Disponible en un solo color)\.$/, (m, a, cap, dims, vol, jets, n) =>
+    'Spa ' + a + ' for ' + cap + ' people' + (dims ? ', ' + dims : '') + (vol ? ' and ' + vol + ' of water' : '') + (jets ? ', with ' + jets + ' hydromassage jets' : '') + ', chromotherapy and an ozone generator. ' + (n ? 'Available in ' + n + ' colors.' : 'Available in a single color.')]
 );

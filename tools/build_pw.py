@@ -266,8 +266,21 @@ for mdir in sorted(d for d in os.listdir(SRC) if d.startswith('BD-')):
     model['cover'] = cover[:3] if cover else []
     models.append(model)
 
+if ONLY and not os.environ.get('MERGE'):
+    print('(solo', ONLY, 'procesada; no se reescribe spaspw-data.js; con MERGE=1 se agrega o se reemplaza en spaspw-data.js)'); sys.exit(0)
+
 if ONLY:
-    print('(solo', ONLY, 'procesada; no se reescribe spaspw-data.js)'); sys.exit(0)
+    # agrega (o reemplaza) solo esta referencia en spaspw-data.js sin tocar las demás
+    old_js = open('spaspw-data.js', encoding='utf-8').read()
+    head, body = old_js.split('window.AQ_SPAS_PW =', 1)
+    old = json.loads(body.rstrip().rstrip(';'))
+    hexmap = {c['name']: c['hex'] for m in old for c in m['colors']}
+    for m in models:
+        for c in m['colors']: c['hex'] = hexmap.get(c['name'], '#888888')
+    done = {m['ref'] for m in models}
+    merged = sorted([m for m in old if m['ref'] not in done] + models, key=lambda m: m['ref'])
+    open('spaspw-data.js', 'w', encoding='utf-8', newline=chr(10)).write(head + 'window.AQ_SPAS_PW = ' + json.dumps(merged, ensure_ascii=False, indent=1) + ';' + chr(10))
+    print(len(merged), 'referencias en spaspw-data.js;', 'agregadas/actualizadas:', ', '.join(sorted(done))); sys.exit(0)
 
 # color representativo de cada nombre (promedio de las muestras de todas las referencias)
 HEX = {}

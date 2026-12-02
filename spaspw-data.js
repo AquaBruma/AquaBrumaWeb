@@ -546,6 +546,64 @@ window.AQ_SPAS_PW = [
   ]
  },
  {
+  "ref": "BD-004",
+  "id": "pw-bd-004",
+  "name": "AZU",
+  "colors": [
+   {
+    "id": "white",
+    "name": "White",
+    "imgs": [
+     {
+      "n": 1,
+      "cut": 1,
+      "s": "img/spaspw/bd-004/white-1.webp",
+      "t": "img/spaspw/bd-004/white-1-t.webp"
+     },
+     {
+      "n": 2,
+      "cut": 0,
+      "s": "img/spaspw/bd-004/white-2.webp",
+      "t": "img/spaspw/bd-004/white-2-t.webp"
+     },
+     {
+      "n": 3,
+      "cut": 0,
+      "s": "img/spaspw/bd-004/white-3.webp",
+      "t": "img/spaspw/bd-004/white-3-t.webp"
+     },
+     {
+      "n": 4,
+      "cut": 0,
+      "s": "img/spaspw/bd-004/white-4.webp",
+      "t": "img/spaspw/bd-004/white-4-t.webp"
+     },
+     {
+      "n": 5,
+      "cut": 0,
+      "s": "img/spaspw/bd-004/white-5.webp",
+      "t": "img/spaspw/bd-004/white-5-t.webp"
+     },
+     {
+      "n": 6,
+      "cut": 0,
+      "s": "img/spaspw/bd-004/white-6.webp",
+      "t": "img/spaspw/bd-004/white-6-t.webp"
+     }
+    ],
+    "hex": "#d8d9db"
+   }
+  ],
+  "hero": null,
+  "specs": {
+   "medidas": "235 × 235 × 90 cm"
+  },
+  "cover": [
+   "img/spaspw/bd-004/white-1.webp",
+   "img/spaspw/bd-004/white-2.webp"
+  ]
+ },
+ {
   "ref": "BD-005",
   "id": "pw-bd-005",
   "name": "FES",
