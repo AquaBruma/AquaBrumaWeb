@@ -44,6 +44,15 @@ export const HEATERS = [
   { id: 'wood', es: 'Estufa de leña', en: 'Wood-burning stove', kind: { es: 'Calor tradicional con chimenea', en: 'Traditional heat with a chimney' } }
 ];
 
+// Infrarrojos: tres tecnologías con su propio aspecto y alcance
+export const IR_TYPES = [
+  { id: 'none', es: 'Sin infrarrojos', en: 'No infrared', note: { es: 'Solo calor de estufa.', en: 'Heater heat only.' } },
+  { id: 'carbon', es: 'Paneles de carbono', en: 'Carbon panels', note: { es: 'Película de carbono tras una rejilla de madera: calor suave y parejo sobre la espalda y las piernas.', en: 'Carbon film behind a wooden grille: gentle, even heat on the back and legs.' } },
+  { id: 'ceramic', es: 'Cerámicos', en: 'Ceramic', note: { es: 'Resistencias cerámicas con reflector: calor más intenso y rápido, en un módulo angosto.', en: 'Ceramic elements with a reflector: faster, more intense heat in a narrow unit.' } },
+  { id: 'full', es: 'Espectro completo', en: 'Full spectrum', note: { es: 'Panel con lámparas de luz roja (infrarrojo cercano) y calor profundo: la versión más completa.', en: 'Panel with red-light lamps (near infrared) and deep heat: the most complete version.' } }
+];
+export const IR_COUNTS = [{ id: 1, es: '1', en: '1' }, { id: 2, es: '2', en: '2' }, { id: 3, es: '3', en: '3' }];
+
 export const LIGHTS = [
   { id: 'none', es: 'Sin iluminación', en: 'No lighting' },
   { id: 'spots', es: 'Focos cálidos', en: 'Warm spotlights' },
@@ -74,17 +83,22 @@ export const PRESETS = [
   { id: 'familiar', es: 'Familiar', en: 'Family', d: { es: 'Bancas en L, puerta con vidrio y estufa de pie.', en: 'L-shaped benches, glass-panel door and floor heater.' }, sw: ['#c48e5e', '#e6cf9f', '#ffe2b8'],
     s: { width: 2.3, depth: 2.0, height: 2.2, floor: 'tiles-boards', layout: 'l-left', tiers: 2, door: 'door-glass', doorPos: 'right', wallWood: 'aliso', ceilWood: 'aliso', extWood: 'alamo-t', benchWood: 'alamo', heater: 'floor', infrared: false, lights: 'both', ledColor: 'ambar', extras: ['bucket', 'thermo', 'backrest'], assembly: true, electrical: false, treatment: false } },
   { id: 'premium', es: 'Premium', en: 'Premium', d: { es: 'Madera termotratada, frente de vidrio y luz de colores.', en: 'Thermo-treated wood, glass front and colored light.' }, sw: ['#6b4a3a', '#8d6139', '#b078ff'],
-    s: { width: 2.8, depth: 2.2, height: 2.3, floor: 'rubber-boards', layout: 'u', tiers: 2, door: 'full-glass', doorPos: 'right', wallWood: 'magnolia-t', ceilWood: 'magnolia-t', extWood: 'fresno-t', benchWood: 'alamo-t', heater: 'floor', infrared: true, lights: 'both', ledColor: 'violeta', extras: ['bucket', 'thermo', 'backrest'], assembly: true, electrical: true, treatment: true } },
+    s: { width: 2.8, depth: 2.2, height: 2.3, floor: 'rubber-boards', layout: 'u', tiers: 2, door: 'full-glass', doorPos: 'right', wallWood: 'magnolia-t', ceilWood: 'magnolia-t', extWood: 'fresno-t', benchWood: 'alamo-t', heater: 'floor', infrared: true, irType: 'full', irCount: 2, lights: 'both', ledColor: 'violeta', extras: ['bucket', 'thermo', 'backrest'], assembly: true, electrical: true, treatment: true } },
   { id: 'infrarrojo', es: 'Infrarrojos', en: 'Infrared', d: { es: 'Calor suave con paneles, sin estufa de piedras.', en: 'Gentle heat from panels, no stone heater.' }, sw: ['#e6cf9f', '#e6cf9f', '#ff7a4d'],
-    s: { width: 1.5, depth: 1.3, height: 2.1, floor: 'tiles', layout: 'back', tiers: 1, door: 'door-glass', doorPos: 'center', wallWood: 'alamo', ceilWood: 'alamo', extWood: 'alamo', benchWood: 'alamo', heater: 'none', infrared: true, lights: 'spots', ledColor: 'blanco', extras: ['thermo'], assembly: false, electrical: false, treatment: false } }
+    s: { width: 1.5, depth: 1.3, height: 2.1, floor: 'tiles', layout: 'back', tiers: 1, door: 'door-glass', doorPos: 'center', wallWood: 'alamo', ceilWood: 'alamo', extWood: 'alamo', benchWood: 'alamo', heater: 'none', infrared: true, irType: 'carbon', irCount: 1, lights: 'spots', ledColor: 'blanco', extras: ['thermo'], assembly: false, electrical: false, treatment: false } }
 ];
 
-export const DEFAULTS = () => ({ preset: PRESETS[1].id, night: false, ...PRESETS[1].s, extras: [...PRESETS[1].s.extras] });
+export const DEFAULTS = () => ({ preset: PRESETS[1].id, night: false, pos: {}, irType: 'none', irCount: 2, ...PRESETS[1].s, extras: [...PRESETS[1].s.extras] });
 
 export function normalize(st) {
   const o = { ...DEFAULTS(), ...(st || {}) };
   o.extras = Array.isArray(o.extras) ? [...o.extras] : [];
   if (o.door === 'full-glass' && o.doorPos === 'center') o.doorPos = 'right';
+  // infrarrojos: los diseños viejos solo traían «infrared» (paneles de carbono)
+  if (!o.irType || !IR_TYPES.some((x) => x.id === o.irType)) o.irType = o.infrared ? 'carbon' : 'none';
+  o.infrared = o.irType !== 'none';
+  o.irCount = [1, 2, 3].includes(+o.irCount) ? +o.irCount : 2;
+  o.pos = o.pos && typeof o.pos === 'object' ? { ...o.pos } : {};
   return o;
 }
 

@@ -82,17 +82,23 @@ export function woodCanvases(base, seed, S = 1024) {
     g.fillStyle = 'rgba(255,238,210,0.22)'; g.fillRect(0, y0 + 1, S, 1.6);
     hg.fillStyle = '#242424'; hg.fillRect(0, y0 + h - 3, S, 4); hg.fillStyle = '#e4e4e4'; hg.fillRect(0, y0 + 1, S, 1.5);
   }
-  // un poco de ruido fino sobre todo para romper lo uniforme
-  const img = g.getImageData(0, 0, S, S), d = img.data, N = rng(seed + 5);
-  for (let i = 0; i < d.length; i += 4) { const n = (N() - 0.5) * 9; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  // un poco de ruido fino sobre todo para romper lo uniforme (tabla de ruido repetida: mucho más rápido que sortear por pixel)
+  const img = g.getImageData(0, 0, S, S), d = img.data, N = rng(seed + 5), tab = new Int8Array(4099);
+  for (let i = 0; i < tab.length; i++) tab[i] = ((N() - 0.5) * 9) | 0;
+  for (let p = 0, k = 0; p < d.length; p += 4, k++) { const n = tab[(k * 7 + (k >> 9)) % 4099]; d[p] += n; d[p + 1] += n; d[p + 2] += n; }
   g.putImageData(img, 0, 0);
 
   // mapa de normales a partir del relieve
-  const hd = hg.getImageData(0, 0, S, S).data, nv = mk(S), ng = nv.getContext('2d'), out = ng.createImageData(S, S), k = 2.6 / 255;
-  const H = (x, y) => hd[(((y + S) % S) * S + ((x + S) % S)) * 4];
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const nx = -(H(x + 1, y) - H(x - 1, y)) * k, ny = (H(x, y + 1) - H(x, y - 1)) * k, inv = 1 / Math.hypot(nx, ny, 1), o = (y * S + x) * 4;
-    out.data[o] = (nx * inv * 0.5 + 0.5) * 255; out.data[o + 1] = (ny * inv * 0.5 + 0.5) * 255; out.data[o + 2] = (inv * 0.5 + 0.5) * 255; out.data[o + 3] = 255;
+  const hd = hg.getImageData(0, 0, S, S).data, hgt = new Uint8Array(S * S);
+  for (let p = 0, k = 0; k < S * S; p += 4, k++) hgt[k] = hd[p];
+  const nv = mk(S), ng = nv.getContext('2d'), out = ng.createImageData(S, S), od = out.data, k2 = 2.6 / 255;
+  for (let y = 0; y < S; y++) {
+    const r0 = ((y + S - 1) % S) * S, r1 = y * S, r2 = ((y + 1) % S) * S;
+    for (let x = 0; x < S; x++) {
+      const xm = (x + S - 1) % S, xp = (x + 1) % S;
+      const nx = -(hgt[r1 + xp] - hgt[r1 + xm]) * k2, ny = (hgt[r2 + x] - hgt[r0 + x]) * k2, inv = 1 / Math.sqrt(nx * nx + ny * ny + 1), o = (r1 + x) * 4;
+      od[o] = (nx * inv * 0.5 + 0.5) * 255; od[o + 1] = (ny * inv * 0.5 + 0.5) * 255; od[o + 2] = (inv * 0.5 + 0.5) * 255; od[o + 3] = 255;
+    }
   }
   ng.putImageData(out, 0, 0);
   const res = { color: cv, normal: nv };
@@ -147,7 +153,7 @@ export function contactTexture() {
 const STONES = [];
 export function stoneGeometry(i) {
   if (!STONES[i]) {
-    const geo = new THREE.IcosahedronGeometry(1, 2), p = geo.attributes.position, R = rng(100 + i * 31);
+    const geo = new THREE.IcosahedronGeometry(1, 1), p = geo.attributes.position, R = rng(100 + i * 31);
     const seen = new Map();
     for (let v = 0; v < p.count; v++) {
       const k = `${p.getX(v).toFixed(3)},${p.getY(v).toFixed(3)},${p.getZ(v).toFixed(3)}`;

@@ -1,6 +1,6 @@
 import { SaunaScene } from './scene.js';
 import { computeLayout } from './layout.js';
-import { WOODS, FLOORS, LAYOUTS, DOORS, DOOR_POS, HEATERS, LIGHTS, LED_COLORS, EXTRAS, SERVICES, PRESETS, DEFAULTS, normalize, T, byId } from './catalog.js';
+import { WOODS, FLOORS, LAYOUTS, DOORS, DOOR_POS, HEATERS, IR_TYPES, IR_COUNTS, LIGHTS, LED_COLORS, EXTRAS, SERVICES, PRESETS, DEFAULTS, normalize, T, byId } from './catalog.js';
 
 export const SAVED = 'aq-sauna-designs';
 export function savedSaunas() { try { const v = JSON.parse(localStorage.getItem(SAVED) || '[]'); return Array.isArray(v) ? v.filter((d) => d && d.design) : []; } catch (e) { return []; } }
@@ -97,6 +97,7 @@ export class SaunaConfigurator {
         try {
           this.scene = new SaunaScene(this.q('[data-canvas]'));
           this.scene.onInteract = () => this.hideHint();
+          this.scene.onMove = (id, v) => this.set({ pos: { ...(this.state.pos || {}), [id]: v } }, { panel: false });
           this.scene.setNight(this.state.night, true);
           this.scene.onFirst = () => setTimeout(done, 250);
           this.scene.update(this.state); this.scene.start(); this.updateStats(); this.renderLabels();
@@ -174,9 +175,13 @@ export class SaunaConfigurator {
       case 'step': this.step = +v; this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
       case 'next': this.step = Math.min(STEPS.length - 1, this.step + 1); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
       case 'prev': this.step = Math.max(0, this.step - 1); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
-      case 'preset': { const p = PRESETS.find((x) => x.id === v); if (p) this.set({ ...p.s, extras: [...p.s.extras], preset: p.id }); break; }
+      case 'preset': { const p = PRESETS.find((x) => x.id === v); if (p) this.set({ ...p.s, extras: [...p.s.extras], pos: {}, preset: p.id }); break; }
+      case 'irType': this.set({ irType: v, infrared: v !== 'none', pos: this.posWithout((k) => k.startsWith('ir:')) }); break;
+      case 'irCount': this.set({ irCount: +v, pos: this.posWithout((k) => k.startsWith('ir:')) }); break;
+      case 'unpos': this.set({ pos: {} }); break;
       case 'door': this.set(v === 'full-glass' && s.doorPos === 'center' ? { door: v, doorPos: 'right' } : { door: v }); break;
-      case 'floor': case 'layout': case 'doorPos': case 'heater': case 'lights': case 'ledColor': this.set({ [a]: v }); break;
+      case 'heater': this.set({ heater: v, pos: this.posWithout((k) => k === 'heater') }); break;
+      case 'floor': case 'layout': case 'doorPos': case 'lights': case 'ledColor': this.set({ [a]: v }); break;
       case 'tiers': this.set({ tiers: +v }); break;
       case 'mtarget': this.matTarget = v; this.renderBody(); break;
       case 'wood': this.set(this.woodPatch(v)); break;
@@ -195,6 +200,13 @@ export class SaunaConfigurator {
       case 'advisor': if (window.AQAdvisors) window.AQAdvisors.open({ text: tr('Hola, quisiera diseñar una sauna con AquaBruma.', 'Hi, I would like to design a sauna with AquaBruma.') }); break;
     }
   }
+  moveNote() {
+    const moved = Object.keys(this.state.pos || {}).length;
+    return `<p class="cfg-note">${tr('<b>Puedes moverlos:</b> arrastra en la vista 3D la estufa, el cubo, la toalla, el termo-higrómetro y los infrarrojos. Se acomodan solos sobre el piso, las bancas o las paredes.', '<b>You can move them:</b> drag the heater, bucket, towel, thermo-hygrometer and infrared units in the 3D view. They settle on the floor, benches or walls by themselves.')}</p>` +
+      (moved ? `<button type="button" class="cfg-btn cfg-ghost" data-act="unpos"><span>${tr('Volver a la ubicación original', 'Back to the original layout')}</span></button>` : '');
+  }
+  // posiciones guardadas sin las que cumplen la condición (al cambiar de estufa o de infrarrojos las anteriores ya no sirven)
+  posWithout(test) { const o = {}; Object.entries(this.state.pos || {}).forEach(([k, v]) => { if (!test(k)) o[k] = v; }); return o; }
   woodPatch(id) {
     const t = this.matTarget;
     if (t === 'all') return { wallWood: id, ceilWood: id, benchWood: id };
@@ -218,7 +230,7 @@ export class SaunaConfigurator {
     const sn = this.q('[data-steps]'); if (sn) sn.setAttribute('aria-label', tr('Pasos', 'Steps'));
     this.rootEl.querySelectorAll('.cfg-ico[data-act="close"]').forEach((b) => b.setAttribute('aria-label', tr('Cerrar', 'Close')));
     const th = this.rootEl.querySelector('.cfg-ico[data-act="theme"]'); if (th) { th.setAttribute('aria-label', tr('Fondo claro / oscuro', 'Light / dark background')); th.title = th.getAttribute('aria-label'); }
-    const hn = this.q('[data-hint]'); if (hn && hn.classList.contains('on')) hn.textContent = tr('Arrastra para girar · rueda o pellizco para acercar', 'Drag to rotate · wheel or pinch to zoom');
+    const hn = this.q('[data-hint]'); if (hn && hn.classList.contains('on')) hn.textContent = tr('Arrastra para girar · arrastra un objeto para moverlo · rueda o pellizco para acercar', 'Drag to rotate · drag an object to move it · wheel or pinch to zoom');
     this.syncWide(); this.q('[data-lbl="close"]').textContent = tr('Volver', 'Back'); this.q('[data-lbl="title"]').textContent = tr('Diseña tu sauna', 'Design your sauna');
     const l = this.q('[data-loading] [data-i]'); if (l) l.textContent = tr('Preparando tu sauna…', 'Preparing your sauna…');
   }
@@ -242,7 +254,7 @@ export class SaunaConfigurator {
     const L = this.L(), s = this.state;
     this.q('[data-stats]').innerHTML = `<div><b>${nf(s.width, 2)} × ${nf(s.depth, 2)}</b><span>m ${tr('exterior', 'outside')}</span></div><div><b>${L.people}</b><span>${tr('personas', 'people')}</span></div><div><b>${nf(L.kw, 1)}</b><span>kW ${tr('sugeridos', 'suggested')}</span></div>`;
   }
-  showHint() { const h = this.q('[data-hint]'); h.textContent = tr('Arrastra para girar · rueda o pellizco para acercar', 'Drag to rotate · wheel or pinch to zoom'); h.classList.add('on'); clearTimeout(this.hintT); this.hintT = setTimeout(() => this.hideHint(), 6500); }
+  showHint() { const h = this.q('[data-hint]'); h.textContent = tr('Arrastra para girar · arrastra un objeto para moverlo · rueda o pellizco para acercar', 'Drag to rotate · drag an object to move it · wheel or pinch to zoom'); h.classList.add('on'); clearTimeout(this.hintT); this.hintT = setTimeout(() => this.hideHint(), 6500); }
   hideHint() { this.q('[data-hint]').classList.remove('on'); }
 
   sw(act, items, selected, cls = '') {
@@ -288,23 +300,26 @@ export class SaunaConfigurator {
         this.sw('wood', list, cur) + `<p class="cfg-note">${esc(T(byId(WOODS, cur).note))}</p>` +
         `<div class="cfg-sum" style="margin-top:14px">${[['wallWood', tr('Paredes', 'Walls')], ['ceilWood', tr('Techo', 'Ceiling')], ['benchWood', tr('Bancas', 'Benches')], ['extWood', tr('Exterior', 'Exterior')]].map(([k, l]) => `<div class="cfg-sum-r"><span>${esc(l)}</span><b>${esc(T(byId(WOODS, s[k])))}</b></div>`).join('')}</div>`;
     } else if (id === 'calor') {
-      h = head(tr('Calefacción e iluminación', 'Heating and lighting'), tr('La estufa se coloca en la esquina delantera, lejos de la puerta. Un asesor confirma las distancias de seguridad.', 'The heater goes in the front corner away from the door. An advisor confirms safety distances.')) +
+      h = head(tr('Calefacción e iluminación', 'Heating and lighting'), tr('La estufa empieza en la esquina delantera, lejos de la puerta, y la puedes arrastrar donde prefieras. Un asesor confirma las distancias de seguridad.', 'The heater starts in the front corner away from the door and you can drag it wherever you like. An advisor confirms safety distances.')) +
         sub(tr('Estufa', 'Heater')) + `<div class="cfg-opts">${HEATERS.map((x) => `<button type="button" class="cfg-opt${s.heater === x.id ? ' on' : ''}" data-act="heater" data-val="${x.id}" aria-pressed="${s.heater === x.id}"><b>${esc(T(x))}</b><em>${esc(T(x.kind))}</em></button>`).join('')}</div>` +
-        this.switchRow('infrared', tr('Paneles infrarrojos', 'Infrared panels'), tr('Calor suave sobre el muro del fondo.', 'Gentle heat on the back wall.'), s.infrared) +
+        sub(tr('Infrarrojos', 'Infrared')) + `<div class="cfg-opts">${IR_TYPES.map((x) => `<button type="button" class="cfg-opt${s.irType === x.id ? ' on' : ''}" data-act="irType" data-val="${x.id}" aria-pressed="${s.irType === x.id}"><b>${esc(T(x))}</b></button>`).join('')}</div>` +
+        `<p class="cfg-note">${esc(T(byId(IR_TYPES, s.irType).note))}</p>` +
+        (s.irType !== 'none' ? sub(tr('Cantidad de módulos', 'Number of units')) + this.seg('irCount', IR_COUNTS, s.irCount) : '') +
+        this.moveNote() +
         sub(tr('Iluminación', 'Lighting')) + this.seg('lights', LIGHTS, s.lights) +
         (['led', 'both'].includes(s.lights) ? sub(tr('Color del LED', 'LED color')) + this.sw('ledColor', LED_COLORS, s.ledColor, 'cfg-sws-sm') : '') +
         `<p class="cfg-note">${tr('Potencia sugerida de la estufa', 'Suggested heater power')}: ≈ ${nf(this.L().kw, 1)} kW (${tr('referencia', 'reference')}).</p>` +
         this.switchRow('night', tr('Apagar la luz de la habitación', 'Dim the room light'), tr('Así se aprecia mejor la iluminación de la sauna.', 'The sauna lighting looks best this way.'), s.night);
     } else if (id === 'extras') {
       h = head(tr('Opciones', 'Options'), tr('Accesorios y servicios opcionales. Los precios los confirma un asesor.', 'Optional accessories and services. An advisor confirms prices.')) +
-        sub(tr('Accesorios', 'Accessories')) + EXTRAS.map((x) => this.switchRowX(x, s.extras.includes(x.id))).join('') +
+        sub(tr('Accesorios', 'Accessories')) + EXTRAS.map((x) => this.switchRowX(x, s.extras.includes(x.id))).join('') + this.moveNote() +
         sub(tr('Servicios', 'Services')) + SERVICES.map((x) => this.switchRow(x.id, T(x), T(x.d), s[x.id])).join('');
     } else {
       const L = this.L(), row = (k, v) => `<div class="cfg-sum-r"><span>${esc(k)}</span><b>${esc(v)}</b></div>`;
       const extras = s.extras.length ? s.extras.map((x) => T(byId(EXTRAS, x))).join(', ') : tr('Ninguno', 'None');
       const services = SERVICES.filter((x) => s[x.id]).map((x) => T(x)).join(', ') || tr('Ninguno', 'None');
       h = head(tr('Tu diseño', 'Your design'), tr('Esto es lo que armaste. Un asesor lo revisa contigo y te cotiza.', 'This is what you built. An advisor reviews it with you and quotes it.')) +
-        `<div class="cfg-sum">${row(tr('Medidas exteriores', 'Outside size'), `${nf(s.width, 2)} × ${nf(s.depth, 2)} × ${nf(s.height, 2)} m`)}${row(tr('Medidas interiores', 'Inside size'), `${nf(L.iw, 2)} × ${nf(L.id, 2)} × ${nf(L.ih, 2)} m`)}${row(tr('Capacidad', 'Capacity'), `≈ ${L.people} ${tr('personas', 'people')}`)}${row(tr('Piso', 'Floor'), T(byId(FLOORS, s.floor)))}${row(tr('Bancas', 'Benches'), `${T(byId(LAYOUTS, s.layout))}${s.layout === 'none' ? '' : ` · ${s.tiers === 2 ? tr('2 niveles', '2 levels') : tr('1 nivel', '1 level')}`}`)}${row(tr('Puerta', 'Door'), `${T(byId(DOORS, s.door))} · ${T(byId(DOOR_POS, s.doorPos))}`)}${row(tr('Paredes', 'Walls'), T(byId(WOODS, s.wallWood)))}${row(tr('Techo', 'Ceiling'), T(byId(WOODS, s.ceilWood)))}${row(tr('Bancas (madera)', 'Benches (wood)'), T(byId(WOODS, s.benchWood)))}${row(tr('Exterior', 'Exterior'), T(byId(WOODS, s.extWood)))}${row(tr('Estufa', 'Heater'), T(byId(HEATERS, s.heater)))}${row(tr('Infrarrojos', 'Infrared'), s.infrared ? tr('Sí', 'Yes') : tr('No', 'No'))}${row(tr('Iluminación', 'Lighting'), `${T(byId(LIGHTS, s.lights))}${['led', 'both'].includes(s.lights) ? ' · ' + T(byId(LED_COLORS, s.ledColor)) : ''}`)}${row(tr('Potencia sugerida', 'Suggested power'), `≈ ${nf(L.kw, 1)} kW`)}${row(tr('Accesorios', 'Accessories'), extras)}${row(tr('Servicios', 'Services'), services)}</div>` +
+        `<div class="cfg-sum">${row(tr('Medidas exteriores', 'Outside size'), `${nf(s.width, 2)} × ${nf(s.depth, 2)} × ${nf(s.height, 2)} m`)}${row(tr('Medidas interiores', 'Inside size'), `${nf(L.iw, 2)} × ${nf(L.id, 2)} × ${nf(L.ih, 2)} m`)}${row(tr('Capacidad', 'Capacity'), `≈ ${L.people} ${tr('personas', 'people')}`)}${row(tr('Piso', 'Floor'), T(byId(FLOORS, s.floor)))}${row(tr('Bancas', 'Benches'), `${T(byId(LAYOUTS, s.layout))}${s.layout === 'none' ? '' : ` · ${s.tiers === 2 ? tr('2 niveles', '2 levels') : tr('1 nivel', '1 level')}`}`)}${row(tr('Puerta', 'Door'), `${T(byId(DOORS, s.door))} · ${T(byId(DOOR_POS, s.doorPos))}`)}${row(tr('Paredes', 'Walls'), T(byId(WOODS, s.wallWood)))}${row(tr('Techo', 'Ceiling'), T(byId(WOODS, s.ceilWood)))}${row(tr('Bancas (madera)', 'Benches (wood)'), T(byId(WOODS, s.benchWood)))}${row(tr('Exterior', 'Exterior'), T(byId(WOODS, s.extWood)))}${row(tr('Estufa', 'Heater'), T(byId(HEATERS, s.heater)))}${s.irType !== 'none' ? row(tr('Infrarrojos', 'Infrared'), `${T(byId(IR_TYPES, s.irType))} · ${s.irCount} ${s.irCount === 1 ? tr('módulo', 'unit') : tr('módulos', 'units')}`) : ''}${row(tr('Infrarrojos', 'Infrared'), s.infrared ? tr('Sí', 'Yes') : tr('No', 'No'))}${row(tr('Iluminación', 'Lighting'), `${T(byId(LIGHTS, s.lights))}${['led', 'both'].includes(s.lights) ? ' · ' + T(byId(LED_COLORS, s.ledColor)) : ''}`)}${row(tr('Potencia sugerida', 'Suggested power'), `≈ ${nf(L.kw, 1)} kW`)}${row(tr('Accesorios', 'Accessories'), extras)}${row(tr('Servicios', 'Services'), services)}</div>` +
         `<p class="cfg-note">${tr('Diseño preliminar de referencia, sin precios. Un asesor de AquaBruma confirma los detalles de construcción, las distancias de seguridad de la estufa y las condiciones de entrega e instalación.', 'Preliminary reference design, no prices. An AquaBruma advisor confirms construction details, heater safety distances and delivery and installation terms.')}</p>` +
         `<div class="cfg-actions"><button type="button" class="cfg-btn cfg-primary" data-act="quote">${I.wa}<span>${tr('Pedir cotización de esta sauna', 'Request a quote for this sauna')}</span></button>
           <div class="cfg-two"><button type="button" class="cfg-btn" data-act="shot">${I.cam}<span>${tr('Descargar imagen', 'Download image')}</span></button><button type="button" class="cfg-btn" data-act="copy">${I.link}<span>${tr('Copiar enlace', 'Copy link')}</span></button></div>
@@ -325,8 +340,8 @@ export class SaunaConfigurator {
     const s = this.state, L = this.L(), en = lang() === 'en';
     const extras = s.extras.map((x) => T(byId(EXTRAS, x)).toLowerCase()).join(', ');
     const services = SERVICES.filter((x) => s[x.id]).map((x) => T(x).toLowerCase()).join(', ');
-    if (en) return `${nf(s.width, 2)} × ${nf(s.depth, 2)} × ${nf(s.height, 2)} m outside (≈ ${L.people} people), benches: ${T(byId(LAYOUTS, s.layout)).toLowerCase()}, ${T(byId(DOORS, s.door)).toLowerCase()} (${T(byId(DOOR_POS, s.doorPos)).toLowerCase()}), walls ${T(byId(WOODS, s.wallWood)).toLowerCase()}, exterior ${T(byId(WOODS, s.extWood)).toLowerCase()}, heater: ${T(byId(HEATERS, s.heater)).toLowerCase()}${s.infrared ? ' + infrared' : ''} (≈ ${nf(L.kw, 1)} kW), lighting: ${T(byId(LIGHTS, s.lights)).toLowerCase()}${extras ? `, extras: ${extras}` : ''}${services ? `, services: ${services}` : ''}`;
-    return `${nf(s.width, 2)} × ${nf(s.depth, 2)} × ${nf(s.height, 2)} m exterior (≈ ${L.people} personas), bancas: ${T(byId(LAYOUTS, s.layout)).toLowerCase()}, ${T(byId(DOORS, s.door)).toLowerCase()} (${T(byId(DOOR_POS, s.doorPos)).toLowerCase()}), paredes en ${T(byId(WOODS, s.wallWood)).toLowerCase()}, exterior en ${T(byId(WOODS, s.extWood)).toLowerCase()}, estufa: ${T(byId(HEATERS, s.heater)).toLowerCase()}${s.infrared ? ' + infrarrojos' : ''} (≈ ${nf(L.kw, 1)} kW), iluminación: ${T(byId(LIGHTS, s.lights)).toLowerCase()}${extras ? `, accesorios: ${extras}` : ''}${services ? `, servicios: ${services}` : ''}`;
+    if (en) return `${nf(s.width, 2)} × ${nf(s.depth, 2)} × ${nf(s.height, 2)} m outside (≈ ${L.people} people), benches: ${T(byId(LAYOUTS, s.layout)).toLowerCase()}, ${T(byId(DOORS, s.door)).toLowerCase()} (${T(byId(DOOR_POS, s.doorPos)).toLowerCase()}), walls ${T(byId(WOODS, s.wallWood)).toLowerCase()}, exterior ${T(byId(WOODS, s.extWood)).toLowerCase()}, heater: ${T(byId(HEATERS, s.heater)).toLowerCase()}${s.irType !== 'none' ? ` + infrared (${T(byId(IR_TYPES, s.irType)).toLowerCase()}, ${s.irCount})` : ''} (≈ ${nf(L.kw, 1)} kW), lighting: ${T(byId(LIGHTS, s.lights)).toLowerCase()}${extras ? `, extras: ${extras}` : ''}${services ? `, services: ${services}` : ''}`;
+    return `${nf(s.width, 2)} × ${nf(s.depth, 2)} × ${nf(s.height, 2)} m exterior (≈ ${L.people} personas), bancas: ${T(byId(LAYOUTS, s.layout)).toLowerCase()}, ${T(byId(DOORS, s.door)).toLowerCase()} (${T(byId(DOOR_POS, s.doorPos)).toLowerCase()}), paredes en ${T(byId(WOODS, s.wallWood)).toLowerCase()}, exterior en ${T(byId(WOODS, s.extWood)).toLowerCase()}, estufa: ${T(byId(HEATERS, s.heater)).toLowerCase()}${s.irType !== 'none' ? ` + infrarrojos (${T(byId(IR_TYPES, s.irType)).toLowerCase()}, ${s.irCount})` : ''} (≈ ${nf(L.kw, 1)} kW), iluminación: ${T(byId(LIGHTS, s.lights)).toLowerCase()}${extras ? `, accesorios: ${extras}` : ''}${services ? `, servicios: ${services}` : ''}`;
   }
   quote() {
     const text = lang() === 'en'
