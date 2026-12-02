@@ -206,3 +206,15 @@ html.cfg-open .whatsapp-fab, html.cfg-open #theme-fab { display: none !important
 .cfg .cfg-lamps button.on { background: rgb(var(--c-sky)); border-color: rgb(var(--c-sky)); color: rgb(var(--c-ink)); font-weight: 600; }
 .cfg .cfg-lamps button.add { border-style: dashed; }
 .cfg .cfg-lamps button:disabled { opacity: .4; }
+
+/* íconos de acceso rápido sobre la vista 3D */
+.cfg-hots { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+.cfg-hot { position: absolute; left: 0; top: 0; margin: -17px 0 0 -17px; width: 34px; height: 34px; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; background: rgba(8, 24, 38, .6); border: 1px solid rgba(255, 255, 255, .55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); cursor: pointer; pointer-events: auto; transition: background .2s, color .2s, opacity .25s, border-color .2s; will-change: transform; }
+.cfg-hot::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1px solid rgba(178, 203, 233, .55); animation: cfgHotPulse 2.6s ease-out infinite; pointer-events: none; }
+.cfg-hot:hover, .cfg-hot:focus-visible { background: #b2cbe9; color: #0f2a3d; border-color: #b2cbe9; outline: none; }
+.cfg-hot.off { opacity: 0; pointer-events: none; }
+.cfg-hot span { position: absolute; left: 42px; top: 50%; transform: translateY(-50%); padding: 6px 12px; border-radius: 9999px; white-space: nowrap; font-size: 11px; letter-spacing: .02em; color: #fff; background: rgba(8, 24, 38, .82); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.cfg-hot:hover span, .cfg-hot:focus-visible span { opacity: 1; }
+@keyframes cfgHotPulse { 0% { transform: scale(.85); opacity: .9; } 100% { transform: scale(1.45); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cfg-hot::before { animation: none; } }
+@media (hover: none) { .cfg-hot span { display: none; } }

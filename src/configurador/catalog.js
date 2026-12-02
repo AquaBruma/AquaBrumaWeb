@@ -116,7 +116,9 @@ export const SPA_MOUNTS = [
 
 export const STAIR_ENDS = [
   { id: 'left', es: 'Extremo izquierdo', en: 'Left end' },
-  { id: 'right', es: 'Extremo derecho', en: 'Right end' }
+  { id: 'right', es: 'Extremo derecho', en: 'Right end' },
+  { id: 'near', es: 'Lado largo, al frente', en: 'Long side, front' },
+  { id: 'far', es: 'Lado largo, al fondo', en: 'Long side, back' }
 ];
 export const STAIR_POS = [
   { id: 'start', es: 'Esquina', en: 'Corner' },

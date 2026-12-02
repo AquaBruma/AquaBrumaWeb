@@ -361,7 +361,7 @@ if (uLampAmt > 0.001) {
 
   // ---------- construcción de la piscina ----------
   update(state) {
-    this.state = state;
+    this.state = state; this.hotDirty = true;
     const { shape, length: L, width: W, depth: D } = state;
     this.disposeGroup(this.poolGroup);
     let pts = outline(shape, L, W);
@@ -1453,7 +1453,37 @@ if (uLampAmt > 0.001) {
     this.wasMoving = moving;
     this.render(moving);
     if (!this.firstDone) { this.firstDone = true; if (this.onFirst) this.onFirst(); }
+    if (this.onFrame) this.onFrame();
     requestAnimationFrame(this.loop);
+  }
+  // ---------- puntos de acceso rápido sobre la vista 3D (terraza, paredes de la piscina y de cada spa) ----------
+  hotAnchors() {
+    const bb = this.bb; if (!bb) return [];
+    const st = this.state, out = [], cx = (bb.minX + bb.maxX) / 2, D = st.depth;
+    out.push({ id: 'deck', p: [cx, 0.05, bb.maxZ + 1.3] });
+    out.push({ id: 'walls', p: [cx, -Math.min(0.55, D * 0.4), bb.minZ + 0.12] });
+    try {
+      const lay = this.layouts();
+      this.spaList().forEach((p, i) => {
+        if (this.mountOf(p) === 'inside') {
+          const q = lay.spas.find((o) => o.i === i); if (!q) return;
+          const [x, z] = sidePoint(q.side, q.center, q.depth / 2);
+          out.push({ id: 'spa', i, p: [x, this.waterY - 0.28, z] });
+        } else {
+          const at = this.externals().find((o) => o.kind === 'spa' && o.i === i); if (!at) return;
+          out.push({ id: 'spa', i, p: [at.x, at.builtin ? 0.04 : 0.62, at.z] });
+        }
+      });
+    } catch (e) { /* sin spas */ }
+    return out;
+  }
+  hotScreen() {
+    if (this.hotDirty || !this.hotList) { this.hotList = this.hotAnchors(); this.hotDirty = false; }
+    const el = this.renderer.domElement, w = el.clientWidth, h = el.clientHeight, v = new THREE.Vector3();
+    return this.hotList.map((a) => {
+      v.set(...a.p).project(this.camera);
+      return { id: a.id, i: a.i, x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, show: v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02 };
+    });
   }
   snapshot() { this.dirty(); this.render(false); return this.renderer.domElement; }
   dispose() {
