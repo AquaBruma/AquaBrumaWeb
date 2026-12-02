@@ -12,7 +12,7 @@ SKIP_DIRS = ('src/', '.claude/', 'tools/', 'fichas-tecnicas/pw/fabricante/')
 SKIP_FILES = {'README.md', 'tailwind.config.js', '.gitignore', '.gitattributes', 'package.json', 'package-lock.json'}
 OUT = os.path.join(os.path.dirname(ROOT), 'aquabruma-sitio.zip')
 
-files = subprocess.run(['git', 'ls-files'], capture_output=True).stdout.decode('utf-8').split('\n')
+files = subprocess.run(['git', '-c', 'core.quotepath=false', 'ls-files'], capture_output=True).stdout.decode('utf-8').split('\n')
 if os.path.exists(OUT):
     os.remove(OUT)
 n = 0
