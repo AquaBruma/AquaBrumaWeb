@@ -372,7 +372,11 @@ if (uLampAmt > 0.001) {
       const nSteps = Math.max(1, state.stairsSteps || 3), want = (state.pos || {}).stairs;
       const left = this.basePts.reduce((a, b) => (b[0] < a[0] ? b : a));
       const at = want && want.x !== undefined ? want : { x: left[0], z: 0 };
-      const made = stairNiche(pts, at, Math.max(0.9, state.stairsWidth || 1.6), nSteps * 0.34);
+      // con un spa dentro de la piscina, la escalera se mide contra el spa: el primer peldaño a su altura y el recorrido sin pasar de su ancho
+      const inner = this.spaList().find((p) => this.mountOf(p) === 'inside');
+      this.nicheSpa = !!inner;
+      this.nicheTread = inner ? Math.max(0.2, Math.min(0.34, Math.min(2 * this.spaHalf(inner).a, 2 * this.spaHalf(inner).b) / nSteps)) : 0.34;
+      const made = stairNiche(pts, at, Math.max(0.9, state.stairsWidth || 1.6), nSteps * this.nicheTread);
       pts = made.pts; this.niche = made.frame;
     }
     this.pts = pts;
@@ -940,10 +944,12 @@ if (uLampAmt > 0.001) {
   // escaleras de piscinas curvas: dentro del saliente, bajando hacia el agua
   makeNicheStairs() {
     const f = this.niche, st = this.state, D = st.depth, { stairM } = this.parts;
-    const n = Math.max(1, st.stairsSteps || 3), tread = 0.34, rise = Math.min(0.28, (D - 0.2) / n);
+    const n = Math.max(1, st.stairsSteps || 3), tread = this.nicheTread || 0.34, adapt = !!this.nicheSpa, top0 = this.waterY - 0.01;
+    // con spa: baja desde la altura del spa; sin spa: peldaños normales
+    const rise = adapt ? Math.max(0.05, (D + top0) / n) : Math.min(0.28, (D - 0.2) / n), first = adapt ? top0 : -rise;
     const group = new THREE.Group(), turn = Math.atan2(f.out[0], f.out[1]);
     for (let k = 1; k <= n; k++) {
-      const top = -rise * k, h = top + D, away = f.outer - tread * (k - 1) - tread / 2 - 0.004;
+      const top = first - rise * (k - 1), h = top + D, away = f.outer - tread * (k - 1) - tread / 2 - 0.004;
       const geom = new THREE.BoxGeometry(f.width - 0.012, h, tread);
       const mesh = new THREE.Mesh(geom, stairM);
       mesh.position.set(f.mid[0] + f.out[0] * away, -D + h / 2, f.mid[1] + f.out[1] * away); mesh.rotation.y = turn;

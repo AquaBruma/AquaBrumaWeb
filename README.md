@@ -325,3 +325,7 @@ Agregado al catálogo de Spas PW: 7 personas, 220 × 220 × 90 cm, 1.400 L, 37 c
 
 - Los spas PW tienen botón «+ Comparar» en la tarjeta y en el detalle, igual que los Jacuzzi. Se pueden comparar dos PW, dos Jacuzzi o uno de cada marca. La selección se conserva al pasar del catálogo de Jacuzzi al de PW (`open()` solo la borra al abrir otras categorías) y la barra inferior muestra la foto y el nombre de cada uno.
 - La vista de comparación (`compareHTML` en `index.html`) usa los datos de las fichas (`stats`): marca, colección o referencia, año (Jacuzzi), capacidad, medidas, agua, chorros, pesos, colores de carcasa, gabinete y cómo se ve (visor 3D o fotos). Las diferencias salen resaltadas. Cada columna trae «Ver ficha» (también de la otra marca) y la ficha técnica en PDF; «Personalizar en 3D» solo para Jacuzzi.
+
+## Escaleras y spa dentro de la piscina
+
+Con un spa dentro de la piscina, la escalera se mide contra el spa igual que con una playa: el primer peldaño queda a la altura del spa y el recorrido de los peldaños no pasa de la profundidad del spa. En piscinas rectangulares y en L esto ya funcionaba (`layouts()`, `refFor`); ahora también en las curvas, donde la escalera va en un saliente (`makeNicheStairs`, `nicheSpa`/`nicheTread`).
