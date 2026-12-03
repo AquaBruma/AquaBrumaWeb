@@ -915,7 +915,8 @@ if (uLampAmt > 0.001) {
       const def = shelves.length ? { s: shelves[0].s, c: st.stairsEnd === 'right' ? 1 : -1 }
         : spa ? { s: spa.side.id, c: st.stairsEnd === 'right' ? 1 : spa.v.c > 0 ? 1 : -1 }
           : { s: st.shape === 'L' ? 'left' : (st.stairsEnd || 'left'), c: st.stairsPos === 'center' ? 0 : st.stairsPos === 'end' ? 1 : -1 };
-      const v = value && sides[value.s] ? value : def, n = Math.max(1, st.stairsSteps || 3);
+      // la escalera siempre se pega a uno de los extremos del lado (el más cercano a donde se soltó), nunca queda a medio camino
+      const v0 = value && sides[value.s] ? value : def, v = { ...v0, c: v0.c > 0 ? 1 : -1 }, n = Math.max(1, st.stairsSteps || 3);
       const refFor = (side) => out.spas.find((q) => q.side.id === side.id) || shelves.find((p) => p.s === side.id)
         || shelves.find((p) => p.pool === side.pool) || out.spas.find((q) => q.side.pool === side.pool) || null;
       const spot = place(sides, v.s, v.c, (side) => {
@@ -1330,6 +1331,7 @@ if (uLampAmt > 0.001) {
       if (!cur) return null;
       const len = kind === 'playa' ? cur.len : cur.sw;
       value = snapSide(sides, x, z, (side) => Math.min(len, side.hi - side.lo));
+      if (id === 'stairs') value = { ...value, c: value.c > 0 ? 1 : -1 };   // se ajusta al extremo más cercano
       let result = value;
       if (kind === 'playa') {
         const list = this.shelfList().map((p) => ({ ...p }));

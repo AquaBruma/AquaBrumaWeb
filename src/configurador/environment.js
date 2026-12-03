@@ -499,13 +499,15 @@ export class Environment {
       const left = p.minX - (this.wrap || 0), side = left - plat.x0;
       wall(side, 3.4, 0.5, plat.x0 + side / 2 - 0.02, -1.72, plat.z0 - 0.1);
       this.rail(plat.x0 + 0.1, plat.z0 + 0.1, left - 0.15, plat.z0 + 0.1);
-      wall(0.4, 3.4, -p.minZ - 1.0 - plat.z0, left - 0.2, -1.72, (plat.z0 + p.minZ - 1.0) / 2);
-      wall(0.4, 3.4, plat.z1 - p.maxZ, p.maxX - 0.2, -1.72, (plat.z1 + p.maxZ) / 2);
+      // los muros de piedra quedan 6 cm separados de las paredes de la piscina: así su enchape nunca se mezcla con el de la piscina
+      wall(0.4, 3.4, -p.minZ - 1.0 - plat.z0, left - 0.26, -1.72, (plat.z0 + p.minZ - 1.0) / 2);
+      wall(0.4, 3.4, plat.z1 - p.maxZ - 0.06, p.maxX - 0.2, -1.72, (plat.z1 + p.maxZ + 0.06) / 2);
       this.rail(p.maxX - 0.08, p.maxZ + 0.9, p.maxX - 0.08, p.maxZ + 14);
       wall(p.maxX - p.minX + 1.0, 1.9, 0.5, (p.minX + p.maxX + 1.0) / 2, -2.7, p.minZ - 0.75);
       wall(0.5, 1.9, e.zEnd - p.minZ + 0.9, p.maxX + 0.74, -2.7, (e.zEnd + p.minZ - 0.9) / 2);
       // cierre bajo la esquina cercana, entre la terraza y el canal
-      wall(1.4, 4.6, 0.5, p.maxX + 0.3, -4.0, e.zEnd - 0.2);
+      const closeTop = Math.min(-1.7, -((inf.depth || 1.5) + 0.3));   // debajo del fondo de la piscina, aunque sea muy profunda
+      wall(1.4, 4.6, 0.5, p.maxX + 0.3, closeTop - 2.3, e.zEnd - 0.2);
       this.rock(2, p.maxX + 0.4, -5.4, p.maxZ + 0.6, 2.1, 1.3);
       for (let x = p.minX; x < p.maxX + 1; x += 2.6) cliff(x, p.minZ - 1.4, 0, -1);
       for (let z = p.minZ; z < plat.z0 + 30; z += 2.8) cliff(p.maxX + (z > p.maxZ ? 0.2 : 1.4), z, 1, 0);
@@ -628,7 +630,7 @@ export class Environment {
     const far = reach || pool;
     if (sunken) this.cut = { x0: pool.minX - wrap, x1: far.maxX + 3.8, z0: far.minZ - 3.4, z1: plat.z1, deck: { x: pool.maxX, z: pool.maxZ } };
     if (env === 'montana') montana(this, plat, { pool, infinity, depth, shape, pit, wrap });
-    else if (env === 'mar') this.mar(deck, plat, infinity ? { pool, shape } : null);
+    else if (env === 'mar') this.mar(deck, plat, infinity ? { pool, shape, depth } : null);
     else {
       // casa y jardín usan la terraza ampliada cuando hay borde desbordante
       const area = infinity ? plat : deck;

@@ -122,7 +122,6 @@ export const STAIR_ENDS = [
 ];
 export const STAIR_POS = [
   { id: 'start', es: 'Esquina', en: 'Corner' },
-  { id: 'center', es: 'Centro', en: 'Center' },
   { id: 'end', es: 'Esquina opuesta', en: 'Far corner' }
 ];
 
@@ -168,6 +167,7 @@ export function normalize(st) {
   o.finishStairs = [...(o.finishStairs || o.finish)];
   o.finishSpa = [...(o.finishSpa || o.finishWalls || o.finish)];
   ['finish', 'finishWalls', 'finishStairs', 'finishSpa'].forEach((k) => { o[k] = updatePair(o[k]); });   // porcelánicos de enlaces antiguos
+  if (o.stairsPos === 'center') o.stairsPos = 'start';   // la escalera ya no queda al centro: va a un extremo
   o.pos = { ...(o.pos || {}) };
   o.playas = Array.isArray(o.playas) && o.playas.length ? o.playas.slice(0, 4).map((p) => ({ ...p })) : null;
   o.annex = Array.isArray(o.annex) ? o.annex.slice(0, 3).map((a) => ({ ...a })) : [];
