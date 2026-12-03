@@ -370,3 +370,8 @@ Se ampliaron los topes de los controles (`RANGES` en `src/configurador/ui.js` y 
 
 ## Fondo del spa elevado (v=20261202l)
 - El fondo del spa sobre la terraza quedaba 12 cm por debajo del piso de la terraza, así que a través del agua se veía el piso de la terraza. Ahora el fondo queda por encima (`make_spa` en `scene.js`) y muestra el revestimiento del spa. Además, el enchape de los spas redondos se enrolla alrededor del cilindro (sin la raya vertical que dejaba la proyección por ejes).
+
+## Porcelánicos con las muestras del proveedor (v=20261202m)
+- El material «Porcelanato» del revestimiento ahora usa los 40 porcelánicos del catálogo que envió el cliente, organizados por colección (Urban, Marble, Travis, Cronos, Materia, Selene, Petra, Zarci, Arizona, Ordesa, Rodeno y Ocean) con filtro por colección. Fotos y miniaturas recortadas de las muestras en `img/texturas/porcelanato/` (`<id>.jpg` y `<id>-t.jpg`); lista en `src/configurador/porcelanato.js`.
+- En 3D cada porcelánico se dibuja como piezas de 60 cm con junta (`tileFromImage` en `textures.js`: 2 × 2 piezas espejadas para que no se note el corte). Las terrazas «Porcelanato gris/beige» usan Cronos Gris y Petra Beige, y se agregaron las terrazas de porcelánico blanco (Urban Blanco), mármol Carrara, arena (Arizona) y antracita (Petra).
+- Los diseños guardados con los porcelánicos anteriores (`cemento`, `marmol`, `beige`, `antracita`) se convierten solos al equivalente nuevo (`normalize()` en `catalog.js`).

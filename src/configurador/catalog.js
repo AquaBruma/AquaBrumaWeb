@@ -12,6 +12,7 @@ export const SHAPES = [
 // Revestimiento interior. type define el patrón; colors son los tonos disponibles.
 import { REVIGLASS } from './reviglass.js';
 import { RENOLIT } from './renolit.js';
+import { PORCELANATO, PORCELANATO_FAMS } from './porcelanato.js';
 
 const ROLL_NOTE = { es: 'Membrana Renolit Alkorplan en rollos de 1,60 a 2,10 m de ancho y de 20 a 25 m de largo. Espesor de 1,5 mm para uso general y de 1,8 a 2,0 mm en líneas premium, texturizadas o comerciales.', en: 'Renolit Alkorplan membrane in rolls 1.60 to 2.10 m wide and 20 to 25 m long. 1.5 mm thick for general use and 1.8 to 2.0 mm for premium, textured or commercial lines.' };
 const renolitColors = (groups) => RENOLIT.filter((m) => groups.includes(m.group)).map((m) => ({ id: m.id, es: m.name, en: m.name, c: m.c, fam: m.group, thick: m.thick, thumb: `/img/texturas/renolit/${m.id}-t.jpg`, ...(m.kind === 'img' ? { img: `/img/texturas/renolit/${m.id}.jpg`, size: m.size } : {}) }));
@@ -34,13 +35,8 @@ export const FINISH_TYPES = [
     ] },
   { id: 'mosaico', es: 'Mosaico vítreo', en: 'Glass mosaic', groups: MOSAIC_FAMS, note: { es: 'Mosaico vítreo Reviglass, en paños de 33,5 × 33,5 cm. Vidrio en piezas pequeñas, con brillo y profundidad.', en: 'Reviglass glass mosaic in 33.5 × 33.5 cm sheets. Small glass pieces with shine and depth.' },
     colors: REVIGLASS.map((m) => ({ id: m.id, es: m.name, en: m.name, c: m.c, fam: m.fam, size: m.size, img: `/img/texturas/reviglass/${m.id}.jpg`, thumb: `/img/texturas/reviglass/${m.id}-t.jpg` })) },
-  { id: 'porcelanato', es: 'Porcelanato', en: 'Porcelain tile', note: { es: 'Formato grande y juntas finas; fácil de limpiar.', en: 'Large format and fine joints; easy to clean.' },
-    colors: [
-      { id: 'cemento', es: 'Gris cemento', en: 'Cement grey', c: '#8c8e8e' },
-      { id: 'marmol', es: 'Blanco mármol', en: 'Marble white', c: '#e3e3df' },
-      { id: 'beige', es: 'Beige piedra', en: 'Stone beige', c: '#c9bba3' },
-      { id: 'antracita', es: 'Antracita', en: 'Anthracite', c: '#4a4e52' }
-    ] },
+  { id: 'porcelanato', es: 'Porcelanato', en: 'Porcelain tile', groups: PORCELANATO_FAMS.map((f) => ({ id: f, es: f, en: f })), note: { es: 'Porcelánicos de formato grande y juntas finas; fáciles de limpiar. Colecciones Urban, Marble, Travis, Cronos, Materia, Selene, Petra, Zarci, Arizona, Ordesa, Rodeno y Ocean.', en: 'Large-format porcelain tiles with fine joints; easy to clean. Urban, Marble, Travis, Cronos, Materia, Selene, Petra, Zarci, Arizona, Ordesa, Rodeno and Ocean collections.' },
+    colors: PORCELANATO.map((m) => ({ id: m.id, es: m.name, en: m.name, c: m.c, fam: m.fam, img: `/img/texturas/porcelanato/${m.id}.jpg`, thumb: `/img/texturas/porcelanato/${m.id}-t.jpg` })) },
   { id: 'piedra', es: 'Piedra natural', en: 'Natural stone', note: { es: 'Carácter natural, textura única en cada pieza.', en: 'Natural character, a unique texture in every piece.' },
     colors: [
       { id: 'bali', es: 'Piedra Bali', en: 'Bali stone', c: '#8e8f86' },
@@ -78,9 +74,13 @@ export const DECKS = [
   { id: 'madera-oscura', es: 'Madera oscura', en: 'Dark wood', c: '#5d4533', pattern: 'wood' },
   { id: 'travertino', es: 'Travertino', en: 'Travertine', c: '#dccdb3', pattern: 'tiles' },
   { id: 'travertino-claro', es: 'Travertino blanco', en: 'White travertine', c: '#d8d0bc', pattern: 'tiles' },
-  { id: 'porcelanato', es: 'Porcelanato gris', en: 'Grey porcelain', c: '#8e9091', pattern: 'tiles' },
+  { id: 'porcelanato', es: 'Porcelanato gris', en: 'Grey porcelain', c: '#8e9091', pattern: 'tiles', img: '/img/texturas/porcelanato/cronos-gris.jpg', thumb: '/img/texturas/porcelanato/cronos-gris-t.jpg' },
   { id: 'concreto', es: 'Concreto pulido', en: 'Polished concrete', c: '#a6a6a2', pattern: 'concrete' },
-  { id: 'porcelanato-beige', es: 'Porcelanato beige', en: 'Beige porcelain', c: '#d3bd9b', pattern: 'tiles' }
+  { id: 'porcelanato-beige', es: 'Porcelanato beige', en: 'Beige porcelain', c: '#d3bd9b', pattern: 'tiles', img: '/img/texturas/porcelanato/petra-beige.jpg', thumb: '/img/texturas/porcelanato/petra-beige-t.jpg' },
+  { id: 'porcelanato-blanco', es: 'Porcelanato blanco', en: 'White porcelain', c: '#ece9e4', pattern: 'tiles', img: '/img/texturas/porcelanato/urban-blanco.jpg', thumb: '/img/texturas/porcelanato/urban-blanco-t.jpg' },
+  { id: 'porcelanato-carrara', es: 'Mármol Carrara', en: 'Carrara marble', c: '#e9e9e8', pattern: 'tiles', img: '/img/texturas/porcelanato/marble-carrara-blanco.jpg', thumb: '/img/texturas/porcelanato/marble-carrara-blanco-t.jpg' },
+  { id: 'porcelanato-arena', es: 'Porcelanato arena', en: 'Sand porcelain', c: '#d9cdb6', pattern: 'tiles', img: '/img/texturas/porcelanato/arizona-arena.jpg', thumb: '/img/texturas/porcelanato/arizona-arena-t.jpg' },
+  { id: 'porcelanato-antracita', es: 'Porcelanato antracita', en: 'Anthracite porcelain', c: '#5a5e61', pattern: 'tiles', img: '/img/texturas/porcelanato/petra-antracita.jpg', thumb: '/img/texturas/porcelanato/petra-antracita-t.jpg' }
 ];
 
 export const WATERS = [
@@ -130,7 +130,7 @@ export const STAIR_POS = [
 export const PRESETS = [
   { id: 'moderna', es: 'Moderna', en: 'Modern', d: { es: 'Piscina oscura sobre terraza clara: contraste limpio y luz cálida.', en: 'A dark pool on a pale deck: clean contrast and warm light.' },
     sw: ['#4a4e52', '#d8d0bc', '#2a72ba'],
-    s: { shape: 'rect', length: 10, width: 4, depth: 1.5, finish: ['porcelanato', 'antracita'], coping: 'blanco', deck: 'travertino-claro', water: 'profunda', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 4, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, env: 'casa' } },
+    s: { shape: 'rect', length: 10, width: 4, depth: 1.5, finish: ['porcelanato', 'petra-antracita'], coping: 'blanco', deck: 'travertino-claro', water: 'profunda', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 4, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, env: 'casa' } },
   { id: 'desbordante', es: 'Sin Fin', en: 'Infinity', d: { es: 'Fondo arena, agua turquesa y borde Sin Fin frente al mar, con playa y cascada.', en: 'Sand floor, turquoise water and an infinity edge facing the sea, with a sun shelf and spout.' },
     sw: ['#d9c7a1', '#d3bd9b', '#27c0b2'],
     s: { shape: 'rect', length: 10, width: 5, depth: 1.4, finish: ['membrana', '2000-sand'], coping: 'ninguno', deck: 'porcelanato-beige', water: 'turquesa', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 1.8, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, infinity: true, playa: true, cisne: true, env: 'mar' } },
@@ -158,6 +158,8 @@ export const DEFAULTS = () => {
 };
 
 // Normaliza un estado (por ejemplo, de un enlace antiguo) para que tenga todos los campos
+const OLD_PORCELAIN = { cemento: 'cronos-gris', marmol: 'marble-carrara-blanco', beige: 'petra-beige', antracita: 'petra-antracita' };
+const updatePair = (p) => (Array.isArray(p) && p[0] === 'porcelanato' && OLD_PORCELAIN[p[1]] ? ['porcelanato', OLD_PORCELAIN[p[1]]] : p);
 export function normalize(st) {
   const d = DEFAULTS(), o = { ...d, ...(st || {}) };
   o.finish = [...(o.finish || d.finish)];
@@ -165,6 +167,7 @@ export function normalize(st) {
   o.finishWalls = [...(o.finishWalls || o.finish)];
   o.finishStairs = [...(o.finishStairs || o.finish)];
   o.finishSpa = [...(o.finishSpa || o.finishWalls || o.finish)];
+  ['finish', 'finishWalls', 'finishStairs', 'finishSpa'].forEach((k) => { o[k] = updatePair(o[k]); });   // porcelánicos de enlaces antiguos
   o.pos = { ...(o.pos || {}) };
   o.playas = Array.isArray(o.playas) && o.playas.length ? o.playas.slice(0, 4).map((p) => ({ ...p })) : null;
   o.annex = Array.isArray(o.annex) ? o.annex.slice(0, 3).map((a) => ({ ...a })) : [];

@@ -120,6 +120,25 @@ export function imageTexture(url, avg, aniso, mirror) {
   return { map, bumpMap: null };
 }
 
+// Porcelánico con foto: 2 × 2 piezas espejadas (así no se nota el corte al repetirse) con sus juntas. La foto reemplaza el color promedio al descargarse.
+export function tileFromImage(url, avg, aniso) {
+  const S = 1024, cv = canvas(S), g = cv.getContext('2d'), half = S / 2, gap = 7;
+  const grout = () => { g.fillStyle = 'rgba(52,52,50,.55)'; g.fillRect(half - gap / 2, 0, gap, S); g.fillRect(0, half - gap / 2, S, gap); g.fillRect(0, 0, gap / 2, S); g.fillRect(S - gap / 2, 0, gap / 2, S); g.fillRect(0, 0, S, gap / 2); g.fillRect(0, S - gap / 2, S, gap / 2); };
+  g.fillStyle = avg || '#999'; g.fillRect(0, 0, S, S); grout();
+  const map = new THREE.CanvasTexture(cv);
+  map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = aniso;
+  loader.load(url, (tex) => {
+    const img = tex.image;
+    for (let iy = 0; iy < 2; iy++) for (let ix = 0; ix < 2; ix++) {
+      g.save(); g.translate(ix * half + (ix ? half : 0), iy * half + (iy ? half : 0)); g.scale(ix ? -1 : 1, iy ? -1 : 1);
+      g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, half, half); g.restore();
+    }
+    grout(); map.needsUpdate = true; tex.dispose();
+    if (textureEvents.onLoad) textureEvents.onLoad();
+  }, undefined, () => {});
+  return { map, bumpMap: null };
+}
+
 export function makeTexture(spec, aniso = 4) {
   const key = spec.kind;
   if (key === 'tiles') return tilesTexture(spec, aniso);
@@ -146,7 +165,9 @@ export function finishTexture(typeId, color, aniso) {
     case 'mosaico':
       if (color.img) return { ...imageTexture(color.img, base, aniso), scale: color.size || 1, rough: 0.22, metal: 0.04 };
       return { ...makeTexture({ kind: 'tiles', base, n: 40, gap: 1.1, vari: 0.14, seed: 41, shine: 0.28, S: 2048 }, aniso), scale: 1, rough: 0.16, metal: 0.05 };
-    case 'porcelanato': return { ...makeTexture({ kind: 'tiles', base, n: 4, gap: 2.4, vari: 0.05, seed: 53, vein: 0.07 }, aniso), scale: 2, rough: 0.35, metal: 0 };
+    case 'porcelanato':
+      if (color.img) return { ...tileFromImage(color.img, base, aniso), scale: 1.2, rough: 0.35, metal: 0 };
+      return { ...makeTexture({ kind: 'tiles', base, n: 4, gap: 2.4, vari: 0.05, seed: 53, vein: 0.07 }, aniso), scale: 2, rough: 0.35, metal: 0 };
     case 'piedra': return { ...makeTexture({ kind: 'stone', base, seed: 61 }, aniso), scale: 1.4, rough: 0.78, metal: 0 };
     default: return { ...makeTexture({ kind: 'plain', base, seed: 11 }, aniso), scale: 1, rough: 0.5, metal: 0 };
   }
@@ -154,6 +175,7 @@ export function finishTexture(typeId, color, aniso) {
 
 export function surfaceTexture(item, aniso) {
   const base = item.c;
+  if (item.img && item.pattern === 'tiles') return { ...tileFromImage(item.img, base, aniso), scale: 1.2, rough: 0.55 };
   switch (item.pattern) {
     case 'wood': return { ...makeTexture({ kind: 'wood', base, seed: 71 }, aniso), scale: 1.2, rough: 0.7 };
     case 'tiles': return { ...makeTexture({ kind: 'tiles', base, n: 3, gap: 3, vari: 0.06, seed: 83, vein: 0.05 }, aniso), scale: 1.8, rough: 0.6 };
