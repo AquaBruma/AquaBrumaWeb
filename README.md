@@ -379,3 +379,6 @@ Se ampliaron los topes de los controles (`RANGES` en `src/configurador/ui.js` y 
 ## Muros de piedra del entorno «Mar» y escaleras a los extremos (v=20261202o)
 - Los muros de piedra del entorno «Mar» con borde Sin Fin quedaban pegados al plano de las paredes de la piscina (cara con cara) y su enchape de piedra se mezclaba con el de las paredes. Ahora quedan separados 6 cm, y el cierre bajo la esquina siempre queda por debajo del fondo aunque la piscina sea muy profunda (`mar()` en `environment.js`). Se verificó con rayos desde el interior de la piscina en los cuatro entornos, con y sin Sin Fin, en piscinas rectangulares, en L, anchas y profundas.
 - **Escaleras siempre en un extremo:** al arrastrarla o elegirla, la escalera se pega al extremo más cercano del lado, nunca a medio camino (`layouts()` y `dragTo()` en `scene.js`). Se quitó la opción «Centro» de la posición y los diseños viejos con «Centro» pasan a «Esquina».
+
+## Enlaces compartidos que no se arrastran (v=20261202p)
+- Al abrir un enlace compartido (`?diseno=…` del simulador de piscinas o `?sauna=…` del de saunas), el diseño se abre una sola vez y el parámetro se borra de la dirección (`index.html` y `page.js`). Antes se quedaba en la URL y se arrastraba al navegar por el catálogo u otras secciones.

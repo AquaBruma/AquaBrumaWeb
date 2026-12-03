@@ -83,6 +83,10 @@
   // enlaces compartidos de diseños (?diseno=… / ?sauna=…)
   try {
     const sp = new URLSearchParams(location.search), d = sp.get('diseno'), s = sp.get('sauna');
+    if (d || s) {   // se abre una vez y la dirección se limpia (si no, se arrastra a las demás secciones)
+      sp.delete('diseno'); sp.delete('sauna'); const rest = sp.toString();
+      try { history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash); } catch (e2) {}
+    }
     if (d) setTimeout(() => open('pool', d), 400); else if (s) setTimeout(() => open('sauna', s), 400);
   } catch (e) {}
 })();
