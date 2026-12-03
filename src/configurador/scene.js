@@ -907,7 +907,7 @@ if (uLampAmt > 0.001) {
     if (!straight) return out;
     const shelves = this.shelfList().map((p) => {
       const side = sides[p.s] || sides.near;
-      return { ...p, s: side.id, pool: side.pool, depth: Math.min(3, side.cross * 0.32), top: this.shelfTop(p.alto, side.D) };
+      return { ...p, s: side.id, pool: side.pool, depth: p.dep ? Math.max(0.4, Math.min(p.dep, side.cross - 0.4)) : Math.min(3, side.cross * 0.32), top: this.shelfTop(p.alto, side.D) };
     });
     // escalera: se mide contra la playa o el spa que tenga al lado (altura y ancho)
     if (st.stairs) {
@@ -931,7 +931,7 @@ if (uLampAmt > 0.001) {
     }
     // playas: cada una evita a las anteriores
     shelves.forEach((p, i) => {
-      const spot = place(sides, p.s, p.c || 0, (side) => ({ len: p.len || 99, depth: Math.min(3, side.cross * 0.32) }), 0.6, taken);
+      const spot = place(sides, p.s, p.c || 0, (side) => ({ len: p.len || 99, depth: p.dep ? Math.max(0.4, Math.min(p.dep, side.cross - 0.4)) : Math.min(3, side.cross * 0.32) }), 0.6, taken);
       if (!spot) return;
       out.playas.push({ i, side: spot.side, v: p, depth: spot.depth, len: spot.len, center: spot.center, top: p.top });
       taken.push(spot.rect);
@@ -1053,7 +1053,9 @@ if (uLampAmt > 0.001) {
   // enchape del cuerpo y del borde del spa: igual que la terraza (por defecto), igual que el borde de la piscina, o uno a elección
   spaStone(p) {
     const st = this.state, { cp } = this.parts, deck = byId(DECKS, st.deck);
-    const id = (p && p.skin) || (p && this.mountOf(p) === 'inside' ? 'borde' : 'terraza');
+    const mount = p && this.mountOf(p);
+    const id = (p && p.skin) || (mount === 'inside' ? 'borde' : mount === 'builtin' ? 'terraza' : 'interior');
+    if (id === 'interior') return this.parts.spaM;   // el spa sobre la terraza se viste como el interior (no con el piso de la terraza)
     const stone = id === 'terraza' ? deck : id === 'borde' ? (cp.c ? cp : deck) : [...COPINGS, ...DECKS].find((x) => x.id === id && x.c) || deck;
     const key = `spa:${stone.id}`;
     if (!this.cache.has(key)) this.cache.set(key, this.matFrom(this.tex(`c:${stone.id}`, () => surfaceTexture({ ...stone, pattern: stone.pattern || 'plain' }, this.aniso))));

@@ -296,13 +296,15 @@ export class Configurator {
   // opciones de enchape exterior de un spa
   spaSkins() {
     const s = this.state, deck = byId(DECKS, s.deck), cp = byId(COPINGS, s.coping);
+    const inner = findFinish(s, 'spa').color;
     return [
+      { id: 'interior', es: 'Igual que el interior del spa', en: 'Same as the spa interior', c: inner.c, thumb: inner.thumb },
       { id: 'terraza', es: 'Igual que la terraza', en: 'Same as the deck', c: deck.c, pattern: deck.pattern },
       { id: 'borde', es: 'Igual que el borde de la piscina', en: 'Same as the pool coping', c: cp.c || deck.c, pattern: cp.c ? cp.pattern : deck.pattern },
       ...COPINGS.filter((x) => x.c), ...DECKS
     ];
   }
-  spaSkinOf(p) { return p.skin || (p.mount === 'inside' ? 'borde' : 'terraza'); }
+  spaSkinOf(p) { return p.skin || (p.mount === 'inside' ? 'borde' : p.mount === 'builtin' ? 'terraza' : 'interior'); }
   spaLightItems() { return [{ id: 'pool', es: 'Como la piscina', en: 'Like the pool', c: '#9fb8c4' }, ...LIGHTS]; }
   spaLookPanel(p) {
     const skins = this.spaSkins(), skin = this.spaSkinOf(p), cur = skins.find((x) => x.id === skin) || skins[0];
@@ -366,6 +368,7 @@ export class Configurator {
     return `<div class="cfg-sub"><h3 class="cfg-s">${tr('Playas', 'Sun shelves')} · ${list.length}</h3>` +
       this.chips(list.length, this.shelf, 'shelfsel', 'shelfadd', MAX_SHELVES, tr('Agregar playa', 'Add shelf')) +
       this.range('playaLen', tr(`Largo de la playa ${this.shelf + 1}`, `Length of shelf ${this.shelf + 1}`)) +
+      this.range('playaDep', tr('Ancho de la playa (hacia el agua)', 'Shelf width (into the water)')) +
       this.range('playaAlto', tr('Altura de la playa (desde el fondo)', 'Shelf height (from the floor)')) +
       (list.length > 1 ? `<button type="button" class="cfg-btn cfg-ghost" data-act="shelfdel"><span>${tr(`Quitar la playa ${this.shelf + 1}`, `Remove shelf ${this.shelf + 1}`)}</span></button>` : '') + `</div>`;
   }
@@ -388,6 +391,12 @@ export class Configurator {
       const p = this.shelvesNow()[this.shelf] || {};
       return k === 'playaLen' ? +(p.len || this.state.length).toFixed(1) : +(p.alto || this.state.depth - 0.34).toFixed(2);
     }
+    if (k === 'playaDep') {
+      const p = this.shelvesNow()[this.shelf] || {};
+      if (p.dep) return +p.dep.toFixed(1);
+      try { const q = this.scene.layouts().playas.find((o) => o.i === this.shelf); if (q) return +q.depth.toFixed(1); } catch (e) { /* sin escena */ }
+      return +Math.min(3, Math.min(this.state.width, this.state.length) * 0.32).toFixed(1);
+    }
     if (k === 'axW' || k === 'axL' || k === 'axD') {
       const a = (this.state.annex || [])[this.ax] || {};
       return k === 'axW' ? a.w || 2.4 : k === 'axL' ? a.l || 2.2 : a.depth || 0.6;
@@ -401,6 +410,11 @@ export class Configurator {
     if (k === 'playaLen' || k === 'playaAlto') {
       const list = this.shelvesNow(); if (!list[this.shelf]) return;
       list[this.shelf][k === 'playaLen' ? 'len' : 'alto'] = v;
+      this.set({ playas: list, _keepPreset: true }, { panel: false }); return;
+    }
+    if (k === 'playaDep') {
+      const list = this.shelvesNow(); if (!list[this.shelf]) return;
+      list[this.shelf].dep = v;
       this.set({ playas: list, _keepPreset: true }, { panel: false }); return;
     }
     if (k === 'axW' || k === 'axL' || k === 'axD') {
@@ -429,6 +443,7 @@ export class Configurator {
     const d = RANGES[k];
     if (k === 'lampDepth') { const D = this.state.depth; return { min: 0.14, max: +Math.max(0.2, D - 0.15).toFixed(2), step: 0.05 }; }
     if (k === 'playaLen') return { ...d, max: this.state.length };
+    if (k === 'playaDep') { let cross = Math.min(this.state.width, this.state.length); try { const q = this.scene.layouts().playas.find((o) => o.i === this.shelf); if (q) cross = this.scene.allSides()[q.s].cross; } catch (e) { /* sin escena */ } return { ...d, max: +Math.max(d.min + 0.2, cross - 0.4).toFixed(1) }; }
     if (k === 'playaAlto') return { ...d, max: +Math.max(0.3, this.state.depth - 0.15).toFixed(2) };
     if (k === 'axD') return { ...d, max: this.state.depth };
     if (k === 'stairsWidth') return { ...d, max: Math.max(d.min + 0.1, Math.min(d.max, +this.stairsCap().toFixed(2))) };
@@ -625,7 +640,7 @@ export class Configurator {
           <button type="button" class="cfg-btn cfg-ghost" data-act="reset">${I.reset}<span>${tr('Empezar de nuevo', 'Start over')}</span></button></div>`;
     }
     this.q('[data-body]').innerHTML = h;
-    ['length', 'width', 'depth', 'stairsWidth', 'stairsSteps', 'playaLen', 'playaAlto', 'spaL', 'spaW', 'lampDepth', 'axW', 'axL', 'axD'].forEach((k) => { const i = this.rootEl.querySelector(`input[data-k="${k}"]`); if (i) this.syncRange(k, true); });
+    ['length', 'width', 'depth', 'stairsWidth', 'stairsSteps', 'playaLen', 'playaDep', 'playaAlto', 'spaL', 'spaW', 'lampDepth', 'axW', 'axL', 'axD'].forEach((k) => { const i = this.rootEl.querySelector(`input[data-k="${k}"]`); if (i) this.syncRange(k, true); });
     const last = this.step === STEPS.length - 1;
     this.q('[data-foot]').innerHTML = `<button type="button" class="cfg-btn cfg-ghost" data-act="prev" ${this.step === 0 ? 'disabled' : ''}>${I.back}<span>${tr('Atrás', 'Back')}</span></button>
       ${last ? `<button type="button" class="cfg-btn cfg-primary" data-act="quote">${I.wa}<span>${tr('Cotizar', 'Get a quote')}</span></button>` : `<button type="button" class="cfg-btn cfg-primary" data-act="next"><span>${tr('Siguiente', 'Next')}</span>${I.arrow}</button>`}`;
@@ -680,4 +695,4 @@ export class Configurator {
   }
 }
 
-export const RANGES = { length: { min: 3, max: 30, step: 0.5 }, width: { min: 2, max: 16, step: 0.5 }, depth: { min: 0.9, max: 4, step: 0.1 }, stairsWidth: { min: 0.8, max: 16, step: 0.1 }, stairsSteps: { min: 1, max: 10, step: 1 }, playaLen: { min: 1.2, max: 30, step: 0.1 }, playaAlto: { min: 0.2, max: 3.8, step: 0.05 }, axW: { min: 1.2, max: 12, step: 0.1 }, axL: { min: 1, max: 12, step: 0.1 }, axD: { min: 0.3, max: 4, step: 0.05 }, spaL: { min: 1.2, max: 6, step: 0.1 }, spaW: { min: 1.2, max: 6, step: 0.1 } };
+export const RANGES = { length: { min: 3, max: 30, step: 0.5 }, width: { min: 2, max: 16, step: 0.5 }, depth: { min: 0.9, max: 4, step: 0.1 }, stairsWidth: { min: 0.8, max: 16, step: 0.1 }, stairsSteps: { min: 1, max: 10, step: 1 }, playaLen: { min: 1.2, max: 30, step: 0.1 }, playaDep: { min: 0.5, max: 8, step: 0.1 }, playaAlto: { min: 0.2, max: 3.8, step: 0.05 }, axW: { min: 1.2, max: 12, step: 0.1 }, axL: { min: 1, max: 12, step: 0.1 }, axD: { min: 0.3, max: 4, step: 0.05 }, spaL: { min: 1.2, max: 6, step: 0.1 }, spaW: { min: 1.2, max: 6, step: 0.1 } };
