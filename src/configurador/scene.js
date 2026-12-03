@@ -920,12 +920,12 @@ if (uLampAmt > 0.001) {
         || shelves.find((p) => p.pool === side.pool) || out.spas.find((q) => q.side.pool === side.pool) || null;
       const spot = place(sides, v.s, v.c, (side) => {
         const ref = refFor(side), len = side.hi - side.lo;
-        const max = shelves.some((p) => p.s === side.id) ? len - 1.1 : len - 0.05;
+        const max = shelves.some((p) => p.s === side.id) ? len - 1.1 : len;
         const tread = ref ? Math.min(0.5, ref.depth / n, (side.cross - 0.4) / n) : Math.min(0.34, (side.cross - 0.4) / n);
-        return { len: Math.max(0.8, Math.min(st.stairsWidth || 1.6, max)), depth: tread * n, tread, ref };
+        return { len: Math.max(0.8, Math.min(st.stairsWidth || 1.6, max)), depth: tread * n, tread, ref, max };
       }, 0.8, taken);
       if (spot) {
-        out.stairs = { side: spot.side, v, sw: spot.len, n, tread: spot.info.tread, shelf: spot.info.ref ? { top: spot.info.ref.top, depth: spot.info.ref.depth } : null, center: spot.center };
+        out.stairs = { side: spot.side, v, sw: spot.len, cap: Math.max(0.9, Math.min(spot.info.max, spot.free)), n, tread: spot.info.tread, shelf: spot.info.ref ? { top: spot.info.ref.top, depth: spot.info.ref.depth } : null, center: spot.center };
         taken.push(spot.rect);
       }
     }

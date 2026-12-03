@@ -41,7 +41,7 @@ export function place(sides, want, c, sizeFor, minLen, taken, margin = 0) {
     const gap = ([a, b]) => Math.abs(clamp(target, a + len / 2, b - len / 2) - target);
     const seg = fits.length ? fits.sort((p, q) => gap(p) - gap(q))[0] : segments.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]))[0];
     const l = Math.min(len, seg[1] - seg[0]), center = clamp(target, seg[0] + l / 2, seg[1] - l / 2);
-    return { side, len: l, center, depth: size.depth, info: size, rect: rectOf(side, center, l, size.depth) };
+    return { side, len: l, center, depth: size.depth, info: size, free: seg[1] - seg[0], rect: rectOf(side, center, l, size.depth) };
   }
   return null;
 }

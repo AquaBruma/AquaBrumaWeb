@@ -167,7 +167,8 @@ export class Configurator {
     this.state = { ...this.state, ...patch };
     if (patch.preset === undefined && !patch._keepPreset) this.state.preset = null;
     delete this.state._keepPreset;
-    const st = this.state; st.stairsWidth = Math.min(st.stairsWidth, Math.max(0.8, this.stairsCap()));
+    const st = this.state;
+    if (st.shape !== 'rect' && st.shape !== 'L') st.stairsWidth = Math.min(st.stairsWidth, Math.max(0.8, st.width - 0.1));
     if (rebuild && this.scene) { if (!this.pending) { this.pending = true; requestAnimationFrame(() => { this.pending = false; this.scene.update(this.state); if (this.state.stairs) this.syncRange('stairsWidth', false); }); } }
     this.updateStats();
     if (panel) this.renderBody();
@@ -381,6 +382,7 @@ export class Configurator {
         `<button type="button" class="cfg-btn cfg-ghost" data-act="axdel"><span>${tr(`Quitar la piscina ${this.ax + 1}`, `Remove pool ${this.ax + 1}`)}</span></button>` : '');
   }
   val(k) {
+    if (k === 'stairsWidth') return Math.min(this.state.stairsWidth, Math.max(0.8, this.stairsCap()));
     if (k === 'spaL' || k === 'spaW') { const p = this.spasNow()[this.spaSel] || {}; return (k === 'spaL' ? p.l : p.w) || 2.3; }
     if (k === 'playaLen' || k === 'playaAlto') {
       const p = this.shelvesNow()[this.shelf] || {};
@@ -476,7 +478,7 @@ export class Configurator {
     if (!straight) return s.width - 0.1;
     try {
       const lay = this.scene && this.scene.layouts(), st = lay && lay.stairs;
-      if (st) return st.side.hi - st.side.lo - (st.shelf ? 1.1 : 0.05);
+      if (st) return st.cap;
     } catch (e) { /* sin escena todavía */ }
     return Math.max(s.length, s.width) - 0.05;
   }
