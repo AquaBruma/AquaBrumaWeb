@@ -58,8 +58,9 @@ export class DragControl {
   }
   show(item) {
     if (!item) { if (this.helper.visible) { this.helper.visible = false; this.view.redraw(); } return; }
+    // sin marco de líneas alrededor del objeto: el cursor cambia a «mano» y eso basta
     this.helper.box.copy(this.boxOf(item, 0.06));
-    this.helper.visible = true;
+    this.helper.visible = false;
     if (this.view.cached) this.helper.layers.set(LIVE); else this.helper.layers.set(0);
   }
   moveOver(e) {

@@ -200,7 +200,8 @@ export class Configurator {
       case 'shape': this.set({ shape: v }); break;
       case 'ftype': { this.fam = 'all'; const t = FINISH_TYPES.find((x) => x.id === v); this.set(this.finishPatch([t.id, t.colors[0].id])); break; }
       case 'fcolor': this.set(this.finishPatch([this.finishOf(this.target)[0], v])); break;
-      case 'target': this.target = v; this.renderBody(); break;
+      case 'target': this.target = v; this.lastPart = v; this.renderBody(); break;
+      case 'partsall': if (this.target === 'all') this.target = this.lastPart || 'floor'; else { this.lastPart = this.target; this.target = 'all'; } this.renderBody(); break;
       case 'fam': this.fam = v; this.renderBody(); break;
       case 'hot': this.hotEdit(v); break;
       case 'stairsmat': this.target = 'stairs'; this.step = STEPS.findIndex((x) => x.id === 'acabado'); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
@@ -565,13 +566,23 @@ export class Configurator {
       const parts = [{ id: 'all', es: 'Todo', en: 'All' }, { id: 'floor', es: 'Piso', en: 'Floor' }, { id: 'walls', es: 'Paredes', en: 'Walls' }, { id: 'stairs', es: 'Escalera', en: 'Steps' }, ...(s.spa ? [{ id: 'spa', es: 'Spa', en: 'Spa' }] : [])];
       if (!parts.some((x) => x.id === this.target)) this.target = 'all';
       const label = (pt) => { const f = findFinish(s, pt); return `${T(f.type)} · ${T(f.color)}`; };
-      h = head(tr('Revestimiento interior', 'Interior finish'), tr('Combina materiales: elige a qué parte se aplica y cambia el porcelanato, mosaico o membrana.', 'Mix materials: pick which part it applies to and change the porcelain, mosaic or membrane.')) +
-        `<h3 class="cfg-s">${tr('Aplicar a', 'Apply to')}</h3>` + this.seg('target', parts, this.target) +
-        (this.target === 'all' ? '' : `<p class="cfg-note">${esc(T(parts.find((x) => x.id === this.target)))}: ${esc(label(this.target === 'floor' ? 'floor' : this.target))}${this.target === 'stairs' && !s.stairs ? ' · ' + tr('activa la escalera en Extras para verla', 'turn on the steps in Extras to see it') : ''}</p>`) +
-        `<div class="cfg-tabs" role="tablist">${FINISH_TYPES.map((t) => `<button type="button" role="tab" class="cfg-tab${type.id === t.id ? ' on' : ''}" aria-selected="${type.id === t.id}" data-act="ftype" data-val="${t.id}">${esc(T(t))}</button>`).join('')}</div>` +
-        `<p class="cfg-note">${esc(T(type.note))}</p>` +
-        (type.groups ? `<div class="cfg-tabs cfg-fams" role="tablist" aria-label="${tr('Colección', 'Collection')}">${[{ id: 'all', es: 'Todos', en: 'All' }, ...type.groups].map((f) => `<button type="button" class="cfg-tab${this.fam === f.id ? ' on' : ''}" data-act="fam" data-val="${f.id}" aria-pressed="${this.fam === f.id}">${esc(T(f))}</button>`).join('')}</div>` : '') +
-        this.sw('fcolor', type.colors.filter((c) => !type.groups || this.fam === 'all' || c.fam === this.fam).map((c) => ({ ...c, pattern: c.img ? '' : type.id === 'mosaico' || c.pattern === 'mosaic' ? 'mosaic' : type.id === 'porcelanato' ? 'tiles' : type.id === 'piedra' || c.pattern === 'stone' ? 'stone' : c.pattern === 'stripes' ? 'stripes' : '' })), color.id);
+      const pat = (t, c) => (c.img ? '' : t.id === 'mosaico' || c.pattern === 'mosaic' ? 'mosaic' : t.id === 'porcelanato' ? 'tiles' : t.id === 'piedra' || c.pattern === 'stone' ? 'stone' : c.pattern === 'stripes' ? 'stripes' : '');
+      const th = (t, c) => `<i class="cfg-th p-${pat(t, c)}" style="background-color:${c.c && !String(c.c).startsWith('conic') ? c.c : 'transparent'};${String(c.c || '').startsWith('conic') ? `background:${c.c};` : ''}${c.thumb ? `background-image:url(${c.thumb});background-size:cover;background-position:center` : ''}"></i>`;
+      const isAll = this.target === 'all';
+      const ICON_EDIT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+      let n = 0;
+      h = head(tr('Revestimiento interior', 'Interior finish'), tr('Elige la parte, el material y el color. Cada parte puede llevar un acabado distinto.', 'Pick the part, the material and the color. Each part can have a different finish.')) +
+        `<button type="button" class="cfg-switch${isAll ? ' on' : ''}" data-act="partsall" role="switch" aria-checked="${isAll}"><span><b>${tr('Igual en todo', 'Same everywhere')}</b><em>${tr('Un solo acabado para toda la piscina.', 'One finish for the whole pool.')}</em></span><i></i></button>` +
+        (isAll ? '' : `<h3 class="cfg-s">${++n} · ${tr('¿Qué parte?', 'Which part?')}</h3><div class="cfg-parts">${parts.filter((x) => x.id !== 'all').map((x) => {
+          const f = findFinish(s, x.id), off = x.id === 'stairs' && !s.stairs;
+          return `<button type="button" class="cfg-part${this.target === x.id ? ' on' : ''}" data-act="target" data-val="${x.id}" aria-pressed="${this.target === x.id}">${th(f.type, f.color)}<span class="tx"><b>${esc(T(x))}</b><em>${esc(label(x.id))}${off ? ' · ' + tr('actívala en Extras para verla', 'turn it on in Extras to see it') : ''}</em></span>${ICON_EDIT}</button>`;
+        }).join('')}</div>`) +
+        `<h3 class="cfg-s">${++n} · ${isAll ? tr('Material', 'Material') : tr('Material de', 'Material for') + ' ' + esc(T(parts.find((x) => x.id === this.target)).toLowerCase())}</h3>` +
+        `<div class="cfg-mats" role="tablist">${FINISH_TYPES.map((t) => { const c = t.id === type.id ? color : t.colors[0]; return `<button type="button" role="tab" class="cfg-mat${type.id === t.id ? ' on' : ''}" aria-selected="${type.id === t.id}" data-act="ftype" data-val="${t.id}">${th(t, c)}<span>${esc(T(t))}</span></button>`; }).join('')}</div>` +
+        `<h3 class="cfg-s">${++n} · ${tr('Color', 'Color')} <span class="cfg-cur">${esc(T(color))}</span></h3>` +
+        (type.groups ? `<div class="cfg-fams" role="group" aria-label="${tr('Colección', 'Collection')}">${[{ id: 'all', es: 'Todos', en: 'All' }, ...type.groups].map((f) => `<button type="button" class="cfg-fam${this.fam === f.id ? ' on' : ''}" data-act="fam" data-val="${f.id}" aria-pressed="${this.fam === f.id}">${esc(T(f))}</button>`).join('')}</div>` : '') +
+        this.sw('fcolor', type.colors.filter((c) => !type.groups || this.fam === 'all' || c.fam === this.fam).map((c) => ({ ...c, pattern: pat(type, c) })), color.id) +
+        (type.note ? `<details class="cfg-more"><summary>${tr('Ver detalles técnicos del material', 'See the material’s technical details')}</summary><p class="cfg-note">${esc(T(type.note))}</p></details>` : '');
     } else if (id === 'entorno') {
       h = head(tr('Borde y terraza', 'Coping and deck'), tr('Lo que rodea el agua: el borde de la piscina y el piso de la terraza.', 'What surrounds the water: the pool edge and the terrace floor.')) +
         this.switchRow('infinity', tr('Borde Sin Fin', 'Infinity edge'), s.shape === 'rect' || s.shape === 'L' ? tr('El agua cae por dos lados hacia un canal de recolección.', 'Water spills over two sides into a catch channel.') : tr('Disponible en formas rectangular y en L.', 'Available on rectangular and L shapes.'), isInfinity(s), !(s.shape === 'rect' || s.shape === 'L')) +

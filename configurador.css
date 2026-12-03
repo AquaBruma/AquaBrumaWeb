@@ -218,3 +218,37 @@ html.cfg-open .whatsapp-fab, html.cfg-open #theme-fab { display: none !important
 @keyframes cfgHotPulse { 0% { transform: scale(.85); opacity: .9; } 100% { transform: scale(1.45); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .cfg-hot::before { animation: none; } }
 @media (hover: none) { .cfg-hot span { display: none; } }
+
+/* panel de revestimiento: partes, materiales y colores */
+.cfg-parts { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.cfg-part { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px 8px 8px; border-radius: 14px; border: 1px solid rgb(var(--c-cream) / .16); background: transparent; color: rgb(var(--c-cream) / .85); text-align: left; transition: border-color .25s, background .25s; }
+.cfg-part:hover { border-color: rgb(var(--c-sky)); }
+.cfg-part.on { border-color: rgb(var(--c-sky)); background: rgb(var(--c-sky) / .12); }
+.cfg-part .tx { flex: 1; min-width: 0; }
+.cfg-part b { display: block; font-weight: 500; font-size: 14px; color: rgb(var(--c-cream)); }
+.cfg-part em { display: block; font-style: normal; font-size: 12px; line-height: 1.35; color: rgb(var(--c-cream) / .62); }
+.cfg-part svg { flex: 0 0 auto; opacity: .55; }
+.cfg-part.on svg { opacity: 1; color: rgb(var(--c-sky)); }
+.cfg-th { display: block; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .18); }
+.cfg-mats { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 10px; }
+.cfg-mat { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 6px; border-radius: 12px; border: 1px solid rgb(var(--c-cream) / .16); background: transparent; color: rgb(var(--c-cream) / .8); font-size: 11.5px; line-height: 1.25; text-align: center; transition: border-color .25s, background .25s; }
+.cfg-mat .cfg-th { width: 100%; height: 44px; border-radius: 8px; }
+.cfg-mat:hover { border-color: rgb(var(--c-sky)); }
+.cfg-mat.on { border-color: rgb(var(--c-sky)); background: rgb(var(--c-sky) / .12); color: rgb(var(--c-cream)); font-weight: 600; }
+.cfg-cur { margin-left: 6px; font-weight: 400; letter-spacing: 0; text-transform: none; color: rgb(var(--c-cream) / .7); }
+.cfg-fams { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.cfg-fam { height: 26px; padding: 0 11px; border-radius: 9999px; border: 1px solid rgb(var(--c-cream) / .18); background: transparent; color: rgb(var(--c-cream) / .65); font-size: 11.5px; transition: all .25s; }
+.cfg-fam:hover { color: rgb(var(--c-sky)); border-color: rgb(var(--c-sky)); }
+.cfg-fam.on { background: rgb(var(--c-cream) / .12); color: rgb(var(--c-cream)); border-color: rgb(var(--c-cream) / .35); }
+.cfg-more { margin-top: 16px; }
+.cfg-more summary { cursor: pointer; font-size: 12px; color: rgb(var(--c-cream) / .65); list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+.cfg-more summary::-webkit-details-marker { display: none; }
+.cfg-more summary::before { content: '+'; display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid rgb(var(--c-cream) / .35); font-size: 12px; line-height: 1; }
+.cfg-more[open] summary::before { content: '–'; }
+.cfg-more summary:hover { color: rgb(var(--c-sky)); }
+.cfg-th.p-mosaic { background-image: linear-gradient(rgba(255, 255, 255, .28) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .28) 1px, transparent 1px); background-size: 8px 8px; }
+.cfg-th.p-tiles { background-image: linear-gradient(rgba(255, 255, 255, .35) 1.5px, transparent 1.5px), linear-gradient(90deg, rgba(255, 255, 255, .35) 1.5px, transparent 1.5px); background-size: 22px 22px; }
+.cfg-th.p-stone { background-image: radial-gradient(circle at 25% 30%, rgba(255, 255, 255, .22) 0 18%, transparent 20%), radial-gradient(circle at 70% 65%, rgba(0, 0, 0, .18) 0 22%, transparent 24%), radial-gradient(circle at 60% 20%, rgba(255, 255, 255, .15) 0 14%, transparent 16%); }
+.cfg-th.p-wood { background-image: repeating-linear-gradient(0deg, rgba(0, 0, 0, .2) 0 1.5px, transparent 1.5px 9px); }
+.cfg-th.p-concrete { background-image: radial-gradient(rgba(255, 255, 255, .18) 1px, transparent 1.5px); background-size: 6px 6px; }
+.cfg-th.p-stripes { background-image: linear-gradient(90deg, rgba(255,255,255,.35) 0 25%, rgba(0,20,60,.35) 25% 50%, rgba(255,255,255,.35) 50% 75%, rgba(0,20,60,.35) 75% 100%); }

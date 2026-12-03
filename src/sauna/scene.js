@@ -514,7 +514,7 @@ export class SaunaScene {
   }
   showHelper(item) {
     if (!item) { if (this.helper.visible) { this.helper.visible = false; this.invalidate(); } return; }
-    this.helper.box.setFromObject(item.group).expandByScalar(0.03); this.helper.visible = true; this.invalidate();
+    this.helper.box.setFromObject(item.group).expandByScalar(0.03); this.helper.visible = false; this.invalidate();
   }
   dragHover(e) {
     if (this.drag || !this.running) return;
