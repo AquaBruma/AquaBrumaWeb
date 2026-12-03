@@ -971,8 +971,11 @@ if (uLampAmt > 0.001) {
     for (let k = 1; k <= n; k++) {
       // el peldaño de arriba es el más corto: cada uno ocupa su propia franja
       const top = first - rise * (k - 1), h = top + D;
-      const [x, z] = sidePoint(side, center, tread * (k - 1) + tread / 2 + 0.004);
-      const geom = new THREE.BoxGeometry(acrossX ? tread : sw - 0.008, h, acrossX ? sw - 0.008 : tread);
+      // el peldaño se mete un poco dentro del muro cuando lo toca, para que dos enchapes nunca queden en el mismo plano
+      const tLo = Math.abs(center - sw / 2 - side.lo) < 0.03 ? 0.03 : 0, tHi = Math.abs(center + sw / 2 - side.hi) < 0.03 ? 0.03 : 0;
+      const bk = k === 1 ? 0.03 : 0, wAcross = sw - 0.008 + tLo + tHi, offA = (tHi - tLo) / 2;
+      const [x, z] = sidePoint(side, center + offA, tread * (k - 1) + tread / 2 + 0.004 - bk / 2);
+      const geom = new THREE.BoxGeometry(acrossX ? tread + bk : wAcross, h, acrossX ? wAcross : tread + bk);
       const mesh = new THREE.Mesh(geom, stairM);
       mesh.position.set(x, -D + h / 2, z);
       mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.lampSurface = true;
@@ -988,8 +991,11 @@ if (uLampAmt > 0.001) {
     const { side, depth, len, center, top } = k, D = side.D, acrossX = side.axis === 'z', h = top + D;
     if (h <= 0.1) return null;
     const group = new THREE.Group();
-    const [x, z] = sidePoint(side, center, depth / 2 + 0.004);
-    const geom = new THREE.BoxGeometry(acrossX ? depth - 0.006 : len - 0.006, h, acrossX ? len - 0.006 : depth - 0.006);
+    // se mete un poco dentro de los muros que toca (el del fondo y los de los extremos) para que los enchapes no se sobrepongan
+    const tLo = Math.abs(center - len / 2 - side.lo) < 0.03 ? 0.03 : 0, tHi = Math.abs(center + len / 2 - side.hi) < 0.03 ? 0.03 : 0;
+    const lenX = len - 0.006 + tLo + tHi, dep = depth - 0.006 + 0.03;
+    const [x, z] = sidePoint(side, center + (tHi - tLo) / 2, (depth - 0.006 + 0.03) / 2 + 0.004 - 0.03);
+    const geom = new THREE.BoxGeometry(acrossX ? dep : lenX, h, acrossX ? lenX : dep);
     const shelf = new THREE.Mesh(geom, this.parts.floorM);
     shelf.position.set(x, -D + h / 2, z); shelf.receiveShadow = true;
     shelf.updateMatrixWorld(); worldUV(geom, shelf.matrixWorld); shelf.userData.lampSurface = true; group.add(shelf);
@@ -1341,9 +1347,10 @@ if (uLampAmt > 0.001) {
     // remates del canal en los dos extremos
     const [a, b] = over, c = over[over.length - 1];
     [[a, [a[0] - b[0], 0]], [c, [0, 1]]].forEach(([p], i) => {
-      const w = new THREE.BoxGeometry(i ? 0.99 : 0.14, 0.9, i ? 0.14 : 0.99);
+      // el remate empieza donde termina la pilastra de la esquina (0,22 m): así los dos enchapes no se sobreponen en el mismo plano
+      const w = new THREE.BoxGeometry(i ? 0.77 : 0.14, 0.9, i ? 0.14 : 0.77);
       const cap = add(w, tile);
-      if (i) cap.position.set(p[0] + 0.5, -1.38, p[1] + 0.07); else cap.position.set(p[0] - 0.07, -1.38, p[1] - 0.5);
+      if (i) cap.position.set(p[0] + 0.605, -1.38, p[1] + 0.07); else cap.position.set(p[0] - 0.07, -1.38, p[1] - 0.605);
       cap.updateMatrixWorld(); worldUV(w, cap.matrixWorld);
     });
     // pilastras que cierran las esquinas donde el muro desbordante se une con la terraza

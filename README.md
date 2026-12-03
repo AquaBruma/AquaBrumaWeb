@@ -360,3 +360,6 @@ Se ampliaron los topes de los controles (`RANGES` en `src/configurador/ui.js` y 
 ## Spa sobre la terraza y ancho de la playa (v=20261202h)
 - **Spa elevado:** por defecto ya no se viste con el piso de la terraza; usa el revestimiento interior del spa (el de «Paredes»/«Spa» del paso Revestimiento). En el selector de enchape del spa hay una opción nueva «Igual que el interior del spa» (`interior` en `spaStone()` de `scene.js`) y se puede seguir eligiendo «Igual que la terraza», el borde o cualquier otro material. Los spas empotrados siguen llevando el piso de la terraza y los de dentro de la piscina el borde.
 - **Ancho de la playa:** nuevo control «Ancho de la playa (hacia el agua)» (`playaDep`, de 0,5 m hasta el ancho del lado menos 0,4 m). Si no se toca, se mantiene el cálculo automático. La escalera sigue adaptándose a la playa.
+
+## Enchapes que no se sobreponen (v=20261202i)
+- Las piezas que tocan un muro (escalera de pared a pared, playa y los remates del canal Sin Fin) ya no dejan dos caras con enchapes distintos en el mismo plano, que se veían como rayas o parpadeos: la escalera y la playa se meten 3 cm dentro del muro que tocan (quedan ocultas tras él) y el remate del canal termina donde empieza la pilastra de la esquina (`make_stairs`, `make_playa` y `buildInfinity` en `scene.js`).
