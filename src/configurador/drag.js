@@ -74,6 +74,7 @@ export class DragControl {
     if (this.active) return;
     if (e.button !== undefined && e.button !== 0) return;
     const item = this.pick(e);
+    if (this.view.select) this.view.select(item ? item.id : null);
     if (!item) return;
     const p = this.point(item.y);
     if (!p) return;

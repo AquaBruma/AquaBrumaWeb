@@ -90,14 +90,14 @@ export function computeLayout(st) {
     // barandilla de seguridad: en los lados libres (no contra el muro ni cruzando una banca)
     const off = 0.42, ok = (x0, x1, z0, z1) => x0 > -iw / 2 + 0.06 && x1 < iw / 2 - 0.06 && z0 > -id / 2 + 0.06 && z1 < id / 2 - 0.06 && !benches.some((q) => x0 - 0.03 < q.x1 && x1 + 0.03 > q.x0 && z0 - 0.03 < q.z1 && z1 + 0.03 > q.z0);
     const rail = { l: ok(x - off, x - off, z - off, z + off), r: ok(x + off, x + off, z - off, z + off), b: ok(x - off, x + off, z - off, z - off), f: ok(x - off, x + off, z + off, z + off) };
-    items.heater = { kind: st.heater, x, z, y: 0, rot: 0, half, rail };
+    items.heater = { kind: st.heater, x, z, y: 0, rot: (pos.heater && pos.heater.r) || 0, half, rail };
   }
   // cubo y toalla: se apoyan en la banca o en el piso
   const ub = benches.find((q) => q.tier === 'upper');
   const rest = (key, defX, defZ, h) => {
     const p = pos[key] || {};
     const x = clamp(p.x !== undefined ? p.x : defX, -iw / 2 + h, iw / 2 - h), z = clamp(p.z !== undefined ? p.z : defZ, -id / 2 + h, id / 2 - h);
-    return { x, z, y: topAt(x, z), rot: 0 };
+    return { x, z, y: topAt(x, z), rot: p.r || 0 };
   };
   const ex = st.extras || [];
   if (ex.includes('bucket')) items.bucket = rest('bucket', ub ? (ub.axis === 'x' ? ub.x0 + 0.3 : (ub.x0 + ub.x1) / 2) : -hx * 0.7, ub ? (ub.axis === 'x' ? (ub.z0 + ub.z1) / 2 : ub.z0 + 0.3) : 0, 0.15);

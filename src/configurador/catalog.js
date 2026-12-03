@@ -128,21 +128,21 @@ export const STAIR_POS = [
 
 // Estilos de partida: un clic y todo el diseño cambia
 export const PRESETS = [
-  { id: 'moderna', es: 'Moderna', en: 'Modern', d: { es: 'Líneas rectas, tonos grises y luz cálida.', en: 'Straight lines, grey tones and warm light.' },
-    sw: ['#8c8e8e', '#33c4b8', '#5d4533'],
-    s: { shape: 'rect', length: 9, width: 4, depth: 1.5, finish: ['porcelanato', 'cemento'], coping: 'gris', deck: 'madera-oscura', water: 'turquesa', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 4, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true } },
-  { id: 'desbordante', es: 'Sin Fin', en: 'Infinity', d: { es: 'El agua se funde con el paisaje, con playa húmeda y cascadas.', en: 'Water blends into the view, with a sun shelf and water features.' },
-    sw: ['#d3bd9b', '#27c0b2', '#3d6b45'],
-    s: { shape: 'rect', length: 10, width: 5, depth: 1.4, finish: ['porcelanato', 'beige'], coping: 'ninguno', deck: 'porcelanato-beige', water: 'turquesa', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 1.8, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, infinity: true, playa: true, cisne: true, cascada: true } },
-  { id: 'mediterranea', es: 'Mediterránea', en: 'Mediterranean', d: { es: 'Azul profundo, piedra clara y madera natural.', en: 'Deep blue, light stone and natural wood.' },
-    sw: ['#1d5f94', '#ecebe6', '#b48b5c'],
-    s: { shape: 'rounded', length: 8, width: 4, depth: 1.5, finish: ['mosaico', 'ps-27-liso'], coping: 'blanco', deck: 'travertino', water: 'profunda', lights: 'calida', stairs: false, stairsSteps: 3, stairsWidth: 1.6, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true } },
-  { id: 'resort', es: 'Resort', en: 'Resort', d: { es: 'Piscina en L con spa adosado y luz azul.', en: 'L-shaped pool with attached spa and blue light.' },
-    sw: ['#25a8b8', '#d8c9a8', '#b48b5c'],
-    s: { shape: 'L', length: 10, width: 5, depth: 1.4, finish: ['mosaico', 'ps-53-niebla'], coping: 'arena', deck: 'madera-clara', water: 'cristalina', lights: 'azul', stairs: true, stairsSteps: 3, stairsWidth: 1.6, stairsEnd: 'left', stairsPos: 'start', spa: true, loungers: true } },
-  { id: 'natural', es: 'Natural', en: 'Natural', d: { es: 'Forma libre, piedra y verdes suaves.', en: 'Free form, stone and soft greens.' },
-    sw: ['#8e8f86', '#3aa886', '#a49d90'],
-    s: { shape: 'organic', length: 8, width: 5, depth: 1.4, finish: ['piedra', 'bali'], coping: 'piedra', deck: 'concreto', water: 'esmeralda', lights: 'calida', stairs: false, stairsSteps: 3, stairsWidth: 1.6, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true } }
+  { id: 'moderna', es: 'Moderna', en: 'Modern', d: { es: 'Piscina oscura sobre terraza clara: contraste limpio y luz cálida.', en: 'A dark pool on a pale deck: clean contrast and warm light.' },
+    sw: ['#4a4e52', '#d8d0bc', '#2a72ba'],
+    s: { shape: 'rect', length: 10, width: 4, depth: 1.5, finish: ['porcelanato', 'antracita'], coping: 'blanco', deck: 'travertino-claro', water: 'profunda', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 4, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, env: 'casa' } },
+  { id: 'desbordante', es: 'Sin Fin', en: 'Infinity', d: { es: 'Fondo arena, agua turquesa y borde Sin Fin frente al mar, con playa y cascada.', en: 'Sand floor, turquoise water and an infinity edge facing the sea, with a sun shelf and spout.' },
+    sw: ['#d9c7a1', '#d3bd9b', '#27c0b2'],
+    s: { shape: 'rect', length: 10, width: 5, depth: 1.4, finish: ['membrana', '2000-sand'], coping: 'ninguno', deck: 'porcelanato-beige', water: 'turquesa', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 1.8, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, infinity: true, playa: true, cisne: true, env: 'mar' } },
+  { id: 'mediterranea', es: 'Mediterránea', en: 'Mediterranean', d: { es: 'Mosaico azul zafiro, borde blanco y travertino claro.', en: 'Sapphire-blue mosaic, white coping and light travertine.' },
+    sw: ['#1d5f94', '#ecebe6', '#d8d0bc'],
+    s: { shape: 'rounded', length: 8, width: 4, depth: 1.5, finish: ['mosaico', 'pa-03-zafiro'], coping: 'blanco', deck: 'travertino-claro', water: 'cristalina', lights: 'calida', stairs: false, stairsSteps: 3, stairsWidth: 1.6, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, env: 'casa' } },
+  { id: 'resort', es: 'Resort', en: 'Resort', d: { es: 'Piscina en L con spa adosado, mosaico verde Bali y borde de piedra.', en: 'L-shaped pool with attached spa, green Bali mosaic and stone coping.' },
+    sw: ['#5b7a52', '#8e9091', '#2fa57f'],
+    s: { shape: 'L', length: 11, width: 5.5, depth: 1.4, finish: ['mosaico', 'ka-07-bali-stone'], coping: 'piedra', deck: 'porcelanato', water: 'esmeralda', lights: 'calida', stairs: true, stairsSteps: 3, stairsWidth: 1.6, stairsEnd: 'left', stairsPos: 'start', spa: true, loungers: true, env: 'jardin' } },
+  { id: 'natural', es: 'Natural', en: 'Natural', d: { es: 'Forma libre entre montañas, con fondo de arena y borde de piedra.', en: 'Free form among the mountains, with a sandy floor and stone coping.' },
+    sw: ['#c8b88f', '#a49d90', '#27c0b2'],
+    s: { shape: 'organic', length: 9, width: 5.5, depth: 1.4, finish: ['mosaico', 'pa-04-sandy-bali'], coping: 'piedra', deck: 'concreto', water: 'turquesa', lights: 'calida', stairs: false, stairsSteps: 3, stairsWidth: 1.6, stairsEnd: 'left', stairsPos: 'start', spa: false, loungers: true, env: 'montana' } }
 ];
 
 // los estilos que no mencionan los detalles de agua los dejan apagados

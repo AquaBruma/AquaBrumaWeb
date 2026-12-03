@@ -66,6 +66,7 @@ export class Configurator {
       <div class="cfg-stage">
         <div class="cfg-canvas" data-canvas></div>
         <div class="cfg-hots" data-hots></div>
+        <div class="cfg-rot" data-rot hidden><button type="button" data-act="rotsel" data-val="-1" aria-label="Girar a la izquierda" title="Girar a la izquierda">↺</button><button type="button" data-act="rotsel" data-val="1" aria-label="Girar a la derecha" title="Girar a la derecha">↻</button></div>
         <div class="cfg-loading" data-loading><div class="cfg-drop"></div><p data-i>Preparando tu piscina…</p></div>
         <div class="cfg-top">
           <button type="button" class="cfg-btn cfg-back" data-act="close">${I.back}<span data-lbl="close">Volver</span></button>
@@ -86,6 +87,7 @@ export class Configurator {
     this.q = (s) => r.querySelector(s);
     r.addEventListener('click', (e) => this.onClick(e));
     r.addEventListener('input', (e) => this.onInput(e));
+    document.addEventListener('keydown', (e) => { if (this.openState && (e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !/^(input|textarea|select)$/i.test((e.target.tagName || '')) && this.scene && this.canRotate(this.scene.selected)) { e.preventDefault(); this.rotateSelected(e.shiftKey ? -1 : 1); } }, true);
     document.addEventListener('keydown', (e) => { if (this.openState && e.key === 'Escape' && !document.querySelector('#advisor-modal[aria-hidden="false"]') && !document.querySelector('#cookie-modal[aria-hidden="false"]')) { e.stopImmediatePropagation(); this.close(); } }, true);
     const fsOk = document.fullscreenEnabled || document.webkitFullscreenEnabled;
     if (!fsOk) r.querySelector('[data-act="full"]').hidden = true;
@@ -110,6 +112,7 @@ export class Configurator {
           this.scene = new PoolScene(this.q('[data-canvas]'));
           this.scene.onInteract = () => this.hideHint();
           this.scene.onFrame = () => this.placeHots();
+          this.scene.onSelect = () => this.placeRot();
           // al soltar un elemento arrastrado se guarda dónde quedó
           this.scene.onMove = (id, value) => {
             if (id.startsWith('lamp:')) { this.lamp = +id.slice(5); this.set({ lamps: value, _keepPreset: true }); }
@@ -205,6 +208,7 @@ export class Configurator {
       case 'partsall': if (this.target === 'all') this.target = this.lastPart || 'floor'; else { this.lastPart = this.target; this.target = 'all'; } this.renderBody(); break;
       case 'fam': this.fam = v; this.renderBody(); break;
       case 'hot': this.hotEdit(v); break;
+      case 'rotsel': this.rotateSelected(+v); break;
       case 'stairsmat': this.target = 'stairs'; this.step = STEPS.findIndex((x) => x.id === 'acabado'); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
       case 'sEnd': this.set({ stairsEnd: v, pos: this.posWithout('stairs') }); break;
       case 'sPos': this.set({ stairsPos: v, pos: this.posWithout('stairs') }); break;
@@ -463,6 +467,7 @@ export class Configurator {
     return n > 1 ? tr(`Cambiar las paredes del spa ${i + 1}`, `Change the walls of spa ${i + 1}`) : tr('Cambiar las paredes del spa', 'Change the spa walls');
   }
   placeHots() {
+    this.placeRot();
     const host = this.rootEl && this.rootEl.querySelector('[data-hots]'); if (!host || !this.scene || !this.openState) return;
     const list = this.scene.hotScreen(), nSpa = list.filter((h) => h.id === 'spa').length;
     const key = list.map((h) => h.id + (h.i == null ? '' : h.i)).join('|') + '|' + (window.AQ_LANG || 'es');
@@ -487,6 +492,37 @@ export class Configurator {
     }
     if (id === 'spa') { this.spaSel = +i || 0; this.target = 'spa'; } else this.target = 'walls';
     this.step = STEPS.findIndex((x) => x.id === 'acabado'); this.renderAll(); this.q('[data-body]').scrollTop = 0;
+  }
+  // ---------- girar el elemento elegido desde la vista 3D ----------
+  canRotate(id) {
+    if (!id) return false;
+    if (id === 'loungers') return true;
+    if (id.startsWith('sauna:')) return true;
+    if (id.startsWith('spa:')) { const p = this.spasNow()[+id.slice(4)]; return !!p && p.shape === 'square' && p.mount !== 'inside'; }
+    return false;
+  }
+  placeRot() {
+    const box = this.rootEl && this.rootEl.querySelector('[data-rot]'); if (!box || !this.scene) return;
+    const sel = this.canRotate(this.scene.selected) ? this.scene.selectedScreen() : null;
+    if (!sel || !sel.show) { if (!box.hidden) box.hidden = true; return; }
+    if (box.hidden) { box.hidden = false; box.querySelectorAll('button').forEach((b, k) => { const l = k ? tr('Girar a la derecha (tecla R)', 'Rotate right (R key)') : tr('Girar a la izquierda (Mayús + R)', 'Rotate left (Shift + R)'); b.setAttribute('aria-label', l); b.title = l; }); }
+    const t = `translate(${sel.x.toFixed(1)}px, ${sel.y.toFixed(1)}px)`;
+    if (box._t !== t) { box._t = t; box.style.transform = t; }
+  }
+  rotateSelected(dir) {
+    const id = this.scene && this.scene.selected; if (!this.canRotate(id) || !dir) return;
+    const s = this.state, step = Math.PI / 4;
+    if (id === 'loungers') {
+      const cur = (s.pos || {}).loungers, spot = this.scene.loungerSpot(cur);
+      this.set({ pos: { ...(s.pos || {}), loungers: { x: spot.x, z: spot.z, r: +(((cur && cur.r) || 0) + dir * step).toFixed(4) } }, _keepPreset: true });
+    } else if (id.startsWith('sauna:')) {
+      const list = (s.saunas || []).map((q) => ({ ...q })), i = +id.slice(6);
+      if (list[i]) { list[i].r = +(((list[i].r || 0) + dir * Math.PI / 2).toFixed(4)); this.set({ saunas: list, _keepPreset: true }); }
+    } else if (id.startsWith('spa:')) {
+      const list = this.spasNow(), p = list[+id.slice(4)];
+      if (p) { const w = p.w || 2.3, l = p.l || 2.3; p.l = w; p.w = l; this.setSpas(list); }
+    }
+    if (this.scene) this.scene.dirty();
   }
   stairsCap() {
     const s = this.state, straight = s.shape === 'rect' || s.shape === 'L';
@@ -614,7 +650,7 @@ export class Configurator {
     } else if (id === 'extras') {
       const canStairs = s.shape === 'rect' || s.shape === 'L';
       h = head(tr('Extras', 'Extras'), tr('Detalles que cambian la forma de usar tu piscina.', 'Details that change how you use your pool.')) +
-        `<p class="cfg-tip">${tr('<b>Puedes moverlos:</b> arrastra en la vista 3D la escalera, las playas, los spas, el cuello de cisne, la cascada o las tumbonas, también de una piscina a otra. La vista «Planta» ayuda a ubicarlos.', '<b>You can move them:</b> drag the steps, sun shelves, spas, spout, waterfall or loungers in the 3D view, also from one pool to another. The top view helps to place them.')}</p>` +
+        `<p class="cfg-tip">${tr('<b>Puedes moverlos:</b> arrastra en la vista 3D la escalera, las playas, los spas, el cuello de cisne, la cascada o las tumbonas, también de una piscina a otra. La vista «Planta» ayuda a ubicarlos. <b>Para girar</b> las tumbonas, las saunas o un spa cuadrado, tócalos y usa los botones ↺ ↻ (o la tecla R).', '<b>You can move them:</b> drag the steps, sun shelves, spas, spout, waterfall or loungers in the 3D view, also from one pool to another. The top view helps to place them. <b>To rotate</b> the loungers, saunas or a square spa, tap them and use the ↺ ↻ buttons (or the R key).')}</p>` +
         (Object.keys(s.pos || {}).length ? `<button type="button" class="cfg-btn cfg-ghost" data-act="resetpos">${I.reset}<span>${tr('Volver a las posiciones originales', 'Restore original positions')}</span></button>` : '') +
         this.switchRow('stairs', tr('Escalera de acceso', 'Entry steps'), canStairs ? tr('Con medidas y material propios.', 'With its own size and material.') : tr('Va incrustada en el contorno, hacia afuera. Arrástrala para cambiarla de sitio.', 'Built into the outline, outwards. Drag it to move it.'), s.stairs) +
         (s.stairs ? `<div class="cfg-sub">${this.range('stairsWidth', tr('Ancho de la escalera', 'Steps width'))}${this.range('stairsSteps', tr('Peldaños', 'Number of steps'))}` +

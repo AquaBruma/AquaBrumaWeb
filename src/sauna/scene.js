@@ -516,6 +516,13 @@ export class SaunaScene {
     if (!item) { if (this.helper.visible) { this.helper.visible = false; this.invalidate(); } return; }
     this.helper.box.setFromObject(item.group).expandByScalar(0.03); this.helper.visible = false; this.invalidate();
   }
+  // elemento elegido (para girarlo desde la vista principal)
+  select(id) { if (this.selected === id) return; this.selected = id; if (this.onSelect) this.onSelect(id); }
+  selectedScreen() {
+    const it = this.selected && this.items[this.selected]; if (!it) return null;
+    const el = this.renderer.domElement, p = it.group.position, v = new THREE.Vector3(p.x, p.y + 0.95, p.z).project(this.camera);
+    return { id: this.selected, x: (v.x * 0.5 + 0.5) * el.clientWidth, y: (-v.y * 0.5 + 0.5) * el.clientHeight, show: v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 };
+  }
   dragHover(e) {
     if (this.drag || !this.running) return;
     const item = this.pickItem(e);
@@ -524,6 +531,7 @@ export class SaunaScene {
   dragDown(e) {
     if (!this.running || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const item = this.pickItem(e);
+    this.select(item ? item.id : null);
     if (!item) return;
     e.stopPropagation(); e.preventDefault();
     this.controls.enabled = false; this.tween = null; this.drag = { id: item.id, value: null };
@@ -640,6 +648,7 @@ export class SaunaScene {
       this.hq = hq || !this.composer; this.needs = active;
     }
     if (!this.firstDone) { this.firstDone = true; if (this.onFirst) this.onFirst(); }
+    if (this.onFrame) this.onFrame();
     requestAnimationFrame(this.loop);
   }
   snapshot() { this.setQuality(true); this.render(); this.hq = true; return this.renderer.domElement; }

@@ -1043,7 +1043,8 @@ if (uLampAmt > 0.001) {
       const x = q.x !== undefined ? q.x : bb.minX - w / 2 - 1.4 - i * 0.4, z = q.z !== undefined ? q.z : bb.minZ - dp / 2 + i * (dp + 0.6);
       // gira para mirar la piscina con la puerta
       const dx = clamp(x, bb.minX, bb.maxX) - x, dz = clamp(z, bb.minZ, bb.maxZ) - z;
-      const sideways = Math.abs(dx) > Math.abs(dz), ry = sideways ? (dx >= 0 ? Math.PI / 2 : -Math.PI / 2) : (dz >= 0 ? 0 : Math.PI);
+      const sideways0 = Math.abs(dx) > Math.abs(dz), ry = (sideways0 ? (dx >= 0 ? Math.PI / 2 : -Math.PI / 2) : (dz >= 0 ? 0 : Math.PI)) + (q.r || 0);
+      const sideways = Math.abs(Math.round(ry / (Math.PI / 2))) % 2 === 1;
       put('sauna', i, { a: (sideways ? dp : w) / 2, b: (sideways ? w : dp) / 2 }, { x, z }, false, { ry, design: d });
     });
     return placed;
@@ -1231,13 +1232,24 @@ if (uLampAmt > 0.001) {
   loungerSpot(value) {
     const st = this.state;
     const deck = this.env.deckRect(st.env || 'casa', this.deckBox, this.parts.infinity);
-    return loungerPlace(this.bb, deck, value, { infinity: this.parts.infinity, env: st.env || 'casa', blocks: this.externals() });
+    const spot = loungerPlace(this.bb, deck, value, { infinity: this.parts.infinity, env: st.env || 'casa', blocks: this.externals() });
+    spot.ry += (value && value.r) || 0;   // giro elegido por la persona
+    return spot;
   }
   placeLoungers(value) {
     if (!this.deckBox || !this.parts) return;
     this.env.placeSet(this.loungerSpot(value || (this.state.pos || {}).loungers));
   }
   // lo que se puede agarrar ahora mismo
+  // elemento elegido (para girarlo desde la vista principal)
+  select(id) { if (this.selected === id) return; this.selected = id; if (this.onSelect) this.onSelect(id); }
+  // posición en pantalla del elemento elegido (para colocar sus botones de giro)
+  selectedScreen() {
+    const id = this.selected; if (!id) return null;
+    const it = this.draggables().find((q) => q.id === id); if (!it) return null;
+    const el = this.renderer.domElement, v = new THREE.Vector3(it.anchor[0], (it.y || 0) + 1.25, it.anchor[1]).project(this.camera);
+    return { id, x: (v.x * 0.5 + 0.5) * el.clientWidth, y: (-v.y * 0.5 + 0.5) * el.clientHeight, show: v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 };
+  }
   draggables() {
     const list = Object.values(this.items || {}).map((i) => ({ id: i.id, object: i.group, water: i.flows, rank: i.rank, y: i.y, anchor: i.anchor }));
     (this.poolLights || []).forEach((l, i) => {
@@ -1263,7 +1275,7 @@ if (uLampAmt > 0.001) {
     if (id === 'loungers') {
       const spot = this.loungerSpot({ x, z });
       this.env.placeSet(spot); this.dirty();
-      return { x: spot.x, z: spot.z };
+      return { x: spot.x, z: spot.z, r: ((this.state.pos || {}).loungers || {}).r || 0 };
     }
     let value = { x, z };
     // cambian el contorno (escalera en curva o piscina combinada): se rearma todo, sin saturar

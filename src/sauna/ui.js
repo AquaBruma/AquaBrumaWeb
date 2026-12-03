@@ -65,6 +65,7 @@ export class SaunaConfigurator {
         </div>
         <div class="cfg-tools" data-tools role="toolbar"></div>
         <p class="cfg-hint" data-hint></p>
+        <div class="cfg-rot" data-rot hidden><button type="button" data-act="rotsel" data-val="-1">↺</button><button type="button" data-act="rotsel" data-val="1">↻</button></div>
         <div class="cfg-fallback" data-fallback hidden></div>
       </div>
       <aside class="cfg-panel">
@@ -76,6 +77,7 @@ export class SaunaConfigurator {
     this.q = (s) => r.querySelector(s);
     r.addEventListener('click', (e) => this.onClick(e));
     r.addEventListener('input', (e) => this.onInput(e));
+    document.addEventListener('keydown', (e) => { if (this.openState && (e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !/^(input|textarea|select)$/i.test((e.target.tagName || '')) && this.canRotate(this.scene && this.scene.selected)) { e.preventDefault(); this.rotateSelected(e.shiftKey ? -1 : 1); } }, true);
     document.addEventListener('keydown', (e) => { if (this.openState && e.key === 'Escape' && !document.querySelector('#advisor-modal[aria-hidden="false"]') && !document.querySelector('#cookie-modal[aria-hidden="false"]')) { e.stopImmediatePropagation(); this.close(); } }, true);
     const fsOk = document.fullscreenEnabled || document.webkitFullscreenEnabled;
     if (!fsOk) r.querySelector('[data-act="full"]').hidden = true;
@@ -98,7 +100,9 @@ export class SaunaConfigurator {
         try {
           this.scene = new SaunaScene(this.q('[data-canvas]'));
           this.scene.onInteract = () => this.hideHint();
-          this.scene.onMove = (id, v) => this.set({ pos: { ...(this.state.pos || {}), [id]: v } }, { panel: false });
+          this.scene.onMove = (id, v) => { const r = ((this.state.pos || {})[id] || {}).r; this.set({ pos: { ...(this.state.pos || {}), [id]: r ? { ...v, r } : v } }, { panel: false }); };
+          this.scene.onFrame = () => this.placeRot();
+          this.scene.onSelect = () => this.placeRot();
           this.scene.setNight(this.state.night, true);
           this.scene.onFirst = () => setTimeout(done, 250);
           this.scene.update(this.state); this.scene.start(); this.updateStats(); this.renderLabels();
@@ -173,6 +177,7 @@ export class SaunaConfigurator {
       case 'close': this.close(); break;
       case 'full': this.toggleFull(); break;
       case 'tuto': if (window.AQTuto) window.AQTuto.open('sauna'); break;
+      case 'rotsel': this.rotateSelected(+v); break;
       case 'theme': { const b = document.getElementById('theme-toggle'); if (b) b.click(); break; }
       case 'step': this.step = +v; this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
       case 'next': this.step = Math.min(STEPS.length - 1, this.step + 1); this.renderAll(); this.q('[data-body]').scrollTop = 0; break;
@@ -232,7 +237,7 @@ export class SaunaConfigurator {
     const sn = this.q('[data-steps]'); if (sn) sn.setAttribute('aria-label', tr('Pasos', 'Steps'));
     this.rootEl.querySelectorAll('.cfg-ico[data-act="close"]').forEach((b) => b.setAttribute('aria-label', tr('Cerrar', 'Close')));
     const th = this.rootEl.querySelector('.cfg-ico[data-act="theme"]'); if (th) { th.setAttribute('aria-label', tr('Fondo claro / oscuro', 'Light / dark background')); th.title = th.getAttribute('aria-label'); }
-    const hn = this.q('[data-hint]'); if (hn && hn.classList.contains('on')) hn.textContent = tr('Arrastra para girar · arrastra un objeto para moverlo · rueda o pellizco para acercar', 'Drag to rotate · drag an object to move it · wheel or pinch to zoom');
+    const hn = this.q('[data-hint]'); if (hn && hn.classList.contains('on')) hn.textContent = tr('Arrastra para girar · arrastra un objeto para moverlo · tócalo para girarlo · rueda o pellizco para acercar', 'Drag to rotate · drag an object to move it · tap it to rotate it · wheel or pinch to zoom');
     this.syncWide(); this.q('[data-lbl="close"]').textContent = tr('Volver', 'Back'); this.q('[data-lbl="title"]').textContent = tr('Diseña tu sauna', 'Design your sauna');
     const l = this.q('[data-loading] [data-i]'); if (l) l.textContent = tr('Preparando tu sauna…', 'Preparing your sauna…');
   }
@@ -256,7 +261,23 @@ export class SaunaConfigurator {
     const L = this.L(), s = this.state;
     this.q('[data-stats]').innerHTML = `<div><b>${nf(s.width, 2)} × ${nf(s.depth, 2)}</b><span>m ${tr('exterior', 'outside')}</span></div><div><b>${L.people}</b><span>${tr('personas', 'people')}</span></div><div><b>${nf(L.kw, 1)}</b><span>kW ${tr('sugeridos', 'suggested')}</span></div>`;
   }
-  showHint() { const h = this.q('[data-hint]'); h.textContent = tr('Arrastra para girar · arrastra un objeto para moverlo · rueda o pellizco para acercar', 'Drag to rotate · drag an object to move it · wheel or pinch to zoom'); h.classList.add('on'); clearTimeout(this.hintT); this.hintT = setTimeout(() => this.hideHint(), 6500); }
+  // ---------- girar el objeto elegido desde la vista 3D (estufa de piso, cubo y toalla) ----------
+  canRotate(id) { if (!id || !this.scene) return false; if (id === 'heater') return !!this.scene.L && this.scene.L.items.heater && this.scene.L.items.heater.kind !== 'wall'; return id === 'bucket' || id === 'towel'; }
+  placeRot() {
+    const box = this.rootEl && this.rootEl.querySelector('[data-rot]'); if (!box || !this.scene) return;
+    const sel = this.canRotate(this.scene.selected) ? this.scene.selectedScreen() : null;
+    if (!sel || !sel.show) { if (!box.hidden) box.hidden = true; return; }
+    if (box.hidden) { box.hidden = false; box.querySelectorAll('button').forEach((b, k) => { const l = k ? tr('Girar a la derecha (tecla R)', 'Rotate right (R key)') : tr('Girar a la izquierda (Mayús + R)', 'Rotate left (Shift + R)'); b.setAttribute('aria-label', l); b.title = l; }); }
+    const t = `translate(${sel.x.toFixed(1)}px, ${sel.y.toFixed(1)}px)`;
+    if (box._t !== t) { box._t = t; box.style.transform = t; }
+  }
+  rotateSelected(dir) {
+    const id = this.scene && this.scene.selected; if (!this.canRotate(id) || !dir) return;
+    const cur = (this.state.pos || {})[id] || {}, it = this.scene.L.items[id];
+    const base = { x: cur.x !== undefined ? cur.x : it.x, z: cur.z !== undefined ? cur.z : it.z };
+    this.set({ pos: { ...(this.state.pos || {}), [id]: { ...cur, ...base, r: +(((cur.r || 0) + dir * Math.PI / 4)).toFixed(4) } } }, { panel: false });
+  }
+  showHint() { const h = this.q('[data-hint]'); h.textContent = tr('Arrastra para girar · arrastra un objeto para moverlo · tócalo para girarlo · rueda o pellizco para acercar', 'Drag to rotate · drag an object to move it · tap it to rotate it · wheel or pinch to zoom'); h.classList.add('on'); clearTimeout(this.hintT); this.hintT = setTimeout(() => this.hideHint(), 6500); }
   hideHint() { this.q('[data-hint]').classList.remove('on'); }
 
   sw(act, items, selected, cls = '') {
