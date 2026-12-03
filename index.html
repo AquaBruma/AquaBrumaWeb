@@ -168,9 +168,9 @@
 
 
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="tailwind.css?v=20261202k">
+<link rel="stylesheet" href="tailwind.css?v=20261202l">
 
-<link rel="stylesheet" href="site.css?v=20261202k">
+<link rel="stylesheet" href="site.css?v=20261202l">
 </head>
 
 <body class="bg-ink text-cream antialiased font-light overflow-hidden">
@@ -1015,8 +1015,8 @@
       if (window.AQCfg) return Promise.resolve();
       if (p) return p;
       p = new Promise((res, rej) => {
-        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'configurador.css?v=20261202k'; document.head.appendChild(l);
-        const s = document.createElement('script'); s.src = 'configurador.js?v=20261202k'; s.onload = res; s.onerror = () => { p = null; rej(); }; document.head.appendChild(s);
+        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'configurador.css?v=20261202l'; document.head.appendChild(l);
+        const s = document.createElement('script'); s.src = 'configurador.js?v=20261202l'; s.onload = res; s.onerror = () => { p = null; rej(); }; document.head.appendChild(s);
       });
       return p;
     }
@@ -1032,8 +1032,8 @@
       if (window.AQSauna) return Promise.resolve();
       if (ps) return ps;
       ps = new Promise((res, rej) => {
-        if (!document.querySelector('link[href^="configurador.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'configurador.css?v=20261202k'; document.head.appendChild(l); }
-        const sc = document.createElement('script'); sc.src = 'sauna.js?v=20261202k'; sc.onload = res; sc.onerror = () => { ps = null; rej(); }; document.head.appendChild(sc);
+        if (!document.querySelector('link[href^="configurador.css"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'configurador.css?v=20261202l'; document.head.appendChild(l); }
+        const sc = document.createElement('script'); sc.src = 'sauna.js?v=20261202l'; sc.onload = res; sc.onerror = () => { ps = null; rej(); }; document.head.appendChild(sc);
       });
       return ps;
     }
@@ -1061,18 +1061,18 @@
     } catch (err) {}
   })();
 </script>
-<script src="i18n-en.js?v=20261202k"></script>
-<script src="i18n-pages-en.js?v=20261202k"></script>
-<script src="i18n-pw-en.js?v=20261202k"></script>
-<script src="i18n.js?v=20261202k"></script>
-<script src="cookies.js?v=20261202k"></script>
-<script src="advisors.js?v=20261202k"></script>
-<script src="buscador.js?v=20261202k" defer></script>
-<script src="tutorial.js?v=20261202k" defer></script>
-<script src="spas-data.js?v=20261202k"></script>
-<script src="spaspw-data.js?v=20261202k"></script>
-<script src="fichas-data.js?v=20261202k"></script>
-<script src="catalogo-data.js?v=20261202k"></script>
+<script src="i18n-en.js?v=20261202l"></script>
+<script src="i18n-pages-en.js?v=20261202l"></script>
+<script src="i18n-pw-en.js?v=20261202l"></script>
+<script src="i18n.js?v=20261202l"></script>
+<script src="cookies.js?v=20261202l"></script>
+<script src="advisors.js?v=20261202l"></script>
+<script src="buscador.js?v=20261202l" defer></script>
+<script src="tutorial.js?v=20261202l" defer></script>
+<script src="spas-data.js?v=20261202l"></script>
+<script src="spaspw-data.js?v=20261202l"></script>
+<script src="fichas-data.js?v=20261202l"></script>
+<script src="catalogo-data.js?v=20261202l"></script>
 <script>
   // Inicio siempre arriba (también al volver con los botones atrás/adelante del navegador)
   window.scrollTo(0, 0);

@@ -1102,7 +1102,18 @@ if (uLampAmt > 0.001) {
         const g = wallsGeometry(outline(a, b), y1, y0), flat = g.toNonIndexed(); g.dispose();
         if (square) flat.computeVertexNormals();
         const m = add(flat, material);
-        group.updateMatrixWorld(true); worldUV(flat, m.matrixWorld);
+        group.updateMatrixWorld(true);
+        if (square) worldUV(flat, m.matrixWorld);
+        else {
+          // spa redondo: el enchape rodea el cilindro sin las rayas que dejaba la proyección por ejes
+          const pos = flat.attributes.position, uv = flat.attributes.uv, circ = Math.PI * 2 * a;
+          for (let t = 0; t < pos.count; t += 3) {
+            const us = [0, 1, 2].map((k) => Math.atan2(pos.getZ(t + k), pos.getX(t + k)) * a);
+            for (let k = 1; k < 3; k++) { while (us[k] - us[0] > circ / 2) us[k] -= circ; while (us[0] - us[k] > circ / 2) us[k] += circ; }
+            for (let k = 0; k < 3; k++) uv.setXY(t + k, us[k], pos.getY(t + k));
+          }
+          uv.needsUpdate = true;
+        }
         m.userData.lampSurface = true; return m;
       },
       rim: (a, b, ia, ib, y, material) => add(flatGeometry(outline(a, b), [outline(ia, ib)], y), material),
@@ -1176,8 +1187,9 @@ if (uLampAmt > 0.001) {
       const hgt = 0.5;
       kit.wall(a, b, 0, hgt, stone).castShadow = true;
       kit.rim(a + 0.02, b + 0.02, a - 0.22, b - 0.22, hgt + 0.001, stone);
-      kit.base(ia, ib, hgt - 0.62, spaM);
-      kit.wall(ia, ib, hgt - 0.62, hgt, spaM);
+      // el fondo queda por ENCIMA de la terraza (antes quedaba debajo y se veía el piso de la terraza a través del agua)
+      kit.base(ia, ib, 0.03, spaM);
+      kit.wall(ia, ib, 0.03, hgt, spaM);
       waterY = hgt - 0.1;
     }
     const water = kit.add(flatGeometry(square ? [[-ia, -ib], [ia, -ib], [ia, ib], [-ia, ib]] : Array.from({ length: 64 }, (_, i) => { const t = (i / 64) * Math.PI * 2; return [Math.cos(t) * ia, Math.sin(t) * ia]; }), null, waterY), this.spaWaterMaterial(0.9, p));
